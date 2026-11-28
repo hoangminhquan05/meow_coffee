@@ -110,6 +110,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onTap: () => Navigator.pushNamed(context, '/refunds'),
         ),
         _ProfileMenuItem(
+          title: 'Đối soát COD',
+          subtitle: 'Tiền thu hộ shipper đang giữ',
+          icon: Icons.payments_outlined,
+          isAdminOnly: true,
+          onTap: () => Navigator.pushNamed(context, '/cod_settlement'),
+        ),
+        _ProfileMenuItem(
+          title: 'Hiệu suất shipper',
+          subtitle: 'Lời mời, tỉ lệ từ chối, đơn giao',
+          icon: Icons.insights_rounded,
+          isAdminOnly: true,
+          onTap: () => Navigator.pushNamed(context, '/shipper_performance'),
+        ),
+        _ProfileMenuItem(
           title: 'Quản lý banner',
           subtitle: 'Hình ảnh quảng bá trang chủ',
           icon: Icons.collections_outlined,

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:latlong2/latlong.dart';
 
+import '../core/enums.dart';
 import '../core/firestore_paths.dart';
 import '../models/order.dart';
 import '../models/shipper_status.dart';
@@ -27,6 +28,13 @@ class ShipperOrderService {
 
   static Stream<Order?> watchOrder(String id) =>
       _orders.doc(id).snapshots().map((d) => d.exists ? Order.fromDoc(d) : null);
+
+  /// Mã các đơn shipper đang giao (đã lấy hàng) – để gửi vị trí cho khách (O26).
+  static Stream<Set<String>> watchDeliveringIds(String uid) => _orders
+      .where('delivery.shipper.id', isEqualTo: uid)
+      .where('status', isEqualTo: OrderStatus.delivering.value)
+      .snapshots()
+      .map((s) => s.docs.map((d) => d.id).toSet());
 
   /// Đơn đã giao xong hôm nay của shipper.
   static Stream<List<Order>> watchDoneToday(String uid, DateTime now) => _orders

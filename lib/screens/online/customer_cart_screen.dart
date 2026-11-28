@@ -56,8 +56,10 @@ class CustomerCartScreen extends StatelessWidget {
                     if (cart.error != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: Text('Lỗi đồng bộ giỏ hàng: ${cart.error}',
-                            style: const TextStyle(color: AppColors.danger)),
+                        child: const Text(
+                            'Chưa đồng bộ được giỏ hàng, đang thử lại… '
+                            'Giỏ trên máy này vẫn được giữ.',
+                            style: TextStyle(color: AppColors.warning)),
                       ),
                     if (hasProblem)
                       Container(

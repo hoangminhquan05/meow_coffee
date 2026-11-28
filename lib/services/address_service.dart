@@ -11,7 +11,7 @@ class AddressService {
       FirebaseFirestore.instance
           .collection(FsCollections.users)
           .doc(uid)
-          .collection('addresses');
+          .collection(FsCollections.addresses);
 
   /// Mặc định lên đầu, còn lại mới nhất trước.
   static Stream<List<Address>> watch(String uid) =>

@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/enums.dart';
@@ -15,12 +15,16 @@ import '../../providers/session_provider.dart';
 import '../../services/chat_service.dart';
 import '../../services/online_order_service.dart';
 import '../../services/order_service.dart';
+import '../../services/tracking_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../utils/vietqr.dart';
 import '../../widgets/chat_buttons.dart';
+import '../../widgets/map_location_picker.dart' show osmTileLayer, mapAttribution;
 import '../../widgets/meow_ui.dart';
 import '../../widgets/reason_sheet.dart';
+import '../../widgets/vietqr_image.dart';
+import '../staff/online_orders_screen.dart' show timeAgo;
 import 'my_orders_screen.dart' show StatusChip, statusColor;
 
 /// Chi tiết đơn online của khách (bước 5): các bước trạng thái, mã VietQR +
@@ -203,6 +207,10 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
               ],
               _Timeline(order: order),
               const SizedBox(height: 12),
+              if (order.status == OrderStatus.delivering) ...[
+                _ShipperMapCard(order: order),
+                const SizedBox(height: 12),
+              ],
               _DeliveryCard(order: order),
               const SizedBox(height: 12),
               _ChatButtons(order: order),
@@ -296,16 +304,7 @@ class _VietQrPanel extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: AppColors.danger)),
                     )
-                  : CachedNetworkImage(
-                      imageUrl: qrUrl,
-                      fit: BoxFit.contain,
-                      placeholder: (_, _) =>
-                          const Center(child: CircularProgressIndicator(color: AppColors.brand)),
-                      errorWidget: (_, _, _) => const Center(
-                        child: Text('Không tải được mã QR',
-                            style: TextStyle(color: AppColors.danger)),
-                      ),
-                    ),
+                  : VietQrImage(url: qrUrl),
             ),
             const SizedBox(height: 8),
             Text(formatMoney(order.total),
@@ -536,6 +535,147 @@ class _StepRow extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bản đồ vị trí shipper khi đơn đang giao (O26). Vị trí do app shipper gửi
+/// mỗi 30 giây khi đang mở app (`order_tracking/{orderId}`).
+class _ShipperMapCard extends StatefulWidget {
+  final Order order;
+
+  const _ShipperMapCard({required this.order});
+
+  @override
+  State<_ShipperMapCard> createState() => _ShipperMapCardState();
+}
+
+class _ShipperMapCardState extends State<_ShipperMapCard> {
+  final _map = MapController();
+  late final StreamSubscription<ShipperLocation?> _sub;
+  ShipperLocation? _loc;
+  bool _error = false;
+  bool _mapReady = false;
+  bool _fitted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = TrackingService.watch(widget.order.id).listen(
+      (l) {
+        if (!mounted) return;
+        setState(() {
+          _loc = l;
+          _error = false;
+        });
+        _fitBoth();
+      },
+      onError: (Object e) {
+        debugPrint('tracking error: $e');
+        if (mounted) setState(() => _error = true);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _sub.cancel();
+    super.dispose();
+  }
+
+  /// Lần đầu có cả vị trí shipper lẫn địa chỉ giao → canh bản đồ thấy cả 2.
+  /// Sau đó để khách tự kéo/zoom, không giật về.
+  void _fitBoth() {
+    final dest = widget.order.delivery?.location;
+    final loc = _loc?.location;
+    if (_fitted || !_mapReady || dest == null || loc == null) return;
+    _fitted = true;
+    _map.fitCamera(CameraFit.coordinates(
+      coordinates: [loc, dest],
+      padding: const EdgeInsets.all(48),
+      maxZoom: 17,
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dest = widget.order.delivery?.location;
+    final loc = _loc;
+    final stale = loc != null && loc.isStale(DateTime.now());
+    final center = dest ?? loc?.location;
+    return MeowCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('SHIPPER ĐANG ĐẾN', style: _title),
+          const SizedBox(height: 4),
+          Text(
+            _error
+                ? 'Không tải được vị trí shipper'
+                : loc == null
+                    ? 'Đang chờ vị trí của shipper…'
+                    : stale
+                        ? 'Mất tín hiệu từ ${timeAgo(loc.at)} – vị trí có thể đã cũ'
+                        : 'Cập nhật ${timeAgo(loc.at)}',
+            style: TextStyle(
+              fontSize: 12.5,
+              color: stale || _error ? AppColors.danger : AppColors.muted,
+            ),
+          ),
+          if (center != null) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                height: 220,
+                child: FlutterMap(
+                  mapController: _map,
+                  options: MapOptions(
+                    initialCenter: center,
+                    initialZoom: 15,
+                    onMapReady: () {
+                      _mapReady = true;
+                      _fitBoth();
+                    },
+                  ),
+                  children: [
+                    osmTileLayer(),
+                    MarkerLayer(
+                      markers: [
+                        if (dest != null)
+                          Marker(
+                            point: dest,
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.topCenter,
+                            child: const Icon(Icons.location_on,
+                                size: 40, color: AppColors.danger),
+                          ),
+                        if (loc != null)
+                          Marker(
+                            point: loc.location,
+                            width: 40,
+                            height: 40,
+                            child: Icon(Icons.delivery_dining_rounded,
+                                size: 34,
+                                color: stale ? AppColors.muted : AppColors.success),
+                          ),
+                      ],
+                    ),
+                    mapAttribution,
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Ghim đỏ: địa chỉ giao · Xe xanh: shipper',
+              style: TextStyle(fontSize: 12, color: AppColors.muted),
+            ),
+          ],
         ],
       ),
     );

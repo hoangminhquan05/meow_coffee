@@ -59,7 +59,29 @@ service cloud.firestore {
         && request.resource.data.location.lat >= -90 && request.resource.data.location.lat <= 90
         && request.resource.data.location.lng >= -180 && request.resource.data.location.lng <= 180
         && request.resource.data.location_updated_at == request.time;
+      // Đối soát COD (O23, bước 12): admin chỉ được giảm số tiền đang giữ,
+      // cùng transaction tạo cod_settlements + đánh dấu đơn đã nộp.
+      allow update: if isAdmin()
+        && onlyChanges(['cod_holding'])
+        && request.resource.data.cod_holding is int
+        && request.resource.data.cod_holding >= 0
+        && request.resource.data.cod_holding <= resource.data.get('cod_holding', 0);
       allow create, delete: if false;
+    }
+
+    // Phiếu chốt tiền COD shipper nộp cho quán (O23): chỉ admin, không sửa/xóa.
+    match /cod_settlements/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['shipper', 'amount', 'order_ids',
+                                                 'settled_by', 'created_at'])
+        && request.resource.data.shipper.id is string
+        && request.resource.data.amount is int && request.resource.data.amount > 0
+        && request.resource.data.order_ids is list
+        && request.resource.data.order_ids.size() > 0
+        && request.resource.data.settled_by.id == request.auth.uid
+        && request.resource.data.created_at == request.time;
+      allow update, delete: if false;
     }
 
     // Nhật ký ca shipper (Worker ghi) – cho báo cáo của admin.
@@ -167,6 +189,20 @@ service cloud.firestore {
         && a.amount == b.amount
         && a.done_by.id == request.auth.uid;
     }
+    // Admin chốt COD (O23): đơn đã thu, chưa nộp → settled + mã phiếu; phiếu
+    // phải được tạo cùng transaction, đúng shipper và có đơn này.
+    function adminCodSettleOk(orderId) {
+      let b = resource.data.get('cod', {});
+      let a = request.resource.data.cod;
+      let s = getAfter(/databases/$(database)/documents/cod_settlements/$(a.settlement_id)).data;
+      return b.get('collected', false) == true && b.get('settled', true) == false
+        && onlyChanges(['cod'])
+        && a.diff(b).affectedKeys().hasOnly(['settled', 'settlement_id'])
+        && a.settled == true
+        && a.settlement_id is string
+        && s.shipper.id == resource.data.delivery.shipper.id
+        && orderId in s.order_ids;
+    }
 
     match /orders/{id} {
       // Đơn online do Cloudflare Worker tạo (service account, bỏ qua Rules);
@@ -191,6 +227,8 @@ service cloud.firestore {
         && (staffAdvanceOk() || staffCancelOk() || staffRemoveItemOk());
       allow update: if isAdmin() && resource.data.channel == 'online'
         && adminRefundDoneOk();
+      allow update: if isAdmin() && resource.data.channel == 'online'
+        && adminCodSettleOk(id);
 
       // Tạo đơn tại quán: thu tiền trước (Q2); tại quán bắt buộc có bàn (Q13).
       allow create: if isSeller()
@@ -463,6 +501,30 @@ service cloud.firestore {
         allow create: if orderMessageCreateOk(orderId);
         allow update, delete: if false;
       }
+    }
+
+    // ---- Bản đồ shipper cho khách (O26, bước 12) ----
+    // order_tracking/{orderId}: vị trí shipper của đơn đang giao. Tách khỏi
+    // orders để GPS 30 giây/lần không làm mọi màn nghe đơn tải lại.
+    // Ghi: shipper đang giữ đơn, chỉ khi Đang giao. Đọc: khách của đơn, NV/admin.
+    function validTracking() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['shipper_id', 'location', 'at'])
+        && d.shipper_id == request.auth.uid
+        && d.location.lat is number && d.location.lat >= -90 && d.location.lat <= 90
+        && d.location.lng is number && d.location.lng >= -180 && d.location.lng <= 180
+        && d.at == request.time;
+    }
+
+    match /order_tracking/{orderId} {
+      allow read: if isSeller()
+        || (isActive() && chatOrder(orderId).customer.id == request.auth.uid);
+      allow create, update: if isActive() && me().role == 'shipper'
+        && chatOrder(orderId).get('channel', '') == 'online'
+        && chatOrder(orderId).status == 'delivering'
+        && orderShipperId(chatOrder(orderId)) == request.auth.uid
+        && validTracking();
+      allow delete: if false;
     }
   }
 }

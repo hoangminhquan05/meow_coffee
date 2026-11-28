@@ -7,7 +7,9 @@ import 'package:provider/provider.dart';
 import '../../models/shipper_status.dart';
 import '../../providers/session_provider.dart';
 import '../../services/online_order_service.dart';
+import '../../services/shipper_order_service.dart';
 import '../../services/shipper_service.dart';
+import '../../services/tracking_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/map_location_picker.dart';
@@ -29,6 +31,9 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
     with WidgetsBindingObserver {
   late final String _uid = context.read<SessionProvider>().uid;
   late final StreamSubscription<ShipperStatus> _sub;
+  // Đơn đang giao: vị trí cũng gửi cho khách của các đơn này (O26).
+  late final StreamSubscription<Set<String>> _deliveringSub;
+  Set<String> _delivering = const {};
   ShipperStatus? _status;
   Timer? _gpsTimer;
   Timer? _ticker;
@@ -43,6 +48,14 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
     _sub = ShipperService.watchMine(_uid).listen(_onStatus, onError: (Object e) {
       debugPrint('ShipperHomeScreen status error: $e');
     });
+    _deliveringSub = ShipperOrderService.watchDeliveringIds(_uid).listen((ids) {
+      final started = ids.difference(_delivering).isNotEmpty;
+      _delivering = ids;
+      // Vừa lấy hàng → gửi vị trí ngay để khách thấy bản đồ, không chờ 30 giây.
+      if (started && (_status?.onShift ?? false)) _sendGps();
+    }, onError: (Object e) {
+      debugPrint('ShipperHomeScreen delivering error: $e');
+    });
     // Cập nhật "x phút trước".
     _ticker = Timer.periodic(const Duration(seconds: 20), (_) {
       if (mounted) setState(() {});
@@ -53,6 +66,7 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _sub.cancel();
+    _deliveringSub.cancel();
     _gpsTimer?.cancel();
     _ticker?.cancel();
     super.dispose();
@@ -81,8 +95,13 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
     _sending = true;
     try {
       final pos = await getCurrentPosition();
-      await ShipperService.sendLocation(_uid, LatLng(pos.latitude, pos.longitude));
+      final here = LatLng(pos.latitude, pos.longitude);
+      await ShipperService.sendLocation(_uid, here);
       if (mounted && _gpsError != null) setState(() => _gpsError = null);
+      // Bản đồ của khách: lỗi ở đây không ảnh hưởng vị trí gửi quán.
+      TrackingService.publish(_uid, _delivering, here).catchError((Object e) {
+        debugPrint('publish tracking error: $e');
+      });
     } on LocationError catch (e) {
       if (mounted) setState(() => _gpsError = e.message);
     } catch (e) {

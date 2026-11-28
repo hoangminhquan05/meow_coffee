@@ -22,6 +22,8 @@ import 'screens/chat/chat_screen.dart';
 import 'screens/chat/shop_inbox_screen.dart';
 import 'screens/admin/payment_reviews_screen.dart';
 import 'screens/admin/refunds_screen.dart';
+import 'screens/admin/cod_settlement_screen.dart';
+import 'screens/admin/shipper_performance_screen.dart';
 import 'screens/staff/online_order_detail_screen.dart';
 import 'screens/staff/online_orders_screen.dart';
 import 'screens/staff/shippers_live_screen.dart';
@@ -334,6 +336,12 @@ class MeowCoffeeApp extends StatelessWidget {
               );
             case '/refunds':
               return MaterialPageRoute(builder: (_) => const RefundsScreen());
+            case '/cod_settlement':
+              return MaterialPageRoute(builder: (_) => const CodSettlementScreen());
+            case '/shipper_performance':
+              return MaterialPageRoute(
+                builder: (_) => const ShipperPerformanceScreen(),
+              );
             case '/payment_reviews':
               return MaterialPageRoute(
                 builder: (_) => const PaymentReviewsScreen(),

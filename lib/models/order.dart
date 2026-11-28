@@ -125,6 +125,10 @@ class Order {
   /// Tiền shipper đã thu khi giao (COD / phí giao lại).
   final int codAmount;
 
+  /// Shipper đã nộp tiền thu hộ cho quán (đối soát COD – O23).
+  final bool codSettled;
+  final DateTime? codCollectedAt;
+
   const Order({
     required this.id,
     required this.orderCode,
@@ -155,6 +159,8 @@ class Order {
     this.extraFees = const [],
     this.failedAttempts = const [],
     this.codAmount = 0,
+    this.codSettled = false,
+    this.codCollectedAt,
   });
 
   /// Tổng phí phát sinh.
@@ -255,6 +261,8 @@ class Order {
           .map((m) => FailedAttempt.fromMap(Map<String, dynamic>.from(m)))
           .toList(),
       codAmount: map['cod'] is Map ? toInt((map['cod'] as Map)['amount']) : 0,
+      codSettled: map['cod'] is Map && (map['cod'] as Map)['settled'] == true,
+      codCollectedAt: map['cod'] is Map ? toDate((map['cod'] as Map)['collected_at']) : null,
     );
   }
 

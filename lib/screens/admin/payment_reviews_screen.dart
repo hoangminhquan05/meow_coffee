@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/firestore_paths.dart';
 import '../../models/payment_transaction.dart';
 import '../../services/online_order_service.dart';
 import '../../theme/app_theme.dart';
@@ -18,7 +19,7 @@ class PaymentReviewsScreen extends StatefulWidget {
 
 class _PaymentReviewsScreenState extends State<PaymentReviewsScreen> {
   static Stream<List<PaymentTransaction>> _watch(String status) => FirebaseFirestore.instance
-      .collection('payment_transactions')
+      .collection(FsCollections.paymentTransactions)
       .where('status', isEqualTo: status)
       .limit(100)
       .snapshots()

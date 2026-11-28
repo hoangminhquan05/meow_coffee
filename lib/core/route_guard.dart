@@ -41,6 +41,8 @@ const _adminRoutes = {
   '/shop_settings',
   '/payment_reviews',
   '/refunds',
+  '/cod_settlement',
+  '/shipper_performance',
 };
 
 /// Màn đặt hàng online: chỉ khách.

@@ -62,3 +62,6 @@ android/.gradle/
 graphify-out/
 docs/
 .firebase/
+# Firebase emulator logs
+firebase-debug.log
+firestore-debug.log

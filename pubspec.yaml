@@ -53,6 +53,7 @@ dependencies:
   flutter_ringtone_player: ^4.0.0+4
   url_launcher: ^6.3.3
   web: ^1.1.1
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:

@@ -14,6 +14,12 @@ class FsCollections {
   static const shipperStatus = 'shipper_status';
   static const shipperShifts = 'shipper_shifts';
   static const dispatchOffers = 'dispatch_offers';
+  static const paymentTransactions = 'payment_transactions';
+  static const addresses = 'addresses'; // users/{uid}/addresses
+
+  // Bước 12
+  static const orderTracking = 'order_tracking';
+  static const codSettlements = 'cod_settlements';
 
   // Chat (bước 10)
   static const shopChats = 'shop_chats';

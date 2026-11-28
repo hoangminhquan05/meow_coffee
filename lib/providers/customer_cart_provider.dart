@@ -93,6 +93,8 @@ class CustomerCartProvider extends ChangeNotifier {
   bool _dirty = false;
   Timer? _writeTimer;
   Object? _error;
+  Timer? _retryTimer;
+  int _retries = 0;
 
   List<CustomerCartLine> get lines => List.unmodifiable(_lines);
   bool get isLoaded => _loaded;
@@ -116,11 +118,15 @@ class CustomerCartProvider extends ChangeNotifier {
     _flushNow();
     _cartSub?.cancel();
     _productSub?.cancel();
+    _retryTimer?.cancel();
     _cartSub = null;
     _productSub = null;
+    _retryTimer = null;
+    _retries = 0;
     _uid = uid;
     _lines = [];
     _loaded = false;
+    _dirty = false;
     _error = null;
     if (uid == null) {
       notifyListeners();
@@ -131,28 +137,53 @@ class CustomerCartProvider extends ChangeNotifier {
       _lines = [for (final l in _lines) l.copyWith(product: _products[l.productId])];
       notifyListeners();
     });
+    _listenCart(uid);
+    notifyListeners();
+  }
+
+  /// Nghe `carts/{uid}`. Listener Firestore lỗi là dừng hẳn (thường gặp ngay
+  /// lúc vừa đăng nhập / đổi tài khoản, khi quyền chưa kịp cập nhật) → tự nghe
+  /// lại sau 2s, 4s, … tối đa 30s, giữ nguyên giỏ đang có trên máy.
+  void _listenCart(String uid) {
+    _cartSub?.cancel();
     _cartSub = _doc(uid).snapshots().listen(
       (snap) {
-        // Đang có thay đổi chưa ghi → giữ bản trên máy, tránh bị ghi đè.
-        if (_dirty) return;
-        final raw = snap.data()?['items'] as List<dynamic>? ?? const [];
-        _lines = [
-          for (final r in raw)
-            if (CustomerCartLine.fromMap(r) case final l?)
-              l.copyWith(product: _products[l.productId]),
-        ];
-        _loaded = true;
+        if (uid != _uid) return;
+        _retries = 0;
         _error = null;
+        _loaded = true;
+        // Đang có thay đổi chưa ghi → giữ bản trên máy, tránh bị ghi đè.
+        if (!_dirty) {
+          final raw = snap.data()?['items'] as List<dynamic>? ?? const [];
+          _lines = [
+            for (final r in raw)
+              if (CustomerCartLine.fromMap(r) case final l?)
+                l.copyWith(product: _products[l.productId]),
+          ];
+        }
         notifyListeners();
       },
       onError: (Object e) {
+        if (uid != _uid) return;
         debugPrint('CustomerCartProvider error: $e');
         _error = e;
         _loaded = true;
         notifyListeners();
+        _scheduleRetry(uid);
       },
     );
-    notifyListeners();
+  }
+
+  void _scheduleRetry(String uid) {
+    _retryTimer?.cancel();
+    final seconds = (2 << _retries.clamp(0, 4)).clamp(2, 30);
+    _retries++;
+    _retryTimer = Timer(Duration(seconds: seconds), () {
+      if (uid != _uid) return;
+      _listenCart(uid);
+      // Có thay đổi chưa ghi được → ghi lại luôn.
+      if (_dirty) _flushNow();
+    });
   }
 
   void _changed() {
@@ -176,8 +207,13 @@ class CustomerCartProvider extends ChangeNotifier {
       });
     } catch (e) {
       debugPrint('CustomerCartProvider write error: $e');
+      // Đã đổi tài khoản / đăng xuất trong lúc ghi → bỏ qua, không báo lỗi
+      // cho tài khoản mới.
+      if (uid != _uid) return;
+      _dirty = true; // giữ bản trên máy, ghi lại khi thử lại
       _error = e;
       notifyListeners();
+      _scheduleRetry(uid);
     }
   }
 
@@ -253,6 +289,7 @@ class CustomerCartProvider extends ChangeNotifier {
   @override
   void dispose() {
     _flushNow();
+    _retryTimer?.cancel();
     _cartSub?.cancel();
     _productSub?.cancel();
     super.dispose();

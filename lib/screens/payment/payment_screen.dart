@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -17,6 +16,7 @@ import '../../utils/formatters.dart';
 import '../../utils/vietqr.dart';
 import '../../widgets/meow_ui.dart';
 import '../../widgets/order_receipt.dart';
+import '../../widgets/vietqr_image.dart';
 
 /// Thanh toán bán tại quán (L3 → L7).
 class PaymentScreen extends StatefulWidget {
@@ -555,7 +555,6 @@ class _VietQrDialog extends StatefulWidget {
 }
 
 class _VietQrDialogState extends State<_VietQrDialog> {
-  int _attempt = 0;
   bool _qrLoaded = false;
 
   @override
@@ -591,44 +590,12 @@ class _VietQrDialogState extends State<_VietQrDialog> {
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: AppColors.border),
               ),
-              child: SizedBox(
-                width: 240,
-                height: 240,
-                child: CachedNetworkImage(
-                  key: ValueKey(_attempt),
-                  imageUrl: widget.qrUrl,
-                  fit: BoxFit.contain,
-                  imageBuilder: (context, provider) {
-                    if (!_qrLoaded) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (mounted) setState(() => _qrLoaded = true);
-                      });
-                    }
-                    return Image(image: provider, fit: BoxFit.contain);
-                  },
-                  placeholder: (_, _) => const Center(
-                    child: CircularProgressIndicator(color: AppColors.brand),
-                  ),
-                  errorWidget: (_, _, _) => Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.wifi_off_rounded,
-                          size: 40, color: AppColors.danger),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Không tải được mã QR',
-                        style: TextStyle(color: AppColors.danger),
-                      ),
-                      TextButton(
-                        onPressed: () async {
-                          await CachedNetworkImage.evictFromCache(widget.qrUrl);
-                          setState(() => _attempt++);
-                        },
-                        child: const Text('Thử lại'),
-                      ),
-                    ],
-                  ),
-                ),
+              child: VietQrImage(
+                url: widget.qrUrl,
+                size: 240,
+                onLoaded: () {
+                  if (!_qrLoaded) setState(() => _qrLoaded = true);
+                },
               ),
             ),
             const SizedBox(height: 14),
