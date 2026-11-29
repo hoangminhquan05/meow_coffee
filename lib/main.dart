@@ -61,6 +61,7 @@ import 'screens/profile/edit_user_info_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/profile/user_info_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/in_app_banner.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -79,43 +80,66 @@ Future<void> main() async {
 final _navigatorKey = GlobalKey<NavigatorState>();
 final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
+/// Hiện banner trên đầu màn hình (không dùng SnackBar: SnackBar có nút thì
+/// mặc định không tự tắt – `persist` – và chiếm hàng đợi, làm thông báo thao
+/// tác của các màn bị trễ). Chưa có Overlay thì dùng SnackBar tự tắt.
+void _showAlert({
+  required IconData icon,
+  required String title,
+  String? body,
+  required String actionLabel,
+  required VoidCallback onOpen,
+  required Duration duration,
+}) {
+  final overlay = _navigatorKey.currentState?.overlay;
+  if (overlay != null) {
+    InAppBanner.show(overlay,
+        icon: icon,
+        title: title,
+        body: body,
+        actionLabel: actionLabel,
+        onOpen: onOpen,
+        duration: duration);
+    return;
+  }
+  _messengerKey.currentState?.showSnackBar(SnackBar(
+    duration: duration,
+    persist: false,
+    behavior: SnackBarBehavior.floating,
+    content: Text(body == null ? title : '$title: $body',
+        maxLines: 2, overflow: TextOverflow.ellipsis),
+    action: SnackBarAction(label: actionLabel, onPressed: onOpen),
+  ));
+}
+
 /// Đơn mới vào "Chờ xác nhận" khi app đang mở (chưa có push – bước 11).
 void _alertNewOrder(Order order) {
   AlertSound.notify();
-  _messengerKey.currentState
-    ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      duration: const Duration(seconds: 8),
-      behavior: SnackBarBehavior.floating,
-      content: Text('Đơn mới ${order.orderCode} · ${formatMoney(order.total)}'),
-      action: SnackBarAction(
-        label: 'Xem',
-        onPressed: () => _navigatorKey.currentState
-            ?.pushNamed('/online_order', arguments: order.id),
-      ),
-    ));
+  _showAlert(
+    icon: Icons.receipt_long_rounded,
+    title: 'Đơn mới ${order.orderCode}',
+    body: formatMoney(order.total),
+    actionLabel: 'Xem',
+    duration: const Duration(seconds: 8),
+    onOpen: () => _navigatorKey.currentState
+        ?.pushNamed('/online_order', arguments: order.id),
+  );
 }
 
 /// Tin nhắn mới khi app đang mở (chưa có push – bước 11). NV và shipper
-/// kèm tiếng báo + rung; khách chỉ hiện thanh báo.
+/// kèm tiếng báo + rung; khách chỉ hiện banner. Tin của cuộc chat đang mở
+/// đã được ChatProvider bỏ qua.
 void _alertChat(ChatAlert alert) {
   if (alert.sound) AlertSound.notify();
-  _messengerKey.currentState
-    ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      duration: const Duration(seconds: 6),
-      behavior: SnackBarBehavior.floating,
-      content: Text(
-        '${alert.args.title}: ${alert.preview}',
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      action: SnackBarAction(
-        label: 'Mở',
-        onPressed: () =>
-            _navigatorKey.currentState?.pushNamed('/chat', arguments: alert.args),
-      ),
-    ));
+  _showAlert(
+    icon: Icons.chat_bubble_rounded,
+    title: alert.args.title,
+    body: alert.preview,
+    actionLabel: 'Mở',
+    duration: const Duration(seconds: 6),
+    onOpen: () =>
+        _navigatorKey.currentState?.pushNamed('/chat', arguments: alert.args),
+  );
 }
 
 class MeowCoffeeApp extends StatelessWidget {

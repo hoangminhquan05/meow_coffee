@@ -54,7 +54,7 @@ class ChatProvider extends ChangeNotifier {
 
   String? _uid;
   ChatRole? _role;
-  String? _openKey;
+  final List<String> _openKeys = [];
 
   final List<StreamSubscription<dynamic>> _subs = [];
   final Map<String, StreamSubscription<ChatThread?>> _orderSubs = {};
@@ -95,12 +95,16 @@ class ChatProvider extends ChangeNotifier {
   /// bong bóng chat cho chọn nhắn Meow Shop hay shipper.
   List<Order> get activeShipperOrders => _activeShipperOrders;
 
-  /// Màn chat đang mở thì không báo tin mới của chính cuộc đó.
-  void setOpen(ChatRef ref) => _openKey = ref.key;
+  /// Màn chat đang mở thì không báo tin mới của chính cuộc đó. Giữ dạng ngăn
+  /// xếp: mở chat B đè lên chat A rồi quay lại thì A vẫn được tính là đang mở.
+  void setOpen(ChatRef ref) => _openKeys.add(ref.key);
 
   void clearOpen(ChatRef ref) {
-    if (_openKey == ref.key) _openKey = null;
+    final i = _openKeys.lastIndexOf(ref.key);
+    if (i >= 0) _openKeys.removeAt(i);
   }
+
+  String? get _openKey => _openKeys.isEmpty ? null : _openKeys.last;
 
   /// Gắn với phiên đăng nhập (đổi tài khoản / đăng xuất → nghe lại từ đầu).
   void bind(String? uid, ChatRole? role) {
@@ -247,7 +251,7 @@ class ChatProvider extends ChangeNotifier {
     _myShop = null;
     _activeShipperOrders = const [];
     _shopPrimed = false;
-    _openKey = null;
+    _openKeys.clear();
   }
 
   @override

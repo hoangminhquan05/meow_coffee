@@ -208,7 +208,7 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
               _Timeline(order: order),
               const SizedBox(height: 12),
               if (order.status == OrderStatus.delivering) ...[
-                _ShipperMapCard(order: order),
+                _ShipperMapCard(key: ValueKey('map-${order.id}'), order: order),
                 const SizedBox(height: 12),
               ],
               _DeliveryCard(order: order),
@@ -546,7 +546,7 @@ class _StepRow extends StatelessWidget {
 class _ShipperMapCard extends StatefulWidget {
   final Order order;
 
-  const _ShipperMapCard({required this.order});
+  const _ShipperMapCard({super.key, required this.order});
 
   @override
   State<_ShipperMapCard> createState() => _ShipperMapCardState();
@@ -559,6 +559,7 @@ class _ShipperMapCardState extends State<_ShipperMapCard> {
   bool _error = false;
   bool _mapReady = false;
   bool _fitted = false;
+  int _fitRetries = 0;
 
   @override
   void initState() {
@@ -591,6 +592,19 @@ class _ShipperMapCardState extends State<_ShipperMapCard> {
     final dest = widget.order.delivery?.location;
     final loc = _loc?.location;
     if (_fitted || !_mapReady || dest == null || loc == null) return;
+    // Thẻ bản đồ chèn vào giữa lúc đơn đổi sang "Đang giao" có thể chưa được
+    // đo kích thước (flutter_map để size = âm vô cùng). Canh lúc đó cho camera
+    // NaN → không tải ô bản đồ nào, bản đồ trắng. Chờ frame sau rồi canh.
+    final size = _map.camera.nonRotatedSize;
+    if (!size.isFinite || size.width <= 0 || size.height <= 0) {
+      if (_fitRetries++ < 30) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _fitBoth();
+        });
+        WidgetsBinding.instance.scheduleFrame();
+      }
+      return;
+    }
     _fitted = true;
     _map.fitCamera(CameraFit.coordinates(
       coordinates: [loc, dest],

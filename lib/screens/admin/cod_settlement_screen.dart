@@ -23,7 +23,12 @@ class CodSettlementScreen extends StatefulWidget {
 class _CodSettlementScreenState extends State<CodSettlementScreen> {
   late final StreamSubscription<List<Order>> _ordersSub;
   late final StreamSubscription<List<ShipperStatus>> _statusSub;
-  late final Stream<List<CodSettlement>> _recent = CodService.watchRecent();
+  // Nghe một lần trong State (không dùng StreamBuilder): danh sách phía trên
+  // đổi độ dài sau khi chốt → StreamBuilder bị dựng lại và nghe lại stream
+  // Firestore single-subscription → kẹt ở trạng thái đang tải.
+  late final StreamSubscription<List<CodSettlement>> _recentSub;
+  List<CodSettlement>? _recent;
+  Object? _recentError;
   List<Order>? _orders;
   List<ShipperStatus> _statuses = const [];
   Object? _error;
@@ -42,12 +47,20 @@ class _CodSettlementScreenState extends State<CodSettlementScreen> {
       (s) => setState(() => _statuses = s),
       onError: (Object e) => debugPrint('cod statuses error: $e'),
     );
+    _recentSub = CodService.watchRecent().listen(
+      (r) => setState(() {
+        _recent = r;
+        _recentError = null;
+      }),
+      onError: (Object e) => setState(() => _recentError = e),
+    );
   }
 
   @override
   void dispose() {
     _ordersSub.cancel();
     _statusSub.cancel();
+    _recentSub.cancel();
     super.dispose();
   }
 
@@ -101,22 +114,15 @@ class _CodSettlementScreenState extends State<CodSettlementScreen> {
                 color: Color(0xFF475569),
                 letterSpacing: 0.5)),
         const SizedBox(height: 8),
-        StreamBuilder<List<CodSettlement>>(
-          stream: _recent,
-          builder: (context, snap) {
-            if (snap.hasError) {
-              return Text('Lỗi tải lịch sử: ${snap.error}',
-                  style: const TextStyle(color: AppColors.danger));
-            }
-            final list = snap.data;
-            if (list == null) return const LinearProgressIndicator(color: AppColors.brand);
-            if (list.isEmpty) {
-              return const Text('Chưa có lần chốt nào',
-                  style: TextStyle(color: AppColors.muted));
-            }
-            return Column(children: [for (final s in list) _SettlementTile(s)]);
-          },
-        ),
+        if (_recentError != null)
+          Text('Lỗi tải lịch sử: $_recentError',
+              style: const TextStyle(color: AppColors.danger))
+        else if (_recent == null)
+          const LinearProgressIndicator(color: AppColors.brand)
+        else if (_recent!.isEmpty)
+          const Text('Chưa có lần chốt nào', style: TextStyle(color: AppColors.muted))
+        else
+          for (final s in _recent!) _SettlementTile(s),
       ],
     );
   }
