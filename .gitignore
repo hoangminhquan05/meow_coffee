@@ -65,3 +65,6 @@ docs/
 # Firebase emulator logs
 firebase-debug.log
 firestore-debug.log
+
+# Claude Code (cấu hình cục bộ)
+.claude/

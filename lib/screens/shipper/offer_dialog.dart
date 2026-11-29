@@ -35,7 +35,7 @@ class _OfferDialog extends StatefulWidget {
 }
 
 class _OfferDialogState extends State<_OfferDialog> {
-  late final StreamSubscription<Order?> _sub;
+  late final StreamSubscription<(Order?, bool)> _sub;
   Timer? _ticker;
   Order? _order;
   bool _busy = false;
@@ -56,11 +56,17 @@ class _OfferDialogState extends State<_OfferDialog> {
     _total = _secondsLeft.clamp(1, 999);
     AlertSound.ringLoop();
     HapticFeedback.vibrate();
-    _sub = ShipperOrderService.watchOrder(offer.orderId).listen((o) {
+    _sub = ShipperOrderService.watchOrderWithSource(offer.orderId).listen((r) {
+      final (o, fromCache) = r;
       if (!mounted) return;
       // Đơn đã đổi người / bị hủy / quán gán tay → đóng lời mời.
       if (o == null || o.status != OrderStatus.ready || o.dispatch?.offerId != offer.offerId) {
-        _close(false, message: 'Lời mời đã được chuyển hoặc đơn đã thay đổi');
+        // Khi quán "Mời lại", bản cache trên máy còn mã lời mời cũ → chờ server
+        // xác nhận rồi mới đóng, tránh đóng nhầm lời mời mới (shipper bị tính
+        // hết giờ oan).
+        if (!fromCache) {
+          _close(false, message: 'Lời mời đã được chuyển hoặc đơn đã thay đổi');
+        }
         return;
       }
       setState(() => _order = o);

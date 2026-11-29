@@ -18,6 +18,12 @@ import {
 
 const obj = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
 
+/** Dispatch trống nhưng giữ số lần mời, để mã lời mời kế tiếp (`{orderId}_{n}`) không trùng mã cũ. */
+const keepAttempts = (o: Record<string, unknown>) => ({
+  ...emptyDispatch(),
+  attempts: Number(obj(o.dispatch).attempts ?? 0),
+});
+
 export type StaffAction = 'ready' | 'retry' | 'assign' | 'redeliver' | 'cancel';
 
 export interface StaffRequest {
@@ -117,7 +123,7 @@ export async function handleStaffDispatch(
         writes.push(
           patchWrite(
             order!.name,
-            { status: 'ready', dispatch: emptyDispatch() },
+            { status: 'ready', dispatch: keepAttempts(o) },
             { ...base, transforms: [history('ready'), serverTime('updated_at')] },
           ),
         );
@@ -125,7 +131,7 @@ export async function handleStaffDispatch(
 
       case 'retry': {
         writes.push(...(await releaseOfferWrites(db, order!, tx, now)));
-        const d = { ...emptyDispatch(), attempts: Number(obj(o.dispatch).attempts ?? 0) };
+        const d = keepAttempts(o);
         writes.unshift(
           patchWrite(order!.name, { dispatch: d }, { ...base, transforms: [serverTime('updated_at')] }),
         );
@@ -179,7 +185,9 @@ export async function handleStaffDispatch(
         const extra = shop.shippingFee.enabled && fee > 0 ? fee : 0;
         const flat: Record<string, unknown> = {
           status: 'ready',
-          dispatch: emptyDispatch(),
+          // Giữ số lần mời: reset về 0 thì mã lời mời mới trùng mã cũ
+          // (`{orderId}_1`) → không tạo được lời mời, đơn kẹt "Đang tìm shipper".
+          dispatch: keepAttempts(o),
           'delivery.shipper': null,
           'delivery.assigned_at': null,
           'delivery.picked_up_at': null,

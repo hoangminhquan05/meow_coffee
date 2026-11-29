@@ -29,6 +29,13 @@ class ShipperOrderService {
   static Stream<Order?> watchOrder(String id) =>
       _orders.doc(id).snapshots().map((d) => d.exists ? Order.fromDoc(d) : null);
 
+  /// Như [watchOrder] nhưng kèm cờ `fromCache`: bản đầu tiên có thể lấy từ cache
+  /// trên máy (dữ liệu cũ), chưa được server xác nhận.
+  static Stream<(Order?, bool)> watchOrderWithSource(String id) => _orders
+      .doc(id)
+      .snapshots(includeMetadataChanges: true)
+      .map((d) => (d.exists ? Order.fromDoc(d) : null, d.metadata.isFromCache));
+
   /// Mã các đơn shipper đang giao (đã lấy hàng) – để gửi vị trí cho khách (O26).
   static Stream<Set<String>> watchDeliveringIds(String uid) => _orders
       .where('delivery.shipper.id', isEqualTo: uid)

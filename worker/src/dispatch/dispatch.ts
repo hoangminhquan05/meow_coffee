@@ -175,7 +175,10 @@ export async function offerNext(db: Firestore, orderId: string, now = new Date()
         return { writes: [], result: { retry: uid } };
       }
 
-      const attempts = Number(d.attempts ?? 0) + 1;
+      // Mã lời mời phải chưa dùng: đơn cũ có thể đã bị reset `attempts`
+      // (bản Worker cũ của "Giao lại") → bỏ qua các mã đã có.
+      let attempts = Number(d.attempts ?? 0) + 1;
+      while (await db.get(`dispatch_offers/${orderId}_${attempts}`, tx)) attempts++;
       const offerId = `${orderId}_${attempts}`;
       const expires = new Date(now.getTime() + snap.cfg.offerSeconds * 1000);
       const shipper = { id: uid, name: best.candidate.name };
@@ -412,7 +415,10 @@ export async function runDispatchCron(db: Firestore, now = new Date()): Promise<
       if (r.state === 'offering') offers++;
     } catch (e) {
       // Có người vừa đổi đơn → phút sau xét lại.
-      if (isConflict(e) || e instanceof OrderRuleError) continue;
+      if (isConflict(e) || e instanceof OrderRuleError) {
+        console.warn('dispatch cron skipped', o.id, e instanceof Error ? e.message : e);
+        continue;
+      }
       throw e;
     }
   }
