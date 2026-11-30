@@ -81,10 +81,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   _DropdownChip<OrderStatus?>(
                     label: 'Trạng thái',
                     value: _status,
-                    items: const {
+                    items: {
                       null: 'Tất cả',
                       OrderStatus.completed: 'Hoàn tất',
                       OrderStatus.cancelled: 'Đã hủy',
+                      // Đơn online đang chờ quán chọn Giao lại / Hủy. Chỉ admin:
+                      // lịch sử của NV chỉ có đơn tại quầy của họ.
+                      if (session.isAdmin) OrderStatus.deliveryFailed: 'Giao thất bại',
                     },
                     onChanged: (v) => setState(() => _status = v),
                   ),
