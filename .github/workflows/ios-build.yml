@@ -316,6 +316,20 @@ jobs:
           channel: stable
           cache: true
 
+      # .env bị gitignore (chứa khóa) nhưng pubspec.yaml khai báo nó là asset,
+      # nên tạo lại từ GitHub Secret ENV_FILE trước khi build.
+      - name: Create .env from secret
+        if: steps.detect.outputs.type == 'flutter'
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          if [ -z "$ENV_FILE" ]; then
+            echo "::error::Thiếu secret ENV_FILE (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          printf '%s\n' "$ENV_FILE" > .env
+          echo "Đã tạo .env ($(grep -c '=' .env) biến)"
+
       - name: Flutter pub get
         if: steps.detect.outputs.type == 'flutter'
         run: flutter pub get
