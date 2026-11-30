@@ -12,6 +12,7 @@ class FsCollections {
   static const settings = 'settings';
   static const carts = 'carts';
   static const shipperStatus = 'shipper_status';
+  static const failedDeliveries = 'failed_deliveries'; // shipper_status/{uid}/failed_deliveries
   static const shipperShifts = 'shipper_shifts';
   static const dispatchOffers = 'dispatch_offers';
   static const paymentTransactions = 'payment_transactions';

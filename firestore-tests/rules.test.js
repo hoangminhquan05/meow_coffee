@@ -2,6 +2,7 @@
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   arrayUnion,
+  deleteDoc,
   doc,
   getDoc,
   serverTimestamp,
@@ -279,6 +280,71 @@ describe('shipper_status', () => {
     await assertFails(updateDoc(doc(db, 'shipper_status/shipper'), { cod_holding: -1 }));
     await assertFails(updateDoc(doc(db, 'shipper_status/shipper'), { on_shift: false }));
     await assertFails(updateDoc(doc(as(env, 'staff'), 'shipper_status/shipper'), { cod_holding: 0 }));
+  });
+});
+
+describe('sổ giao thất bại của shipper (Lịch sử)', () => {
+  const failedAt = Timestamp.fromMillis(Date.UTC(2026, 10, 30, 9, 15));
+  const path = (uid, id = 'o1_0') => `shipper_status/${uid}/failed_deliveries/${id}`;
+  const entry = (overrides = {}) => ({
+    order_id: 'o1',
+    attempt: 0,
+    order_code: 'ON-281126-001',
+    address: '12 Lê Lợi',
+    reason: 'Khách không có nhà',
+    call_attempts: 2,
+    total: 85000,
+    payment_method: 'cash',
+    at: failedAt,
+    ...overrides,
+  });
+
+  beforeEach(async () => {
+    await seed(env, {
+      'orders/o1': deliveringOrder('shipper', {
+        status: 'delivery_failed',
+        delivery: {
+          fee: 15000,
+          address_text: '12 Lê Lợi',
+          shipper: { id: 'shipper', name: 'Shipper A', phone: '0911111111' },
+        },
+        failed_attempts: [
+          { at: failedAt, by: { id: 'shipper', name: 'Shipper A' }, reason: 'Khách không có nhà', call_attempts: 2 },
+        ],
+      }),
+    });
+  });
+
+  test('shipper chép đúng lần thất bại của mình vào sổ', async () => {
+    await assertSucceeds(setDoc(doc(as(env, 'shipper'), path('shipper')), entry()));
+  });
+
+  test('không ghi bịa: sai lý do / giờ / mã / tiền, thừa trường, sai id', async () => {
+    const db = as(env, 'shipper');
+    await assertFails(setDoc(doc(db, path('shipper')), entry({ reason: 'Sai địa chỉ' })));
+    await assertFails(setDoc(doc(db, path('shipper')), entry({ at: Timestamp.now() })));
+    await assertFails(setDoc(doc(db, path('shipper')), entry({ order_code: 'X' })));
+    await assertFails(setDoc(doc(db, path('shipper')), entry({ total: 1 })));
+    await assertFails(setDoc(doc(db, path('shipper')), entry({ note: 'thêm' })));
+    await assertFails(setDoc(doc(db, path('shipper', 'o1_1')), entry()));
+    await assertFails(setDoc(doc(db, path('shipper', 'o1_1')), entry({ attempt: 1 })));
+  });
+
+  test('chỉ chép lần thất bại do chính mình báo, vào sổ của mình', async () => {
+    await assertFails(setDoc(doc(as(env, 'shipper2'), path('shipper2')), entry()));
+    await assertFails(setDoc(doc(as(env, 'shipper2'), path('shipper')), entry()));
+    await assertFails(setDoc(doc(as(env, 'staff'), path('staff')), entry()));
+  });
+
+  test('không sửa/xóa; shipper khác và nhân viên không đọc được', async () => {
+    await seed(env, { [path('shipper')]: entry() });
+    const db = as(env, 'shipper');
+    await assertSucceeds(getDoc(doc(db, path('shipper'))));
+    await assertFails(updateDoc(doc(db, path('shipper')), { reason: 'Khác' }));
+    await assertFails(deleteDoc(doc(db, path('shipper'))));
+    await assertFails(getDoc(doc(as(env, 'shipper2'), path('shipper'))));
+    await assertFails(getDoc(doc(as(env, 'staff'), path('shipper'))));
+    await assertSucceeds(getDoc(doc(as(env, 'admin'), path('shipper'))));
   });
 });
 

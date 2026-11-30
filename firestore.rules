@@ -69,6 +69,40 @@ service cloud.firestore {
       allow create, delete: if false;
     }
 
+    // Sổ giao thất bại của shipper (tab Lịch sử): app shipper chép một lần
+    // thất bại từ `failed_attempts` của đơn ngay sau khi báo – để vẫn xem lại
+    // được khi đơn đã chuyển cho shipper khác. Mỗi trường phải khớp đúng đơn
+    // gốc và lần thất bại phải do chính shipper đó báo. Không sửa/xóa.
+    function failureLogOk(uid, id) {
+      let d = request.resource.data;
+      let o = get(/databases/$(database)/documents/orders/$(d.order_id)).data;
+      let attempts = o.get('failed_attempts', []);
+      let f = attempts[d.attempt];
+      return d.keys().hasOnly(['order_id', 'attempt', 'order_code', 'address', 'reason',
+                               'call_attempts', 'total', 'payment_method', 'at'])
+        && d.keys().hasAll(['order_id', 'attempt', 'order_code', 'address', 'reason',
+                            'call_attempts', 'total', 'payment_method', 'at'])
+        && d.order_id is string
+        && d.attempt is int && d.attempt >= 0 && d.attempt < attempts.size()
+        && id == d.order_id + '_' + string(d.attempt)
+        && f.by.id == uid
+        && d.at == f.at
+        && d.reason == f.reason
+        && d.call_attempts == f.get('call_attempts', 0)
+        && d.order_code == o.order_code
+        && d.address == o.delivery.get('address_text', '')
+        && d.total == o.total
+        && d.payment_method == o.payment_method;
+    }
+
+    match /shipper_status/{uid}/failed_deliveries/{id} {
+      allow read: if isAdmin() || (isActive() && request.auth.uid == uid);
+      allow create: if isActive() && request.auth.uid == uid
+        && me().role == 'shipper'
+        && failureLogOk(uid, id);
+      allow update, delete: if false;
+    }
+
     // Phiếu chốt tiền COD shipper nộp cho quán (O23): chỉ admin, không sửa/xóa.
     match /cod_settlements/{id} {
       allow read: if isAdmin();

@@ -9,6 +9,7 @@ import '../../models/order.dart';
 import '../../providers/session_provider.dart';
 import '../../providers/shop_settings_provider.dart';
 import '../../services/online_order_service.dart';
+import '../../services/shipper_failure_service.dart';
 import '../../services/shipper_order_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
@@ -110,7 +111,12 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
       message: 'Mang đơn về quán. Quán sẽ quyết định giao lại hoặc hủy đơn.',
     );
     if (reason == null || !mounted) return;
-    await _run(() => ShipperOrderService.failed(o.id, reason), done: 'Đã báo giao thất bại');
+    final uid = context.read<SessionProvider>().uid;
+    await _run(() async {
+      await ShipperOrderService.failed(o.id, reason);
+      // Chép vào sổ thất bại cho tab Lịch sử (không chờ, lỗi thì chép bù sau).
+      unawaited(ShipperFailureService.record(uid, o.id));
+    }, done: 'Đã báo giao thất bại');
     if (mounted) Navigator.of(context).maybePop();
   }
 
