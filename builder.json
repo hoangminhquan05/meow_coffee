@@ -10,7 +10,8 @@
   "bitrise": {},
   "ios": {
     "path": "ios",
-    "bundleId": "com.example.meowCoffee"
+    "bundleId": "com.example.meowCoffee",
+    "configuration": "Release"
   },
   "flutter": {
     "version": "3.47.2",
