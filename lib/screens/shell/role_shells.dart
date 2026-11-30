@@ -15,7 +15,7 @@ import '../online/my_orders_screen.dart';
 import '../product/product_screen.dart';
 import '../shipper/offer_dialog.dart';
 import '../shipper/shipper_home_screen.dart';
-import '../shipper/shipper_today_screen.dart';
+import '../shipper/shipper_history_screen.dart';
 import 'account_screen.dart';
 
 /// Khung app khách: Trang chủ · Thực đơn · Giỏ · Đơn của tôi · Tài khoản.
@@ -82,7 +82,7 @@ class _CustomerShellState extends State<CustomerShell> {
   }
 }
 
-/// Khung app shipper: Giao hàng (ca, GPS, đơn đang giữ) · Hôm nay · Tài khoản.
+/// Khung app shipper: Giao hàng (ca, GPS, đơn đang giữ) · Lịch sử · Tài khoản.
 /// Lời mời giao đơn (bước 9) bật lên toàn màn hình ở mọi tab.
 class ShipperShell extends StatefulWidget {
   const ShipperShell({super.key});
@@ -98,7 +98,7 @@ class _ShipperShellState extends State<ShipperShell> {
 
   static const _pages = <Widget>[
     ShipperHomeScreen(),
-    ShipperTodayScreen(),
+    ShipperHistoryScreen(),
     AccountScreen(),
   ];
 
@@ -144,9 +144,9 @@ class _ShipperShellState extends State<ShipperShell> {
               selectedIcon: Icon(Icons.delivery_dining),
               label: 'Giao hàng'),
           NavigationDestination(
-              icon: Icon(Icons.today_outlined),
-              selectedIcon: Icon(Icons.today_rounded),
-              label: 'Hôm nay'),
+              icon: Icon(Icons.history_outlined),
+              selectedIcon: Icon(Icons.history_rounded),
+              label: 'Lịch sử'),
           NavigationDestination(
               icon: Icon(Icons.person_outline_rounded),
               selectedIcon: Icon(Icons.person_rounded),

@@ -43,14 +43,22 @@ class ShipperOrderService {
       .snapshots()
       .map((s) => s.docs.map((d) => d.id).toSet());
 
-  /// Đơn đã giao xong hôm nay của shipper.
-  static Stream<List<Order>> watchDoneToday(String uid, DateTime now) => _orders
-      .where('delivery.shipper.id', isEqualTo: uid)
-      .where('delivery.done_day', isEqualTo: ShipperStatus.dayKey(now))
-      .snapshots()
-      .map((s) => s.docs.map(Order.fromDoc).toList()
-        ..sort((a, b) => (b.delivery?.deliveredAt ?? DateTime(0))
-            .compareTo(a.delivery?.deliveredAt ?? DateTime(0))));
+  /// Đơn shipper đã giao xong trong [from, to) (theo ngày), mới nhất trước.
+  /// Một ngày → lọc bằng (không cần index ghép); nhiều ngày → lọc khoảng trên
+  /// `delivery.done_day` (cần index `delivery.shipper.id` + `delivery.done_day`).
+  static Stream<List<Order>> watchDone(String uid, DateTime from, DateTime to) {
+    final first = ShipperStatus.dayKey(from);
+    final last = ShipperStatus.dayKey(to.subtract(const Duration(days: 1)));
+    var q = _orders.where('delivery.shipper.id', isEqualTo: uid);
+    q = first == last
+        ? q.where('delivery.done_day', isEqualTo: first)
+        : q
+            .where('delivery.done_day', isGreaterThanOrEqualTo: first)
+            .where('delivery.done_day', isLessThanOrEqualTo: last);
+    return q.snapshots().map((s) => s.docs.map(Order.fromDoc).toList()
+      ..sort((a, b) => (b.delivery?.deliveredAt ?? DateTime(0))
+          .compareTo(a.delivery?.deliveredAt ?? DateTime(0))));
+  }
 
   /// Trả lời lời mời: `accept` | `decline` | `timeout`. Trả về cảnh báo (O35) nếu có.
   static Future<String?> respond({

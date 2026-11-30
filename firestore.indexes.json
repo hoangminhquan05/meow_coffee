@@ -16,6 +16,14 @@
         { "fieldPath": "customer.id", "order": "ASCENDING" },
         { "fieldPath": "created_at", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "delivery.shipper.id", "order": "ASCENDING" },
+        { "fieldPath": "delivery.done_day", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
