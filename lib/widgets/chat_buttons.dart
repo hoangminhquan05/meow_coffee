@@ -72,24 +72,6 @@ class CountBadge extends StatelessWidget {
       );
 }
 
-/// Icon chat ở góc trên màn NV/admin: số cuộc chat khách đang chờ trả lời.
-class ChatInboxButton extends StatelessWidget {
-  const ChatInboxButton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final count = context.select<ChatProvider, int>((c) => c.totalUnread);
-    return IconButton(
-      tooltip: 'Hộp thư Meow Shop',
-      onPressed: () => Navigator.pushNamed(context, '/shop_inbox'),
-      icon: CountBadge(
-        count: count,
-        child: const Icon(Icons.chat_bubble_outline_rounded, color: AppColors.ink),
-      ),
-    );
-  }
-}
-
 /// Nút "Nhắn …" có số tin chưa đọc của cuộc chat đó.
 class ChatActionButton extends StatelessWidget {
   final String label;
@@ -115,32 +97,14 @@ class ChatActionButton extends StatelessWidget {
   }
 }
 
-/// Bong bóng chat nổi của khách (trên mọi tab của app khách). Kéo được,
-/// thả ra tự dính vào mép trái/phải. Có đơn đang giao → cho chọn nhắn
-/// Meow Shop hay shipper.
-class CustomerChatBubble extends StatefulWidget {
+/// Bong bóng chat nổi của khách (trên mọi tab của app khách). Có đơn đang
+/// giao → cho chọn nhắn Meow Shop hay shipper.
+class CustomerChatBubble extends StatelessWidget {
   final Widget child;
 
   const CustomerChatBubble({super.key, required this.child});
 
-  @override
-  State<CustomerChatBubble> createState() => _CustomerChatBubbleState();
-}
-
-class _CustomerChatBubbleState extends State<CustomerChatBubble> {
-  static const _size = 56.0;
-  static const _margin = 12.0;
-
-  /// Vị trí góc trên-trái của bong bóng; null = mặc định góc phải dưới.
-  Offset? _pos;
-  bool _dragging = false;
-
-  Offset _clamp(Offset p, Size area, EdgeInsets pad) => Offset(
-        p.dx.clamp(_margin, area.width - _size - _margin),
-        p.dy.clamp(pad.top + _margin, area.height - _size - _margin),
-      );
-
-  Future<void> _onTap() async {
+  Future<void> _onTap(BuildContext context) async {
     final chats = context.read<ChatProvider>();
     final orders = chats.activeShipperOrders;
     if (orders.isEmpty) {
@@ -189,13 +153,68 @@ class _CustomerChatBubbleState extends State<CustomerChatBubble> {
         ),
       ),
     );
-    if (!mounted || choice == null) return;
+    if (!context.mounted || choice == null) return;
     if (choice is Order) {
       await ChatNav.orderChat(context, choice);
     } else {
       await ChatNav.shopAsCustomer(context);
     }
   }
+
+  @override
+  Widget build(BuildContext context) => _FloatingChatBubble(
+        label: 'Nhắn tin',
+        onTap: () => _onTap(context),
+        child: child,
+      );
+}
+
+/// Bong bóng chat nổi của NV/admin (trên cả 5 tab): số cuộc chat khách đang
+/// chờ trả lời, bấm mở Hộp thư Meow Shop. Màn dùng chung với khách (Trang
+/// chủ, Sản phẩm) gọi widget này cũng không sao: khách/shipper → trả về
+/// nguyên nội dung (khách đã có bong bóng riêng của CustomerShell).
+class SellerChatBubble extends StatelessWidget {
+  final Widget child;
+
+  const SellerChatBubble({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!context.select<SessionProvider, bool>((s) => s.isSeller)) return child;
+    return _FloatingChatBubble(
+      label: 'Hộp thư Meow Shop',
+      onTap: () => Navigator.pushNamed(context, '/shop_inbox'),
+      child: child,
+    );
+  }
+}
+
+/// Bong bóng tròn kéo được, thả ra tự dính vào mép trái/phải, kèm số tin
+/// chưa đọc. Vị trí được nhớ chung cho cả phiên: app NV đổi tab bằng cách
+/// thay màn, nên không nhớ thì bong bóng nhảy về góc mỗi lần đổi tab.
+class _FloatingChatBubble extends StatefulWidget {
+  final Widget child;
+  final String label;
+  final VoidCallback onTap;
+
+  const _FloatingChatBubble({required this.child, required this.label, required this.onTap});
+
+  @override
+  State<_FloatingChatBubble> createState() => _FloatingChatBubbleState();
+}
+
+class _FloatingChatBubbleState extends State<_FloatingChatBubble> {
+  static const _size = 56.0;
+  static const _margin = 12.0;
+
+  /// Vị trí góc trên-trái; null = mặc định góc phải dưới.
+  static Offset? _savedPos;
+  bool _dragging = false;
+
+  Offset _clamp(Offset p, Size area, EdgeInsets pad) => Offset(
+        p.dx.clamp(_margin, area.width - _size - _margin),
+        p.dy.clamp(pad.top + _margin, area.height - _size - _margin),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +224,7 @@ class _CustomerChatBubbleState extends State<CustomerChatBubble> {
       builder: (context, box) {
         final area = Size(box.maxWidth, box.maxHeight);
         final pos = _clamp(
-          _pos ?? Offset(area.width - _size - _margin, area.height - _size - 20),
+          _savedPos ?? Offset(area.width - _size - _margin, area.height - _size - 20),
           area,
           pad,
         );
@@ -220,31 +239,35 @@ class _CustomerChatBubbleState extends State<CustomerChatBubble> {
               child: GestureDetector(
                 onPanStart: (_) => setState(() {
                   _dragging = true;
-                  _pos = pos;
+                  _savedPos = pos;
                 }),
-                onPanUpdate: (d) => setState(() => _pos = _clamp((_pos ?? pos) + d.delta, area, pad)),
+                onPanUpdate: (d) =>
+                    setState(() => _savedPos = _clamp((_savedPos ?? pos) + d.delta, area, pad)),
                 onPanEnd: (_) => setState(() {
                   _dragging = false;
-                  final p = _pos ?? pos;
+                  final p = _savedPos ?? pos;
                   // Dính vào mép gần hơn cho khỏi che nội dung.
                   final left = p.dx + _size / 2 < area.width / 2;
-                  _pos = Offset(left ? _margin : area.width - _size - _margin, p.dy);
+                  _savedPos = Offset(left ? _margin : area.width - _size - _margin, p.dy);
                 }),
-                onTap: _onTap,
+                onTap: widget.onTap,
                 child: Semantics(
                   button: true,
-                  label: 'Nhắn tin',
-                  child: CountBadge(
-                    count: count,
-                    child: Container(
-                      width: _size,
-                      height: _size,
-                      decoration: const BoxDecoration(
-                        gradient: AppColors.brandGradient,
-                        shape: BoxShape.circle,
-                        boxShadow: AppColors.buttonShadow,
+                  label: widget.label,
+                  child: Tooltip(
+                    message: widget.label,
+                    child: CountBadge(
+                      count: count,
+                      child: Container(
+                        width: _size,
+                        height: _size,
+                        decoration: const BoxDecoration(
+                          gradient: AppColors.brandGradient,
+                          shape: BoxShape.circle,
+                          boxShadow: AppColors.buttonShadow,
+                        ),
+                        child: const Icon(Icons.chat_rounded, color: Colors.white, size: 26),
                       ),
-                      child: const Icon(Icons.chat_rounded, color: Colors.white, size: 26),
                     ),
                   ),
                 ),

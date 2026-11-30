@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/add_to_cart_sheet.dart';
 import '../../widgets/bottom_nav_bar.dart';
+import '../../widgets/chat_buttons.dart';
 
 class ProductScreen extends StatefulWidget {
   const ProductScreen({super.key});
@@ -71,7 +72,7 @@ class _ProductScreenState extends State<ProductScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       bottomNavigationBar: canSell ? const BottomNavBar(currentIndex: 1) : null,
-      body: SafeArea(
+      body: SellerChatBubble(child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -356,7 +357,7 @@ class _ProductScreenState extends State<ProductScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

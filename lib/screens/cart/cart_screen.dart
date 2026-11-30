@@ -7,6 +7,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/add_to_cart_sheet.dart';
 import '../../widgets/bottom_nav_bar.dart';
+import '../../widgets/chat_buttons.dart';
 import '../../widgets/meow_ui.dart';
 
 /// Giỏ hàng (L2): sửa số lượng, size, ghi chú; xóa dòng / xóa hết.
@@ -48,7 +49,7 @@ class CartScreen extends StatelessWidget {
           const BottomNavBar(currentIndex: 2),
         ],
       ),
-      body: cart.isEmpty
+      body: SellerChatBubble(child: cart.isEmpty
           ? const _EmptyCartPlaceholder()
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -68,7 +69,7 @@ class CartScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                 ],
               ],
-            ),
+            )),
     );
   }
 }

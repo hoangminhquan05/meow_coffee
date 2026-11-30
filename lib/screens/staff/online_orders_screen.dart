@@ -106,7 +106,6 @@ class _OnlineOrdersScreenState extends State<OnlineOrdersScreen> {
           automaticallyImplyLeading: false,
           backgroundColor: AppColors.bg,
           actions: [
-            const ChatInboxButton(),
             TextButton.icon(
               onPressed: () => Navigator.pushNamed(context, '/shippers_live'),
               icon: const Icon(Icons.delivery_dining_rounded, color: AppColors.brand),
@@ -131,7 +130,7 @@ class _OnlineOrdersScreenState extends State<OnlineOrdersScreen> {
             ],
           ),
         ),
-        body: Builder(builder: (context) {
+        body: SellerChatBubble(child: Builder(builder: (context) {
           if (provider.error != null) {
             return Center(
               child: Padding(
@@ -159,7 +158,7 @@ class _OnlineOrdersScreenState extends State<OnlineOrdersScreen> {
               _DeliveredList(orders: _done, error: _doneError),
             ],
           );
-        }),
+        })),
       ),
     );
   }

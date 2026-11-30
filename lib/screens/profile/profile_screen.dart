@@ -6,6 +6,7 @@ import '../../providers/cart_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/bottom_nav_bar.dart';
+import '../../widgets/chat_buttons.dart';
 import '../../widgets/meow_ui.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -156,7 +157,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       bottomNavigationBar: const BottomNavBar(currentIndex: 4),
-      body: SafeArea(
+      body: SellerChatBubble(child: SafeArea(
         child: RefreshIndicator(
           color: AppColors.brand,
           onRefresh: () async {},
@@ -205,7 +206,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }
