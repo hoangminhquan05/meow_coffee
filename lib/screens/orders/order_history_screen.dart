@@ -271,11 +271,15 @@ class _DropdownChip<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = value != null;
-    return PopupMenuButton<T>(
-      onSelected: onChanged,
+    final entries = items.entries.toList();
+    // Menu trả về vị trí mục (int), không trả thẳng giá trị: mục "Tất cả" có
+    // giá trị null, mà PopupMenuButton coi kết quả null là bấm ra ngoài (hủy)
+    // nên không gọi onSelected → không chọn lại "Tất cả" được.
+    return PopupMenuButton<int>(
+      onSelected: (i) => onChanged(entries[i].key),
       itemBuilder: (_) => [
-        for (final e in items.entries)
-          PopupMenuItem<T>(value: e.key, child: Text(e.value)),
+        for (var i = 0; i < entries.length; i++)
+          PopupMenuItem<int>(value: i, child: Text(entries[i].value)),
       ],
       child: Chip(
         backgroundColor: active ? AppColors.soft : AppColors.surface,
