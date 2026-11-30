@@ -1,0 +1,22 @@
+{
+  "project": "meow_coffee",
+  "platform": "ios",
+  "github": {
+    "owner": "hoangminhquan05",
+    "repo": "meow_coffee"
+  },
+  "provider": "github",
+  "codemagic": {},
+  "bitrise": {},
+  "ios": {
+    "path": "ios",
+    "bundleId": "com.example.meowCoffee"
+  },
+  "flutter": {
+    "version": "3.47.2",
+    "watch": {}
+  },
+  "reactNative": {},
+  "kmp": {},
+  "mobai": {}
+}
