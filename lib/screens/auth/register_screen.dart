@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../providers/session_provider.dart';
 import '../../services/account_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/autofill.dart';
 import '../../utils/phone.dart';
 import '../../widgets/meow_ui.dart';
 
@@ -75,6 +76,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         setState(() => _loading = false);
         return;
       }
+      endAutofillSession(); // gỡ form ẩn chứa mật khẩu (web)
       // Đăng ký xong → xác minh ngay (có nút "Xác minh sau").
       Navigator.pushNamedAndRemoveUntil(
         context,

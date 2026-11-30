@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../../config/env_config.dart';
 import '../../providers/session_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/autofill.dart';
 import '../../widgets/meow_ui.dart';
 
 enum _ChangePasswordStep { email, otp, password }
@@ -176,6 +177,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       _currentPasswordController.clear();
       _newPasswordController.clear();
       _confirmPasswordController.clear();
+      endAutofillSession(); // gỡ form ẩn chứa mật khẩu (web)
       await _showSuccessDialog();
     } on FirebaseAuthException catch (e) {
       if (e.code == 'wrong-password' || e.code == 'invalid-credential') {

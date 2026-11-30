@@ -376,14 +376,18 @@ class _DeliveredOrderCard extends StatelessWidget {
   }
 }
 
-/// "vừa xong", "5 phút trước", "1 giờ 20 phút trước".
+/// "vừa xong", "5 phút trước", "1 giờ 20 phút trước", "7 ngày 13 giờ trước".
 String timeAgo(DateTime? t) {
   if (t == null) return '';
   final d = DateTime.now().difference(t);
   if (d.inMinutes < 1) return 'vừa xong';
   if (d.inHours < 1) return '${d.inMinutes} phút trước';
-  final m = d.inMinutes % 60;
-  return '${d.inHours} giờ${m > 0 ? ' $m phút' : ''} trước';
+  if (d.inDays < 1) {
+    final m = d.inMinutes % 60;
+    return '${d.inHours} giờ${m > 0 ? ' $m phút' : ''} trước';
+  }
+  final h = d.inHours % 24;
+  return '${d.inDays} ngày${h > 0 ? ' $h giờ' : ''} trước';
 }
 
 /// Thẻ đơn: mã, thời gian chờ, món, tiền, nút bước tiếp theo.

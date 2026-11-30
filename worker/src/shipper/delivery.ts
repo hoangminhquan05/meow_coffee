@@ -65,6 +65,10 @@ export function checkShipperAction(order: Record<string, unknown> | null, uid: s
   if (order.status !== FROM[action]) {
     throw new OrderRuleError(409, 'wrong_status', 'Đơn vừa được cập nhật, vui lòng xem lại');
   }
+  // Phải bấm "Đã đến nơi" trước khi báo đã giao (có giờ đến nơi cho mọi đơn).
+  if (action === 'delivered' && !(obj(order.delivery).arrived_at instanceof Date)) {
+    throw new OrderRuleError(409, 'not_arrived', 'Bấm "Đã đến nơi" trước khi báo đã giao');
+  }
 }
 
 export interface ShipperOrderResult {

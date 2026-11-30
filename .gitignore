@@ -60,6 +60,7 @@ android/local.properties
 android/.gradle/
 .vscode/
 graphify-out/
+.archify/
 docs/
 .firebase/
 # Firebase emulator logs

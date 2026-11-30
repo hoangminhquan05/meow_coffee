@@ -278,7 +278,8 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
                   label: collect > 0 ? 'Đã giao · thu ${formatMoney(collect)}' : 'Đã giao',
                   icon: Icons.check_circle_rounded,
                   isLoading: _busy,
-                  onPressed: _busy ? null : () => _delivered(o),
+                  // Phải bấm "Đã đến nơi" trước (Worker cũng chặn).
+                  onPressed: _busy || d?.arrivedAt == null ? null : () => _delivered(o),
                 ),
                 const SizedBox(height: 10),
                 MeowSecondaryButton(

@@ -123,6 +123,11 @@ describe('delivery rules', () => {
     expect(() => checkShipperAction(o, 's1', 'picked_up')).not.toThrow();
     expect(() => checkShipperAction(o, 's2', 'picked_up')).toThrow(OrderRuleError);
     expect(() => checkShipperAction(o, 's1', 'delivered')).toThrow(OrderRuleError);
+    // Đã giao chỉ được sau khi bấm "Đã đến nơi".
+    const going = { channel: 'online', status: 'delivering', delivery: { shipper: { id: 's1' } } };
+    expect(() => checkShipperAction(going, 's1', 'delivered')).toThrow(/Đã đến nơi/);
+    const arrived = { ...going, delivery: { ...going.delivery, arrived_at: new Date() } };
+    expect(() => checkShipperAction(arrived, 's1', 'delivered')).not.toThrow();
     expect(() => parseShipperRequest({ action: 'failed' })).toThrow(OrderRuleError);
     expect(parseShipperRequest({ action: 'delivered', collected: true })).toEqual({
       action: 'delivered',

@@ -39,6 +39,10 @@ class _OfferDialogState extends State<_OfferDialog> {
   Timer? _ticker;
   Order? _order;
   bool _busy = false;
+
+  /// Thao tác đang gửi ('accept' / 'decline' / 'timeout') – để vòng quay hiện
+  /// đúng trên nút vừa bấm.
+  String? _sending;
   bool _closed = false;
   int _total = 60;
 
@@ -106,7 +110,10 @@ class _OfferDialogState extends State<_OfferDialog> {
 
   Future<void> _respond(String action) async {
     if (_busy || _closed) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _sending = action;
+    });
     AlertSound.stop();
     _ticker?.cancel();
     try {
@@ -230,8 +237,14 @@ class _OfferDialogState extends State<_OfferDialog> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         ),
                         onPressed: _busy ? null : () => _respond('decline'),
-                        child: const Text('Từ chối',
-                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        child: _sending == 'decline'
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2.5, color: AppColors.danger))
+                            : const Text('Từ chối',
+                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -244,7 +257,7 @@ class _OfferDialogState extends State<_OfferDialog> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         ),
                         onPressed: _busy || o == null ? null : () => _respond('accept'),
-                        child: _busy
+                        child: _sending == 'accept'
                             ? const SizedBox(
                                 width: 22,
                                 height: 22,

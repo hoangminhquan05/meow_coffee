@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'config/env_config.dart';
@@ -198,6 +199,11 @@ class MeowCoffeeApp extends StatelessWidget {
         scaffoldMessengerKey: _messengerKey,
         title: 'Meow Coffee',
         debugShowCheckedModeBanner: false,
+        // App chỉ có tiếng Việt: bộ chọn ngày/giờ, nút Cancel/OK… của Material
+        // cũng hiện tiếng Việt.
+        locale: const Locale('vi'),
+        supportedLocales: const [Locale('vi')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         initialRoute: '/',

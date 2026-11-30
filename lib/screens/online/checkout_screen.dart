@@ -59,10 +59,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         method: _method,
         note: _note.text,
       );
-      await cart.clear();
       if (!mounted) return;
       _toast('Đã đặt đơn ${result.orderCode}');
+      // Chuyển màn trước rồi mới xoá giỏ: xoá trước thì màn thanh toán kịp vẽ
+      // lại với giỏ rỗng ("Giỏ hàng trống", "MÓN (0)") trước khi rời đi.
       Navigator.pushReplacementNamed(context, '/my_order', arguments: result.orderId);
+      await cart.clear();
     } on OnlineOrderError catch (e) {
       if (!mounted) return;
       setState(() => _placing = false);

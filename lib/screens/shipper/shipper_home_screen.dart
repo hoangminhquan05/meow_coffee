@@ -200,7 +200,10 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
                     MapPreview(location: s.location!, height: 180),
                     const SizedBox(height: 6),
                     Text(
-                      'Vị trí gửi lúc ${timeAgo(s.locationUpdatedAt)} · tự cập nhật mỗi 30 giây khi app mở',
+                      // Giờ gửi là serverTimestamp: bản ghi vừa ghi trên máy
+                      // chưa có giờ (null) cho tới khi server xác nhận.
+                      'Vị trí gửi ${s.locationUpdatedAt == null ? 'vừa xong' : timeAgo(s.locationUpdatedAt)}'
+                      ' · tự cập nhật mỗi 30 giây khi app mở',
                       style: const TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                     const SizedBox(height: 12),

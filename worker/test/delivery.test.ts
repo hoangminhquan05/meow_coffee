@@ -38,7 +38,7 @@ function setup(order: Record<string, unknown>, status: Record<string, unknown> =
       payment_method: 'cash',
       payment_status: 'unpaid',
       total: 85000,
-      delivery: { shipper: { id: 'shipper', name: 'Shipper A' } },
+      delivery: { shipper: { id: 'shipper', name: 'Shipper A' }, arrived_at: minutesAgo(1) },
       ...order,
     },
     'shipper_status/shipper': {
@@ -77,6 +77,14 @@ describe('parseShipperRequest', () => {
 });
 
 describe('handleShipperOrder – delivered', () => {
+  it('requires "Đã đến nơi" first', async () => {
+    const { db } = setup({ delivery: { shipper: { id: 'shipper', name: 'Shipper A' } } });
+    await expectRuleError(
+      handleShipperOrder(db, shipper, 'o1', { action: 'delivered', collected: true }, now),
+      'not_arrived',
+    );
+  });
+
   it('COD: requires confirming the cash was collected', async () => {
     const { db } = setup({});
     await expectRuleError(

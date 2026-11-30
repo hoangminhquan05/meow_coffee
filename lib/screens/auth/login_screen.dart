@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/session_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/autofill.dart';
 import '../../widgets/meow_ui.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -92,6 +93,9 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('☕ Đăng nhập thành công!')),
       );
+      // Gỡ form ẩn còn giữ mật khẩu trên trang (web) – A7g.
+      endAutofillSession();
+      _passwordController.clear();
       // Khách / shipper / nhân viên mỗi vai trò một màn chính.
       final route = context.read<SessionProvider>().homeRoute;
       Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
