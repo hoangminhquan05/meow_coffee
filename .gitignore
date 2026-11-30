@@ -69,3 +69,6 @@ firestore-debug.log
 
 # Claude Code (cấu hình cục bộ)
 .claude/
+
+
+dist/

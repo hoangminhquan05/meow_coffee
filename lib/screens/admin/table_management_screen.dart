@@ -180,19 +180,22 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
                             ],
                           ),
                         ),
-                        if (selectedTable != null)
-                          _SelectedTableBar(
-                            table: selectedTable,
-                            isAdmin: isAdmin,
-                            onToggle: () => _toggleStatus(selectedTable!),
-                            onEdit: () => _showAddOrEditDialog(
-                              tables,
-                              existing: selectedTable,
-                            ),
-                            onDelete: () => _confirmDelete(selectedTable!),
-                          ),
                       ],
                     ),
+          // Thanh "Đang chọn" ở bottomNavigationBar (không nằm trong body) để
+          // snackbar tự nổi lên phía trên thay vì che các nút.
+          bottomNavigationBar: snapshot.hasData && selectedTable != null
+              ? _SelectedTableBar(
+                  table: selectedTable,
+                  isAdmin: isAdmin,
+                  onToggle: () => _toggleStatus(selectedTable!),
+                  onEdit: () => _showAddOrEditDialog(
+                    tables,
+                    existing: selectedTable,
+                  ),
+                  onDelete: () => _confirmDelete(selectedTable!),
+                )
+              : null,
         );
       },
     );
