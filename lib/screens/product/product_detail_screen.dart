@@ -117,13 +117,28 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       child: CachedNetworkImage(
                         imageUrl: product.imageUrl,
                         fit: BoxFit.cover,
-                        placeholder: (_, _) => Image.asset(
-                          'assets/images/banner.jpg',
-                          fit: BoxFit.cover,
+                        // Đang tải → vòng quay; món chưa có ảnh / lỗi → ô ly
+                        // cà phê, giống thẻ món ở danh sách (B3).
+                        placeholder: (_, _) => Container(
+                          color: AppColors.soft,
+                          alignment: Alignment.center,
+                          child: const SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: AppColors.brand,
+                            ),
+                          ),
                         ),
-                        errorWidget: (_, _, _) => Image.asset(
-                          'assets/images/banner.jpg',
-                          fit: BoxFit.cover,
+                        errorWidget: (_, _, _) => Container(
+                          color: AppColors.soft,
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.coffee,
+                            size: 72,
+                            color: AppColors.brand,
+                          ),
                         ),
                       ),
                     ),

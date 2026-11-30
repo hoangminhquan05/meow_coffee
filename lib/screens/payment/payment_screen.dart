@@ -253,9 +253,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ),
                   ),
                 ),
-                _buildBottomBar(cart),
               ],
             ),
+      // Đặt ở bottomNavigationBar (không nằm trong body) để snackbar tự nổi
+      // lên phía trên nút thanh toán thay vì che nút (B4).
+      bottomNavigationBar: cart.isEmpty ? null : _buildBottomBar(cart),
     );
   }
 

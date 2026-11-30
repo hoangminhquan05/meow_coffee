@@ -12,6 +12,7 @@ import '../../providers/session_provider.dart';
 import '../../services/product_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/add_to_cart_sheet.dart';
+import '../../widgets/banner_fallback.dart';
 import '../../widgets/bottom_nav_bar.dart';
 import '../../widgets/chat_buttons.dart';
 
@@ -199,7 +200,7 @@ class _BannerSection extends StatefulWidget {
 }
 
 /// Banner Trang chủ: đọc realtime `banners` (đang hiện, có ảnh, theo display_order).
-/// Đang tải → khung xám loading; không có banner hoặc lỗi → ảnh tĩnh banner.jpg.
+/// Đang tải → khung xám loading; không có banner hoặc lỗi → BannerFallback (tên quán, không khuyến mãi).
 class _BannerSectionState extends State<_BannerSection> {
   static const _height = 184.0;
 
@@ -302,7 +303,7 @@ class _BannerSectionState extends State<_BannerSection> {
     if (_banners.isEmpty) {
       // Không có banner đang hiện (hoặc lỗi tải): ảnh tĩnh dự phòng.
       return _frame(
-        child: Image.asset('assets/images/banner.jpg', fit: BoxFit.cover),
+        child: const BannerFallback(),
       );
     }
 
@@ -334,10 +335,7 @@ class _BannerSectionState extends State<_BannerSection> {
                     strokeWidth: 2,
                   ),
                 ),
-                errorWidget: (_, _, _) => Image.asset(
-                  'assets/images/banner.jpg',
-                  fit: BoxFit.cover,
-                ),
+                errorWidget: (_, _, _) => const BannerFallback(),
               ),
             ),
           );

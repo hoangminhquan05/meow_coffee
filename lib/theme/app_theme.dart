@@ -118,6 +118,37 @@ class AppTheme {
           borderRadius: BorderRadius.circular(24),
         ),
       ),
+      // Ô đang chọn của SegmentedButton phải nhìn ra được (B2): nền tím nhạt,
+      // chữ/viền tím. Mặc định Material dùng secondaryContainer (= màu nền).
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected)
+                ? AppColors.soft
+                : AppColors.surface,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected)
+                ? AppColors.brand
+                : AppColors.ink,
+          ),
+          textStyle: WidgetStateProperty.resolveWith(
+            (s) => TextStyle(
+              fontSize: 13,
+              fontWeight: s.contains(WidgetState.selected)
+                  ? FontWeight.w700
+                  : FontWeight.w500,
+            ),
+          ),
+          side: WidgetStateProperty.resolveWith(
+            (s) => BorderSide(
+              color: s.contains(WidgetState.selected)
+                  ? AppColors.brand
+                  : AppColors.border,
+            ),
+          ),
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.ink,
         contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13),

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../models/banner_model.dart';
 import '../../providers/banner_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/banner_fallback.dart';
 import '../../widgets/meow_ui.dart';
 import '../../widgets/picked_image.dart';
 
@@ -325,10 +326,7 @@ class _BannerItemCard extends StatelessWidget {
                     imageUrl: banner.bannerUrl,
                     fit: BoxFit.cover,
                     placeholder: (_, _) => Container(color: AppColors.soft),
-                    errorWidget: (_, _, _) => Image.asset(
-                      'assets/images/banner.jpg',
-                      fit: BoxFit.cover,
-                    ),
+                    errorWidget: (_, _, _) => const BannerFallback(),
                   ),
                 ),
               ),
