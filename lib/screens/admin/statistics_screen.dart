@@ -5,6 +5,7 @@ import '../../core/enums.dart';
 import '../../models/order.dart';
 import '../../providers/session_provider.dart';
 import '../../services/order_service.dart';
+import '../../services/user_names.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/date_range_bar.dart';
@@ -23,9 +24,22 @@ class StatisticsScreen extends StatefulWidget {
 class _StatisticsScreenState extends State<StatisticsScreen> {
   DayRange _range = DayRange.today();
   String? _sellerId;
+  String _sellerName = ''; // để vẫn hiện tên khi khoảng ngày mới không có đơn của người này
   OrderChannel? _channel;
   Stream<List<Order>>? _stream;
   String? _streamKey;
+
+  // Tên hiện tại của người bán (đơn cũ có thể mang tên cũ trước khi đổi).
+  final Map<String, String> _currentNames = {};
+  final Set<String> _namesRequested = {};
+
+  void _loadCurrentNames(Iterable<String> ids) {
+    final missing = ids.where((id) => _namesRequested.add(id)).toList();
+    if (missing.isEmpty) return;
+    UserNames.fetch(missing).then((names) {
+      if (mounted && names.isNotEmpty) setState(() => _currentNames.addAll(names));
+    });
+  }
 
   Stream<List<Order>> _ordersStream(SessionProvider session) {
     final sellerFilter = session.isAdmin ? null : session.uid;
@@ -54,10 +68,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         stream: _ordersStream(session),
         builder: (context, snapshot) {
           final all = snapshot.data ?? const <Order>[];
-          final sellers = <String, String>{
-            for (final o in all)
-              if (o.seller != null) o.seller!.id: o.seller!.name,
-          };
+          final sellers = sellerChoices(all, _currentNames);
+          // Giữ người đang chọn dù khoảng ngày mới không có đơn của họ:
+          // ô vẫn ghi tên người đó (số liệu 0) thay vì tự hiện "Tất cả"
+          // trong khi vẫn lọc ngầm.
+          if (_sellerId != null && !sellers.containsKey(_sellerId)) {
+            sellers[_sellerId!] = _currentNames[_sellerId] ?? _sellerName;
+          }
+          if (session.isAdmin) _loadCurrentNames(sellers.keys);
           final orders = all.where((o) {
             if (_sellerId != null && o.seller?.id != _sellerId) return false;
             if (_channel != null && o.channel != _channel) return false;
@@ -86,11 +104,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   onSelectionChanged: (s) => setState(() => _channel = s.first),
                 ),
               ],
-              if (session.isAdmin && sellers.isNotEmpty && _channel != OrderChannel.online) ...[
+              if (session.isAdmin && sellers.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String?>(
-                  initialValue:
-                      sellers.containsKey(_sellerId) ? _sellerId : null,
+                  initialValue: _sellerId,
                   decoration: InputDecoration(
                     labelText: 'Nhân viên',
                     isDense: true,
@@ -103,7 +120,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     for (final e in sellers.entries)
                       DropdownMenuItem(value: e.key, child: Text(e.value)),
                   ],
-                  onChanged: (v) => setState(() => _sellerId = v),
+                  onChanged: (v) => setState(() {
+                    _sellerId = v;
+                    _sellerName = v == null ? '' : sellers[v] ?? '';
+                  }),
                 ),
               ],
               const SizedBox(height: 14),

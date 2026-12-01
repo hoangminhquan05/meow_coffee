@@ -5,6 +5,7 @@ import '../../core/enums.dart';
 import '../../models/order.dart';
 import '../../providers/session_provider.dart';
 import '../../services/order_service.dart';
+import '../../services/user_names.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/date_range_bar.dart';
@@ -26,6 +27,18 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   String? _sellerId; // admin lọc theo nhân viên
   Stream<List<Order>>? _stream;
   String? _streamKey;
+
+  // Tên hiện tại của người bán cho ô lọc Nhân viên (thẻ đơn vẫn ghi tên lúc bán).
+  final Map<String, String> _currentNames = {};
+  final Set<String> _namesRequested = {};
+
+  void _loadCurrentNames(Iterable<String> ids) {
+    final missing = ids.where((id) => _namesRequested.add(id)).toList();
+    if (missing.isEmpty) return;
+    UserNames.fetch(missing).then((names) {
+      if (mounted && names.isNotEmpty) setState(() => _currentNames.addAll(names));
+    });
+  }
 
   Stream<List<Order>> _ordersStream(SessionProvider session) {
     final sellerFilter = session.isAdmin ? null : session.uid;
@@ -52,10 +65,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         stream: _ordersStream(session),
         builder: (context, snapshot) {
           final all = snapshot.data ?? const <Order>[];
-          final sellers = <String, String>{
-            for (final o in all)
-              if (o.seller != null) o.seller!.id: o.seller!.name,
-          };
+          final sellers = sellerChoices(all, _currentNames);
+          if (session.isAdmin) _loadCurrentNames(sellers.keys);
           final orders = all.where((o) {
             if (_status != null && o.status != _status) return false;
             if (_method != null && o.paymentMethod != _method) return false;
