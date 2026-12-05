@@ -1,5 +1,6 @@
 node_modules/
 .wrangler/
+.migration-state/
 .dev.vars
 *.json.key
 service-account*.json

@@ -62,3 +62,51 @@ npm run deploy     # in ra URL https://meow-coffee-api.<subdomain>.workers.dev
 ```
 
 Sau khi deploy, điền URL vào `ORDER_API_BASE_URL` trong file `.env` của app.
+
+## Migration chép bù sổ giao thất bại dữ liệu cũ
+
+Từ bản Worker đã ghi sổ `shipper_status/{uid}/failed_deliveries` đồng bộ trong
+cùng transaction báo thất bại, app shipper **không còn tự quét toàn bộ đơn cũ**
+mỗi khi mở app. Để chép bù các bản ghi còn thiếu của dữ liệu cũ (kể cả đơn đã
+hủy, đã giao lại thành công hoặc đã chuyển shipper khác), chạy script bảo trì
+độc lập có phân trang và checkpoint:
+
+- File script: `worker/scripts/migrate-failed-deliveries.mjs`
+- Unit test offline (không gọi mạng thật):
+
+  ```powershell
+  node --test worker/scripts/migrate-failed-deliveries.test.mjs
+  ```
+
+### Cách chạy thủ công (chỉ người có quyền IAM Firestore)
+
+1. Chuẩn bị Google OAuth2 access token có quyền đọc `orders` và ghi
+   `shipper_status/*/failed_deliveries` vào biến môi trường
+   `FIRESTORE_MIGRATION_ACCESS_TOKEN` (ví dụ lấy qua `gcloud auth print-access-token`;
+   **không** dùng Firebase ID token và **không** lưu token vào git/file).
+2. Chạy **dry-run** mặc định (chỉ đọc, không ghi Firestore):
+
+   ```powershell
+   node worker/scripts/migrate-failed-deliveries.mjs --project meowcoffee-cb07b --page-size 100 --max-pages 5
+   ```
+
+3. Sau khi kiểm tra số liệu dry-run, chạy **`--apply`** (chỉ tạo bản ghi còn thiếu
+   với điều kiện `exists: false`, không ghi đè bản ghi đã có):
+
+   ```powershell
+   node worker/scripts/migrate-failed-deliveries.mjs --project meowcoffee-cb07b --page-size 100 --max-pages 5 --apply
+   ```
+
+4. Nếu còn trang tiếp theo, chạy lại **đúng lệnh cũ** để tiếp tục từ checkpoint.
+   Khi `completed: true`, chạy lại sẽ thoát ngay không quét lại từ đầu.
+
+### Lưu ý an toàn
+- Checkpoint lưu riêng cho `dry-run` và `apply` trong `worker/.migration-state/`
+  (đã gitignore); script từ chối dùng chéo checkpoint khác `project`, `database`
+  hoặc `mode`.
+- Có lock file `*.lock` chống 2 tiến trình chạy đè cùng checkpoint; nếu tiến trình
+  bị ngắt đột ngột, kiểm tra chắc chắn không còn tiến trình nào chạy rồi xóa file
+  `.lock` thủ công trước khi chạy tiếp.
+- Với bản ghi cũ còn thiếu, các trường snapshot (`total`, `address`, `payment_method`)
+  được lấy từ trạng thái hiện tại của đơn nên có thể phản ánh phí giao lại đã cộng
+  sau đó; các lần thất bại mới đã được Worker bản hiện tại ghi đúng ngay lúc báo.

@@ -188,21 +188,39 @@ export async function handleShipperOrder(
         if (blocker) throw new OrderRuleError(409, 'too_early', blocker);
         const today = vnDayKey(now);
         const status = await db.get(`shipper_status/${claims.uid}`, tx);
+        const attemptIndex = Array.isArray(o.failed_attempts) ? o.failed_attempts.length : 0;
+        const callAttempts = Array.isArray(delivery.call_attempts) ? delivery.call_attempts.length : 0;
+        const failedAt = new Ts(now);
+        const failureEvent = {
+          at: failedAt,
+          by: { id: by.id, name: by.name },
+          reason: req.reason,
+          call_attempts: callAttempts,
+        };
+        const ledgerPath = `shipper_status/${claims.uid}/failed_deliveries/${orderId}_${attemptIndex}`;
+        const ledgerEntry: Record<string, unknown> = {
+          order_id: orderId,
+          attempt: attemptIndex,
+          order_code: typeof o.order_code === 'string' ? o.order_code : '',
+          address: typeof delivery.address_text === 'string' ? delivery.address_text : '',
+          reason: req.reason,
+          call_attempts: callAttempts,
+          total: typeof o.total === 'number' ? Math.round(o.total) : 0,
+          payment_method: typeof o.payment_method === 'string' ? o.payment_method : '',
+          at: failedAt,
+        };
         return {
           writes: [
             patchWrite(order!.name, { status: 'delivery_failed' }, {
               ...base,
               transforms: [
                 history('delivery_failed'),
-                arrayAppend('failed_attempts', {
-                  at: new Ts(now),
-                  by: { id: by.id, name: by.name },
-                  reason: req.reason,
-                  call_attempts: Array.isArray(delivery.call_attempts) ? delivery.call_attempts.length : 0,
-                }),
+                arrayAppend('failed_attempts', failureEvent),
                 serverTime('updated_at'),
               ],
             }),
+            // Ghi sổ lịch sử giao thất bại cùng transaction để không lệch bộ đếm ngày.
+            patchWrite(db.docName(ledgerPath), ledgerEntry, { exists: false }),
             ...(status
               ? [
                   patchWrite(status.name, statsFields(status.data, today, 'failed'), {

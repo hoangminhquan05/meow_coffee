@@ -16,6 +16,7 @@ function fakeDb(docs: Record<string, Record<string, unknown>>) {
       ? { id: path.split('/').pop()!, name: `db/${path}`, data: docs[path], updateTime: 'v1' }
       : null;
   const db = {
+    docName: (path: string) => `db/${path}`,
     getMany: async (paths: string[]) => paths.map(read),
     get: async (path: string) => read(path),
     runOptimistic: async <T>(fn: (s: string) => Promise<{ writes: FsWrite[]; result: T }>) => {
@@ -169,15 +170,114 @@ describe('handleShipperOrder – guards', () => {
     );
 
     const ok = setup({
+      order_code: 'ON-051226-001',
       delivery: {
         shipper: { id: 'shipper' },
+        address_text: '12 Lê Lợi',
         arrived_at: minutesAgo(12),
         call_attempts: [minutesAgo(11), minutesAgo(5)],
       },
     });
     const res = await handleShipperOrder(ok.db, shipper, 'o1', { action: 'failed', reason: 'Khách không có nhà' }, now);
     expect(res.status).toBe('delivery_failed');
-    expect(transform(ok.writeTo('orders/o1'), 'failed_attempts')).toBeDefined();
+    expect(ok.writes).toHaveLength(3);
+    const failedTransform = transform(ok.writeTo('orders/o1'), 'failed_attempts');
+    expect(failedTransform).toBeDefined();
     expect(transform(ok.writeTo('shipper_status/shipper'), 'cod_holding')).toBeUndefined();
+    expect(transform(ok.writeTo('shipper_status/shipper'), 'failed_today')).toBeDefined();
+
+    // Sổ failed_deliveries được tạo đồng bộ với exists: false và dữ liệu khớp failed_attempts.
+    const ledger = ok.writeTo('shipper_status/shipper/failed_deliveries/o1_0');
+    expect(ledger).toBeDefined();
+    expect(ledger?.currentDocument).toEqual({ exists: false });
+    const ledgerData = decodeFields(ledger!.update.fields);
+    expect(ledgerData).toEqual({
+      order_id: 'o1',
+      attempt: 0,
+      order_code: 'ON-051226-001',
+      address: '12 Lê Lợi',
+      reason: 'Khách không có nhà',
+      call_attempts: 2,
+      total: 85000,
+      payment_method: 'cash',
+      at: now,
+    });
+    const appended =
+      failedTransform && 'appendMissingElements' in failedTransform
+        ? (decodeValue(failedTransform.appendMissingElements.values[0]) as Record<string, unknown>)
+        : null;
+    expect(appended).toEqual({
+      at: now,
+      by: { id: 'shipper', name: 'Shipper A' },
+      reason: 'Khách không có nhà',
+      call_attempts: 2,
+    });
+    expect(early.writes).toHaveLength(0);
+  });
+
+  it('failed uses next attempt index when order already has prior failed attempts', async () => {
+    const ok = setup({
+      order_code: 'ON-051226-001',
+      failed_attempts: [
+        { at: minutesAgo(60), by: { id: 'other_shipper', name: 'Shipper B' }, reason: 'Sai địa chỉ', call_attempts: 2 },
+        { at: minutesAgo(30), by: { id: 'shipper', name: 'Shipper A' }, reason: 'Không liên lạc được', call_attempts: 2 },
+      ],
+      delivery: {
+        shipper: { id: 'shipper' },
+        address_text: '12 Lê Lợi',
+        arrived_at: minutesAgo(12),
+        call_attempts: [minutesAgo(11), minutesAgo(5)],
+      },
+    });
+    await handleShipperOrder(ok.db, shipper, 'o1', { action: 'failed', reason: 'Khách từ chối nhận hàng' }, now);
+    expect(ok.writeTo('shipper_status/shipper/failed_deliveries/o1_0')).toBeUndefined();
+    expect(ok.writeTo('shipper_status/shipper/failed_deliveries/o1_1')).toBeUndefined();
+    const ledger = ok.writeTo('shipper_status/shipper/failed_deliveries/o1_2');
+    expect(ledger?.currentDocument).toEqual({ exists: false });
+    expect(decodeFields(ledger!.update.fields)).toMatchObject({
+      order_id: 'o1',
+      attempt: 2,
+      reason: 'Khách từ chối nhận hàng',
+      at: now,
+    });
+  });
+
+  it('repeated failed call after status already delivery_failed is rejected with no writes', async () => {
+    const alreadyFailed = setup({
+      status: 'delivery_failed',
+      delivery: {
+        shipper: { id: 'shipper' },
+        arrived_at: minutesAgo(12),
+        call_attempts: [minutesAgo(11), minutesAgo(5)],
+      },
+    });
+    await expectRuleError(
+      handleShipperOrder(alreadyFailed.db, shipper, 'o1', { action: 'failed', reason: 'Khách không có nhà' }, now),
+      'wrong_status',
+    );
+    expect(alreadyFailed.writes).toHaveLength(0);
+  });
+
+  it('aborted transaction commit does not persist ledger separately', async () => {
+    const base = setup({
+      delivery: {
+        shipper: { id: 'shipper' },
+        arrived_at: minutesAgo(12),
+        call_attempts: [minutesAgo(11), minutesAgo(5)],
+      },
+    });
+    const persisted: FsWrite[] = [];
+    const failingDb = {
+      ...base.db,
+      runOptimistic: async <T>(fn: (s: string) => Promise<{ writes: FsWrite[]; result: T }>) => {
+        await fn('session');
+        throw new Error('simulated commit conflict');
+      },
+    } as unknown as Firestore;
+
+    await expect(
+      handleShipperOrder(failingDb, shipper, 'o1', { action: 'failed', reason: 'Khách không có nhà' }, now),
+    ).rejects.toThrow('simulated commit conflict');
+    expect(persisted).toHaveLength(0);
   });
 });
