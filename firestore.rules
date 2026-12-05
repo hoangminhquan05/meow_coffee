@@ -3,6 +3,9 @@ rules_version = '2';
 // Firestore Security Rules – Meow Coffee.
 // Bán tại quán: docs/ke-hoach-ban-tai-quan.md mục 5.
 // Bán online:   docs/ke-hoach-ban-online.md mục 10.
+// H17b: orders.handler = {id, name, role}; bắt buộc khi xác nhận đơn online,
+// chụp người xác nhận hiện tại và bất biến sau đó. Đơn confirmed cũ thiếu
+// handler vẫn được pha tiếp. Chỉ deploy bản bắt buộc sau mốc cập nhật máy bán.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -173,13 +176,28 @@ service cloud.firestore {
     }
     // Xác nhận → bắt đầu pha. "Pha xong" (→ ready) đi qua Worker POST /dispatch
     // để mời shipper cùng lúc (bước 9).
+    function validOrderHandler(h) {
+      return h is map
+        && h.keys().hasAll(['id', 'name', 'role'])
+        && h.keys().hasOnly(['id', 'name', 'role'])
+        && h.id is string && h.id == request.auth.uid
+        && h.name is string && h.name.size() > 0 && h.name.size() <= 200
+        && h.name == me().name
+        && h.role is string && h.role == me().role
+        && h.role in ['staff', 'admin'];
+    }
     function staffAdvanceOk() {
       let from = resource.data.status;
       let to = request.resource.data.status;
-      return ((from == 'pending' && to == 'confirmed')
-              || (from == 'confirmed' && to == 'preparing'))
-        && onlyChanges(['status', 'status_history', 'updated_at'])
-        && historyAppended();
+      let a = request.resource.data;
+      return historyAppended()
+        && ((from == 'pending' && to == 'confirmed'
+              && !('handler' in resource.data)
+              && 'handler' in a && validOrderHandler(a.handler)
+              && a.status_history[resource.data.status_history.size()].by == a.handler
+              && onlyChanges(['status', 'status_history', 'updated_at', 'handler']))
+            || (from == 'confirmed' && to == 'preparing'
+              && onlyChanges(['status', 'status_history', 'updated_at'])));
     }
     // Từ chối / hủy trước khi pha xong. Đơn đã Sẵn sàng có thể đang mời / đã giao
     // cho shipper → hủy qua Worker (gỡ khỏi shipper_status).

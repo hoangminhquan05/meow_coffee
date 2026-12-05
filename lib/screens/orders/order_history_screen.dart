@@ -6,170 +6,327 @@ import '../../models/order.dart';
 import '../../providers/session_provider.dart';
 import '../../services/order_service.dart';
 import '../../services/user_names.dart';
+import '../../services/report_snapshot.dart';
+import '../../services/revenue_stats.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/date_range_bar.dart';
 import '../../widgets/meow_ui.dart';
 
-/// Lịch sử đơn (L9). Nhân viên: đơn của mình; admin: tất cả.
-class OrderHistoryScreen extends StatefulWidget {
-  const OrderHistoryScreen({super.key});
+class OrderHistoryArgs {
+  final DayRange initialRange;
+  final OrderFilter filter;
+  final ReportSnapshot? snapshot;
+  final String? ownerId;
+  final UserRole? ownerRole;
+  const OrderHistoryArgs({
+    required this.initialRange,
+    this.filter = const OrderFilter(),
+    this.snapshot,
+    this.ownerId,
+    this.ownerRole,
+  });
+}
 
+class OrderHistoryScreen extends StatefulWidget {
+  final OrderHistoryArgs? args;
+  const OrderHistoryScreen({super.key, this.args});
   @override
   State<OrderHistoryScreen> createState() => _OrderHistoryScreenState();
 }
 
 class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
-  DayRange _range = DayRange.today();
-  OrderStatus? _status; // null = tất cả
+  late DayRange _range;
+  OrderStatus? _status;
   PaymentMethod? _method;
-  OrderChannel? _channel; // admin lọc tại quán / online
-  String? _sellerId; // admin lọc theo nhân viên
+  OrderChannel? _channel;
+  String? _sellerId;
+  String _sellerName = '';
+  CancelGroup? _cancellation;
+  IncidentGroup? _incident;
+  bool _progress = false, _needsCheck = false;
+  ReportSnapshot? _snapshot;
   Stream<List<Order>>? _stream;
-  String? _streamKey;
-
-  // Tên hiện tại của người bán cho ô lọc Nhân viên (thẻ đơn vẫn ghi tên lúc bán).
+  String? _streamKey, _sessionKey;
+  final _requests = ReportRequest();
+  bool _refreshing = false;
+  String? _refreshError;
   final Map<String, String> _currentNames = {};
   final Set<String> _namesRequested = {};
+
+  @override
+  void initState() {
+    super.initState();
+    final a = widget.args;
+    _range = a?.initialRange ?? DayRange.today();
+    final f = a?.filter ?? const OrderFilter();
+    _channel = f.channel;
+    _sellerId = f.handlerId;
+    _status = f.status;
+    _method = f.method;
+    _cancellation = f.cancellation;
+    _incident = f.incident;
+    _progress = f.onlyInProgress;
+    _needsCheck = f.onlyNeedsCheck;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final session = context.watch<SessionProvider>();
+    final key = '${session.uid}|${session.user?.role}';
+    if (_sessionKey != key) {
+      _requests.invalidate();
+      _snapshot =
+          _sessionKey == null &&
+              widget.args?.ownerId == session.uid &&
+              widget.args?.ownerRole == session.user?.role
+          ? widget.args?.snapshot
+          : null;
+      if (_sessionKey != null) {
+        _sellerId = null;
+        _sellerName = '';
+      }
+      _sessionKey = key;
+      _streamKey = null;
+      _stream = null;
+      _currentNames.clear();
+      _namesRequested.clear();
+      _refreshing = false;
+      _refreshError = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _requests.invalidate();
+    super.dispose();
+  }
 
   void _loadCurrentNames(Iterable<String> ids) {
     final missing = ids.where((id) => _namesRequested.add(id)).toList();
     if (missing.isEmpty) return;
+    final key = _sessionKey;
     UserNames.fetch(missing).then((names) {
-      if (mounted && names.isNotEmpty) setState(() => _currentNames.addAll(names));
+      if (mounted && key == _sessionKey && names.isNotEmpty) {
+        setState(() => _currentNames.addAll(names));
+      }
     });
   }
 
   Stream<List<Order>> _ordersStream(SessionProvider session) {
-    final sellerFilter = session.isAdmin ? null : session.uid;
-    final key = '${_range.from}|${_range.to}|$sellerFilter';
-    if (_stream == null || key != _streamKey) {
+    final key =
+        '${session.uid}|${session.isAdmin}|${_range.from}|${_range.to}|${_snapshot?.loadedAt}';
+    if (_stream == null || _streamKey != key) {
       _streamKey = key;
-      _stream = OrderService.watchOrders(
-        from: _range.from,
-        to: _range.to,
-        sellerId: sellerFilter,
-      );
+      _stream = _snapshot != null
+          ? Stream.value(_snapshot!.orders)
+          : !session.isSeller
+          ? Stream.value(const <Order>[])
+          : session.isAdmin
+          ? OrderService.watchOrders(from: _range.from, to: _range.to)
+          : Stream.fromFuture(
+              OrderService.fetchOrders(
+                from: _range.from,
+                to: _range.to,
+                sellerId: session.uid,
+              ).then((result) => result.orders),
+            );
     }
     return _stream!;
+  }
+
+  Future<void> _refresh() async {
+    final session = context.read<SessionProvider>();
+    if (!session.isSeller) return;
+    final request = _requests.begin();
+    setState(() {
+      _refreshing = true;
+      _refreshError = null;
+    });
+    try {
+      final result = await OrderService.fetchOrders(
+        from: _range.from,
+        to: _range.to,
+        sellerId: session.isAdmin ? null : session.uid,
+      );
+      if (!mounted || !_requests.accepts(request)) return;
+      setState(() {
+        _snapshot = result;
+        _stream = null;
+        _streamKey = null;
+        _refreshing = false;
+      });
+    } catch (e) {
+      if (mounted && _requests.accepts(request)) {
+        setState(() {
+          _refreshError = 'Không làm mới được dữ liệu: $e';
+          _refreshing = false;
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionProvider>();
-
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Lịch Sử Đơn Hàng'),
       body: StreamBuilder<List<Order>>(
+        key: ValueKey(
+          '$_sessionKey|${_range.from}|${_range.to}|${_snapshot?.loadedAt}',
+        ),
         stream: _ordersStream(session),
         builder: (context, snapshot) {
           final all = snapshot.data ?? const <Order>[];
           final sellers = sellerChoices(all, _currentNames);
+          if (_sellerId != null) {
+            sellers.putIfAbsent(
+              _sellerId!,
+              () => _sellerName.isEmpty ? _sellerId! : _sellerName,
+            );
+          }
           if (session.isAdmin) _loadCurrentNames(sellers.keys);
-          final orders = all.where((o) {
-            if (_status != null && o.status != _status) return false;
-            if (_method != null && o.paymentMethod != _method) return false;
-            if (_channel != null && o.channel != _channel) return false;
-            // Đơn VietQR đang chờ chuyển khoản chưa phải đơn thật – không hiện.
-            if (o.isOnline && o.status == OrderStatus.awaitingPayment) return false;
-            if (_sellerId != null && o.seller?.id != _sellerId) return false;
-            return true;
-          }).toList();
-
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              DateRangeBar(
-                value: _range,
-                onChanged: (r) => setState(() => _range = r),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _DropdownChip<OrderStatus?>(
-                    label: 'Trạng thái',
-                    value: _status,
-                    items: {
-                      null: 'Tất cả',
-                      OrderStatus.completed: 'Hoàn tất',
-                      OrderStatus.cancelled: 'Đã hủy',
-                      // Đơn online đang chờ quán chọn Giao lại / Hủy. Chỉ admin:
-                      // lịch sử của NV chỉ có đơn tại quầy của họ.
-                      if (session.isAdmin) OrderStatus.deliveryFailed: 'Giao thất bại',
-                    },
-                    onChanged: (v) => setState(() => _status = v),
+          final filter = OrderFilter(
+            channel: _channel,
+            handlerId: session.isAdmin ? _sellerId : null,
+            status: _status,
+            method: _method,
+            cancellation: _cancellation,
+            incident: _incident,
+            onlyInProgress: _progress,
+            onlyNeedsCheck: _needsCheck,
+          );
+          final orders = all.where((o) => filter.matches(o)).toList();
+          final group =
+              _cancellation?.label ??
+              _incident?.label ??
+              (_progress
+                  ? 'Đang xử lý'
+                  : _needsCheck
+                  ? 'Dữ liệu cần kiểm tra'
+                  : null);
+          return RefreshIndicator(
+            onRefresh: _refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                if (session.isSeller && !session.isAdmin)
+                  const Text(
+                    'Đơn online được tính khi xác nhận bằng bản cập nhật mới; lịch sử cũ có thể chưa đầy đủ.',
                   ),
-                  _DropdownChip<PaymentMethod?>(
-                    label: 'Thanh toán',
-                    value: _method,
-                    items: {
-                      null: 'Tất cả',
-                      for (final m in PaymentMethod.values) m: m.label,
-                    },
-                    onChanged: (v) => setState(() => _method = v),
-                  ),
-                  if (session.isAdmin)
-                    _DropdownChip<OrderChannel?>(
-                      label: 'Kênh',
-                      value: _channel,
-                      items: const {
-                        null: 'Tất cả',
-                        OrderChannel.inStore: 'Tại quán',
-                        OrderChannel.online: 'Online',
-                      },
-                      onChanged: (v) => setState(() => _channel = v),
-                    ),
-                  if (session.isAdmin)
-                    _DropdownChip<String?>(
-                      label: 'Nhân viên',
-                      value: sellers.containsKey(_sellerId) ? _sellerId : null,
-                      items: {null: 'Tất cả', ...sellers},
-                      onChanged: (v) => setState(() => _sellerId = v),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              if (snapshot.hasError)
-                Text(
-                  'Lỗi tải đơn: ${snapshot.error}',
-                  style: const TextStyle(color: AppColors.danger),
-                )
-              else if (!snapshot.hasData)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(
-                    child: CircularProgressIndicator(color: AppColors.brand),
-                  ),
-                )
-              else if (orders.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(
-                    child: Text(
-                      'Không có đơn nào',
-                      style: TextStyle(color: AppColors.muted),
-                    ),
-                  ),
-                )
-              else ...[
-                Text(
-                  '${orders.length} đơn',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.muted,
-                  ),
+                DateRangeBar(
+                  value: _range,
+                  maxDays: 92,
+                  onChanged: (r) => setState(() {
+                    _requests.invalidate();
+                    _refreshing = false;
+                    _refreshError = null;
+                    _range = r;
+                    _snapshot = null;
+                    _stream = null;
+                  }),
                 ),
-                const SizedBox(height: 8),
-                for (final o in orders) ...[
-                  OrderListTile(order: o, showSeller: session.isAdmin),
-                  const SizedBox(height: 10),
+                if (_snapshot != null)
+                  Text(
+                    'Dữ liệu báo cáo lúc ${formatDateTime(_snapshot!.loadedAt)} · Kéo xuống để làm mới',
+                  ),
+                if (group != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: InputChip(
+                      label: Text(group),
+                      onDeleted: () => setState(() {
+                        _cancellation = null;
+                        _incident = null;
+                        _progress = false;
+                        _needsCheck = false;
+                      }),
+                    ),
+                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _DropdownChip<OrderStatus?>(
+                      label: 'Trạng thái',
+                      value: _status,
+                      items: {
+                        null: 'Tất cả',
+                        for (final s in OrderStatus.values) s: s.label,
+                      },
+                      onChanged: (v) => setState(() => _status = v),
+                    ),
+                    _DropdownChip<PaymentMethod?>(
+                      label: 'Thanh toán',
+                      value: _method,
+                      items: {
+                        null: 'Tất cả',
+                        for (final m in PaymentMethod.values) m: m.label,
+                      },
+                      onChanged: (v) => setState(() => _method = v),
+                    ),
+                    if (session.isAdmin) ...[
+                      _DropdownChip<OrderChannel?>(
+                        label: 'Kênh',
+                        value: _channel,
+                        items: {
+                          null: 'Tất cả',
+                          for (final c in OrderChannel.values) c: c.label,
+                        },
+                        onChanged: (v) => setState(() => _channel = v),
+                      ),
+                      _DropdownChip<String?>(
+                        label: 'Nhân viên',
+                        value: _sellerId,
+                        items: {null: 'Tất cả', ...sellers},
+                        onChanged: (v) => setState(() {
+                          _sellerId = v;
+                          _sellerName = sellers[v] ?? '';
+                        }),
+                      ),
+                    ],
+                  ],
+                ),
+                if (_refreshing) const LinearProgressIndicator(),
+                if (_refreshError != null)
+                  Text(
+                    '$_refreshError — dữ liệu cũ vẫn được giữ',
+                    style: const TextStyle(color: AppColors.danger),
+                  ),
+                if (snapshot.hasError)
+                  Text(
+                    'Lỗi tải đơn: ${snapshot.error}',
+                    style: const TextStyle(color: AppColors.danger),
+                  )
+                else if (!snapshot.hasData)
+                  const Center(child: CircularProgressIndicator())
+                else ...[
+                  const SizedBox(height: 14),
+                  Text('${orders.length} đơn'),
+                  if (orders.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Text('Không có đơn nào'),
+                    ),
+                  for (final o in orders) ...[
+                    if (_needsCheck)
+                      Text(
+                        '${o.orderCode.isEmpty ? o.id : o.orderCode}: ${checkReasons(o).join(', ')}',
+                      ),
+                    OrderListTile(
+                      order: o,
+                      showSeller: session.isAdmin,
+                      currentNames: _currentNames,
+                      onReturn: _refresh,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                 ],
               ],
-            ],
+            ),
           );
         },
       ),
@@ -181,24 +338,41 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 class OrderListTile extends StatelessWidget {
   final Order order;
   final bool showSeller;
+  final Map<String, String> currentNames;
+  final Future<void> Function()? onReturn;
 
-  const OrderListTile({super.key, required this.order, this.showSeller = false});
+  const OrderListTile({
+    super.key,
+    required this.order,
+    this.showSeller = false,
+    this.currentNames = const {},
+    this.onReturn,
+  });
 
   @override
   Widget build(BuildContext context) {
     final cancelled = order.isCancelled;
     return MeowCard(
       padding: const EdgeInsets.all(14),
-      onTap: () => Navigator.pushNamed(
-          context, order.isOnline ? '/online_order' : '/order_detail',
-          arguments: order.id),
+      onTap: !order.hasValidCore
+          ? null
+          : () async {
+              await Navigator.pushNamed(
+                context,
+                order.isOnline ? '/online_order' : '/order_detail',
+                arguments: order.id,
+              );
+              await onReturn?.call();
+            },
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
                     Text(
                       order.orderCode,
@@ -206,21 +380,27 @@ class OrderListTile extends StatelessWidget {
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         color: cancelled ? AppColors.muted : AppColors.ink,
-                        decoration:
-                            cancelled ? TextDecoration.lineThrough : null,
+                        decoration: cancelled
+                            ? TextDecoration.lineThrough
+                            : null,
                       ),
                     ),
                     const SizedBox(width: 8),
                     if (!cancelled && order.isOnline && order.status.isActive)
-                      Text(order.status.label,
-                          style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.brand)),
+                      Text(
+                        order.status.label,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.brand,
+                        ),
+                      ),
                     if (cancelled)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.dangerSoft,
                           borderRadius: BorderRadius.circular(6),
@@ -244,8 +424,11 @@ class OrderListTile extends StatelessWidget {
                 Text(
                   [
                     '${order.totalItems} món',
-                    order.paymentMethod.label,
-                    if (showSeller && order.seller != null) order.seller!.name,
+                    order.dataIssues.contains('payment_method')
+                        ? 'Chưa rõ thanh toán'
+                        : order.paymentMethod.label,
+                    if (showSeller && order.responsiblePerson != null)
+                      'NV: ${currentNames[order.responsiblePerson!.id] ?? order.responsiblePerson!.name}',
                     if (showSeller && order.isOnline && order.customer != null)
                       'Khách: ${order.customer!.name}',
                   ].join(' · '),
@@ -255,7 +438,7 @@ class OrderListTile extends StatelessWidget {
             ),
           ),
           Text(
-            formatMoney(order.total),
+            order.hasValidTotal ? formatMoney(order.total) : 'Chưa rõ tổng',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,

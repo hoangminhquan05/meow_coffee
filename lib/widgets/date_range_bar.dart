@@ -24,7 +24,10 @@ class DayRange {
 
   factory DayRange.thisMonth() {
     final now = DateTime.now();
-    return DayRange(DateTime(now.year, now.month), DateTime(now.year, now.month + 1));
+    return DayRange(
+      DateTime(now.year, now.month),
+      DateTime(now.year, now.month + 1),
+    );
   }
 
   factory DayRange.fromPicker(DateTimeRange r) =>
@@ -50,21 +53,50 @@ class DayRange {
 class DateRangeBar extends StatelessWidget {
   final DayRange value;
   final ValueChanged<DayRange> onChanged;
+  final int? maxDays;
 
-  const DateRangeBar({super.key, required this.value, required this.onChanged});
+  const DateRangeBar({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.maxDays,
+  });
+
+  void _select(BuildContext context, DayRange range) {
+    final days = DateTime.utc(range.to.year, range.to.month, range.to.day)
+        .difference(
+          DateTime.utc(range.from.year, range.from.month, range.from.day),
+        )
+        .inDays;
+    if (maxDays != null && days > maxDays!) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Chọn tối đa $maxDays ngày')));
+      return;
+    }
+    onChanged(range);
+  }
 
   Future<void> _pick(BuildContext context) async {
     final now = DateTime.now();
+    final first = DateTime(now.year - 3);
+    final today = DateTime(now.year, now.month, now.day);
+    DateTime bound(DateTime d) => d.isAfter(today)
+        ? today
+        : d.isBefore(first)
+        ? first
+        : d;
     final picked = await showDateRangePicker(
       context: context,
-      firstDate: DateTime(now.year - 3),
+      firstDate: first,
       lastDate: now,
       initialDateRange: DateTimeRange(
-        start: value.from,
-        end: value.to.subtract(const Duration(days: 1)),
+        start: bound(value.from),
+        end: bound(value.to.subtract(const Duration(days: 1))),
       ),
     );
-    if (picked != null) onChanged(DayRange.fromPicker(picked));
+    if (picked != null && context.mounted) {
+      _select(context, DayRange.fromPicker(picked));
+    }
   }
 
   @override
@@ -87,7 +119,7 @@ class DateRangeBar extends StatelessWidget {
                 label: Text(e.key),
                 selected: value == e.value,
                 selectedColor: AppColors.soft,
-                onSelected: (_) => onChanged(e.value),
+                onSelected: (_) => _select(context, e.value),
               ),
             ChoiceChip(
               avatar: const Icon(Icons.date_range_outlined, size: 16),

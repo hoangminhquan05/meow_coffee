@@ -91,8 +91,10 @@ class OnlineOrderActions {
       context,
       title: reject ? 'Từ chối đơn ${order.orderCode}' : 'Hủy đơn ${order.orderCode}',
       message: paid
-          ? 'Khách đã chuyển khoản ${formatMoney(order.total)} – đơn sẽ vào danh sách '
-              '"Cần hoàn tiền" để admin hoàn tay.'
+          ? 'Tổng tiền còn cần hoàn sau khi hủy (dự kiến theo giá trị đơn): '
+              '${order.refundAfterCancel == null ? 'Cần kiểm tra dữ liệu' : formatMoney(order.refundAfterCancel!)}. '
+              'Bao gồm khoản hoàn đang treo; không phải số tiền chuyển khoản thực nhận. '
+              'Đơn sẽ vào danh sách "Cần hoàn tiền" để admin hoàn tay.'
           : null,
       reasons: StaffOrderService.rejectReasons,
       confirmLabel: reject ? 'Từ chối đơn' : 'Hủy đơn',

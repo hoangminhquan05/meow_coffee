@@ -3,15 +3,21 @@ import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   arrayUnion,
   deleteDoc,
+  deleteField,
+  collection,
   doc,
   getDoc,
+  getDocs,
+  orderBy,
+  query,
   serverTimestamp,
   setDoc,
   Timestamp,
   updateDoc,
   writeBatch,
+  where,
 } from 'firebase/firestore';
-import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import {
   as,
   codOrder,
@@ -204,6 +210,7 @@ describe('orders – online', () => {
       updateDoc(doc(as(env, 'staff'), 'orders/o1'), {
         status: 'confirmed',
         status_history: history('confirmed', 'staff'),
+        handler: by('staff'),
         updated_at: serverTimestamp(),
       }),
     );
@@ -245,6 +252,129 @@ describe('orders – online', () => {
         refund: { required: true, done: false, amount: 85000 },
       }),
     );
+  });
+});
+
+describe('orders – H17b handler', () => {
+  beforeEach(async () => {
+    await seed(env, {
+      'orders/pending': onlineOrder(),
+      'orders/confirmed': onlineOrder({ status: 'confirmed', handler: by('staff') }),
+      'orders/legacy': onlineOrder({ status: 'confirmed' }),
+    });
+  });
+
+  const confirm = (uid, handler = by(uid)) => ({
+    status: 'confirmed',
+    status_history: history('confirmed', uid),
+    handler,
+    updated_at: serverTimestamp(),
+  });
+  const prepare = (uid = 'staff') => ({
+    status: 'preparing',
+    status_history: history('preparing', uid),
+    updated_at: serverTimestamp(),
+  });
+
+  test.each(['staff', 'admin'])('active %s confirms with their immutable identity', async (uid) => {
+    await assertSucceeds(updateDoc(doc(as(env, uid), 'orders/pending'), confirm(uid)));
+    const snap = await getDoc(doc(as(env, 'admin'), 'orders/pending'));
+    expect(snap.data().handler).toEqual(by(uid));
+  });
+
+  test('strict cutoff rejects old client confirmation without handler', async () => {
+    const payload = confirm('staff');
+    delete payload.handler;
+    await assertFails(updateDoc(doc(as(env, 'staff'), 'orders/pending'), payload));
+  });
+
+  test.each([
+    ['another uid', { ...by('staff'), id: 'staff2' }],
+    ['numeric uid', { ...by('staff'), id: 42 }],
+    ['false role', { ...by('staff'), role: 'admin' }],
+    ['numeric role', { ...by('staff'), role: 42 }],
+    ['false name', { ...by('staff'), name: 'Someone else' }],
+    ['empty name', { ...by('staff'), name: '' }],
+    ['numeric name', { ...by('staff'), name: 42 }],
+    ['oversized name', { ...by('staff'), name: 'a'.repeat(201) }],
+    ['extra key', { ...by('staff'), privilege: 'admin' }],
+    ['missing key', { id: 'staff', role: 'staff' }],
+    ['null', null],
+    ['string', 'staff'],
+    ['list', ['staff']],
+  ])('rejects handler %s', async (_, handler) => {
+    await assertFails(updateDoc(doc(as(env, 'staff'), 'orders/pending'), confirm('staff', handler)));
+  });
+
+  test.each(['customer', 'shipper', 'locked'])('%s cannot confirm or assign handler', async (uid) => {
+    await assertFails(updateDoc(doc(as(env, uid), 'orders/pending'), confirm(uid)));
+  });
+
+  test('confirmation history and handler must name the same actor', async () => {
+    await assertFails(updateDoc(doc(as(env, 'staff'), 'orders/pending'), {
+      ...confirm('staff'),
+      status_history: arrayUnion({ status: 'confirmed', at: Timestamp.now(), by: { ...by('staff'), name: 'Spoofed' } }),
+    }));
+  });
+
+  test('cannot overwrite a handler already recorded on pending order', async () => {
+    await seed(env, { 'orders/already': onlineOrder({ handler: by('staff2') }) });
+    await assertFails(updateDoc(doc(as(env, 'staff'), 'orders/already'), confirm('staff')));
+  });
+
+  test('legacy confirmed order without handler advances without adding it', async () => {
+    await assertSucceeds(updateDoc(doc(as(env, 'staff'), 'orders/legacy'), prepare()));
+    const snap = await getDoc(doc(as(env, 'admin'), 'orders/legacy'));
+    expect(snap.data().handler).toBeUndefined();
+  });
+
+  test.each([
+    ['change', by('staff2')], ['delete', deleteField()], ['null', null],
+  ])('cannot %s handler during preparing', async (_, handler) => {
+    await assertFails(updateDoc(doc(as(env, 'staff'), 'orders/confirmed'), { ...prepare(), handler }));
+  });
+
+  test('another seller may prepare but cannot change attribution or append handler to legacy', async () => {
+    await assertSucceeds(updateDoc(doc(as(env, 'staff2'), 'orders/confirmed'), prepare('staff2')));
+    await assertFails(updateDoc(doc(as(env, 'staff'), 'orders/legacy'), { ...prepare(), handler: by('staff') }));
+  });
+
+  test('cancel and remove-item updates preserve handler', async () => {
+    const cancel = {
+      status: 'cancelled', status_history: history('cancelled', 'staff'),
+      cancelled_at: serverTimestamp(), cancelled_by: by('staff'), cancel_reason: 'Hết món',
+      updated_at: serverTimestamp(),
+    };
+    await assertFails(updateDoc(doc(as(env, 'staff'), 'orders/confirmed'), { ...cancel, handler: by('staff2') }));
+    const change = {
+      items: onlineOrder().items.slice(0, 1), subtotal: 30000, total: 45000,
+      item_changes: arrayUnion({ at: Timestamp.now(), by: by('staff'), reason: 'Hết món' }),
+      updated_at: serverTimestamp(),
+    };
+    await assertFails(updateDoc(doc(as(env, 'staff'), 'orders/confirmed'), { ...change, handler: deleteField() }));
+    await assertSucceeds(updateDoc(doc(as(env, 'staff'), 'orders/confirmed'), change));
+    await assertSucceeds(updateDoc(doc(as(env, 'staff'), 'orders/confirmed'), cancel));
+  });
+
+  test('channel + handler + date query works for staff and admin; existing own in-store query remains valid', async () => {
+    const from = Timestamp.fromMillis(0), to = Timestamp.fromMillis(Date.now() + 86400000);
+    for (const uid of ['staff', 'admin']) {
+      const db = as(env, uid);
+      const result = await assertSucceeds(getDocs(query(collection(db, 'orders'),
+        where('channel', '==', 'online'), where('handler.id', '==', 'staff'),
+        where('created_at', '>=', from), where('created_at', '<', to), orderBy('created_at', 'desc'))));
+      expect(result.docs.map((d) => d.id)).toEqual(['confirmed']);
+    }
+    const db = as(env, 'staff');
+    await assertSucceeds(getDocs(query(collection(db, 'orders'), where('seller.id', '==', 'staff'),
+      where('created_at', '>=', from), where('created_at', '<', to), orderBy('created_at', 'desc'))));
+    await assertFails(getDocs(query(collection(db, 'orders'), where('handler.id', '==', 'staff'),
+      where('created_at', '>=', from), where('created_at', '<', to), orderBy('created_at', 'desc'))));
+    for (const uid of ['customer', 'shipper', 'locked', null]) {
+      await assertFails(getDocs(query(collection(as(env, uid), 'orders'), where('channel', '==', 'online'),
+        where('handler.id', '==', 'staff'), where('created_at', '>=', from),
+        where('created_at', '<', to), orderBy('created_at', 'desc'))));
+    }
   });
 });
 

@@ -18,6 +18,24 @@ import {
 
 const obj = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
 
+/** Value-based refund (including unresolved item removals), not bank cashflow. */
+export function refundAfterReadyCancel(order: Record<string, unknown>): number {
+  const money = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  const total = order.total;
+  const fees = order.extra_fees ?? [];
+  if (!money(total) || !Array.isArray(fees) || fees.some((f) => !money(obj(f).amount))) {
+    throw new OrderRuleError(409, 'invalid_refund', 'Dữ liệu tiền của đơn không hợp lệ, cần kiểm tra trước khi hoàn');
+  }
+  const extra = fees.reduce((sum, fee) => sum + Number(obj(fee).amount), 0);
+  const refund = obj(order.refund);
+  const owed = refund.required === true && refund.done !== true ? refund.amount : 0;
+  if (!money(owed) || !Number.isSafeInteger(extra) || extra > total || !Number.isSafeInteger(total - extra + owed)) {
+    throw new OrderRuleError(409, 'invalid_refund', 'Khoản hoàn đang treo hoặc phí phát sinh không hợp lệ');
+  }
+  // Admin-chosen manual payment mismatches still use the order value.
+  return owed + total - extra;
+}
+
 /** Dispatch trống nhưng giữ số lần mời, để mã lời mời kế tiếp (`{orderId}_{n}`) không trùng mã cũ. */
 const keepAttempts = (o: Record<string, unknown>) => ({
   ...emptyDispatch(),
@@ -208,8 +226,6 @@ export async function handleStaffDispatch(
       case 'cancel': {
         const fromReady = o.status === 'ready';
         const paid = o.payment_status === 'paid';
-        const refund = obj(o.refund);
-        const owed = refund.required === true && refund.done !== true ? Number(refund.amount ?? 0) : 0;
         const flat: Record<string, unknown> = {
           status: 'cancelled',
           cancelled_by: by,
@@ -218,7 +234,7 @@ export async function handleStaffDispatch(
         // Hủy lúc Sẵn sàng: hoàn tiền nếu đã trả (O17). Giao thất bại rồi hủy: không hoàn (O21).
         if (fromReady && paid) {
           flat.payment_status = 'refunded';
-          flat.refund = { required: true, amount: owed + Number(o.total ?? 0), done: false };
+          flat.refund = { required: true, amount: refundAfterReadyCancel(o), done: false };
         }
         writes.push(
           patchWrite(order!.name, flat, {

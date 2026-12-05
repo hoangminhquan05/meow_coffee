@@ -4,19 +4,22 @@ import 'package:provider/provider.dart';
 import '../../core/enums.dart';
 import '../../models/order.dart';
 import '../../providers/session_provider.dart';
-import '../../services/order_service.dart';
+import '../../services/revenue_repository.dart';
+import '../../services/report_snapshot.dart';
+import '../../services/revenue_stats.dart';
 import '../../services/user_names.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/date_range_bar.dart';
 import '../../widgets/meow_ui.dart';
-import '../orders/order_history_screen.dart' show OrderListTile;
+import '../orders/order_history_screen.dart';
 
-/// Thống kê doanh thu (L12). Doanh thu = tổng `total` của đơn `completed`.
-/// Nhân viên chỉ thấy đơn của mình; admin thấy tất cả và lọc theo nhân viên.
 class StatisticsScreen extends StatefulWidget {
-  const StatisticsScreen({super.key});
-
+  final RevenueRepository repository;
+  const StatisticsScreen({
+    super.key,
+    this.repository = const RevenueRepository(),
+  });
   @override
   State<StatisticsScreen> createState() => _StatisticsScreenState();
 }
@@ -24,262 +27,564 @@ class StatisticsScreen extends StatefulWidget {
 class _StatisticsScreenState extends State<StatisticsScreen> {
   DayRange _range = DayRange.today();
   String? _sellerId;
-  String _sellerName = ''; // để vẫn hiện tên khi khoảng ngày mới không có đơn của người này
+  String _sellerName = '';
   OrderChannel? _channel;
-  Stream<List<Order>>? _stream;
-  String? _streamKey;
-
-  // Tên hiện tại của người bán (đơn cũ có thể mang tên cũ trước khi đổi).
+  String? _sessionKey;
+  ReportSnapshot? _report, _refunds;
+  String? _error, _refundError;
+  bool _loading = false, _refundLoading = false;
+  final _requests = ReportRequest(), _refundRequests = ReportRequest();
   final Map<String, String> _currentNames = {};
   final Set<String> _namesRequested = {};
 
-  void _loadCurrentNames(Iterable<String> ids) {
-    final missing = ids.where((id) => _namesRequested.add(id)).toList();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final session = context.watch<SessionProvider>();
+    final key = '${session.uid}|${session.user?.role}';
+    if (_sessionKey == key) return;
+    _requests.invalidate();
+    _refundRequests.invalidate();
+    _sessionKey = key;
+    _report = null;
+    _refunds = null;
+    _sellerId = null;
+    _sellerName = '';
+    _channel = null;
+    _currentNames.clear();
+    _namesRequested.clear();
+    _error = null;
+    _refundError = null;
+    _loading = false;
+    _refundLoading = false;
+    if (session.isSeller) _reload();
+  }
+
+  @override
+  void dispose() {
+    _requests.invalidate();
+    _refundRequests.invalidate();
+    super.dispose();
+  }
+
+  Future<void> _loadOrders() async {
+    final session = context.read<SessionProvider>();
+    if (!session.isSeller) return;
+    final request = _requests.begin();
+    final range = _range;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final result = await widget.repository.orders(
+        range.from,
+        range.to,
+        session.isAdmin ? null : session.uid,
+      );
+      if (!mounted || !_requests.accepts(request)) return;
+      setState(() {
+        _report = result;
+        _loading = false;
+      });
+      if (session.isAdmin) _loadNames(result.orders);
+    } catch (e) {
+      if (mounted && _requests.accepts(request)) {
+        setState(() {
+          _error = 'Không tải được báo cáo: $e';
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadRefunds() async {
+    if (!context.read<SessionProvider>().isAdmin) return;
+    final request = _refundRequests.begin();
+    setState(() {
+      _refundLoading = true;
+      _refundError = null;
+    });
+    try {
+      final result = await widget.repository.refunds();
+      if (mounted && _refundRequests.accepts(request)) {
+        setState(() {
+          _refunds = result;
+          _refundLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted && _refundRequests.accepts(request)) {
+        setState(() {
+          _refundError = 'Không tải được khoản chờ hoàn: $e';
+          _refundLoading = false;
+        });
+      }
+    }
+  }
+
+  void _loadNames(List<Order> orders) {
+    final missing = sellerChoices(
+      orders,
+      _currentNames,
+    ).keys.where((id) => _namesRequested.add(id)).toList();
     if (missing.isEmpty) return;
-    UserNames.fetch(missing).then((names) {
-      if (mounted && names.isNotEmpty) setState(() => _currentNames.addAll(names));
+    final key = _sessionKey;
+    widget.repository.names(missing).then((names) {
+      if (mounted && key == _sessionKey) {
+        setState(() => _currentNames.addAll(names));
+      }
     });
   }
 
-  Stream<List<Order>> _ordersStream(SessionProvider session) {
-    final sellerFilter = session.isAdmin ? null : session.uid;
-    final key = '${_range.from}|${_range.to}|$sellerFilter';
-    if (_stream == null || key != _streamKey) {
-      _streamKey = key;
-      _stream = OrderService.watchOrders(
-        from: _range.from,
-        to: _range.to,
-        sellerId: sellerFilter,
+  Future<void> _reload() => Future.wait([_loadOrders(), _loadRefunds()]);
+
+  Future<void> _open(String route, {Object? arguments}) async {
+    await Navigator.pushNamed(context, route, arguments: arguments);
+    if (mounted) await _reload();
+  }
+
+  Future<void> _history({
+    CancelGroup? cancellation,
+    IncidentGroup? incident,
+    bool progress = false,
+    bool needsCheck = false,
+  }) async {
+    if (_report == null) return;
+    await _open(
+      '/order_history',
+      arguments: OrderHistoryArgs(
+        initialRange: _range,
+        ownerId: context.read<SessionProvider>().uid,
+        ownerRole: context.read<SessionProvider>().user?.role,
+        snapshot: _report,
+        filter: OrderFilter(
+          channel: _channel,
+          handlerId: _sellerId,
+          cancellation: cancellation,
+          incident: incident,
+          onlyInProgress: progress,
+          onlyNeedsCheck: needsCheck,
+        ),
+      ),
+    );
+  }
+
+  Widget _panel(String title, List<Widget> children) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: MeowCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ...children,
+        ],
+      ),
+    ),
+  );
+
+  Widget _link(String text, VoidCallback onTap) => Material(
+    color: Colors.transparent,
+    child: ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(text),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+    ),
+  );
+
+  Future<void> _showCancellations(RevenueStats stats) async {
+    final source = _report;
+    final range = _range;
+    final channel = _channel;
+    final handlerId = _sellerId;
+    final sessionKey = _sessionKey;
+    final session = context.read<SessionProvider>();
+    final ownerId = session.uid;
+    final ownerRole = session.user?.role;
+    CancelGroup? selected;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Đơn đã hủy: ${stats.cancelledCount} · ${range.label}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const Text('Theo bộ lọc ngày, kênh và nhân viên đang chọn'),
+                for (final g in CancelGroup.values)
+                  _link(
+                    '${g.label}: ${stats.cancellations[g] ?? 0}${g == CancelGroup.abandoned ? ' (không tính vào đơn hủy)' : ''}',
+                    () {
+                      selected = g;
+                      Navigator.pop(sheet);
+                    },
+                  ),
+                const Text('Lý do phổ biến'),
+                for (final reason
+                    in (stats.cancelReasons.entries.toList()
+                          ..sort((a, b) => b.value.compareTo(a.value)))
+                        .take(3))
+                  Text('${reason.key}: ${reason.value}'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (selected != null &&
+        source != null &&
+        mounted &&
+        sessionKey == _sessionKey) {
+      await _open(
+        '/order_history',
+        arguments: OrderHistoryArgs(
+          initialRange: range,
+          ownerId: ownerId,
+          ownerRole: ownerRole,
+          snapshot: source,
+          filter: OrderFilter(
+            channel: channel,
+            handlerId: handlerId,
+            cancellation: selected,
+          ),
+        ),
       );
     }
-    return _stream!;
   }
 
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionProvider>();
-
+    final all = _report?.orders ?? const <Order>[];
+    final sellers = sellerChoices(all, _currentNames);
+    if (_sellerId != null) {
+      sellers.putIfAbsent(
+        _sellerId!,
+        () => _currentNames[_sellerId] ?? _sellerName,
+      );
+    }
+    final filter = OrderFilter(
+      channel: _channel,
+      handlerId: session.isAdmin ? _sellerId : null,
+    );
+    final scoped = all
+        .where((o) => filter.matches(o, defaultList: false))
+        .toList();
+    final orders = all.where((o) => filter.matches(o)).toList();
+    final stats = RevenueStats.from(scoped);
+    final refundOrders = _refunds?.orders ?? const <Order>[];
+    final refundTotal = refundOrders
+        .where((o) => o.hasValidRefund)
+        .fold<int>(0, (s, o) => s + (o.refund?.amount ?? 0));
+    final badRefunds = session.isAdmin
+        ? refundOrders.where((o) => !o.hasValidRefund).toList()
+        : const <Order>[];
+    final reportChecks = _report == null ? const <Order>[] : stats.checkOrders;
+    final checkIds = {
+      for (final o in reportChecks) o.id,
+      for (final o in badRefunds) o.id,
+    };
+    final reportMetrics = affectedMetrics(reportChecks);
+    final online = _channel != OrderChannel.inStore;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: MeowHeader(
         title: session.isAdmin ? 'Thống Kê Doanh Thu' : 'Doanh Thu Của Tôi',
       ),
-      body: StreamBuilder<List<Order>>(
-        stream: _ordersStream(session),
-        builder: (context, snapshot) {
-          final all = snapshot.data ?? const <Order>[];
-          final sellers = sellerChoices(all, _currentNames);
-          // Giữ người đang chọn dù khoảng ngày mới không có đơn của họ:
-          // ô vẫn ghi tên người đó (số liệu 0) thay vì tự hiện "Tất cả"
-          // trong khi vẫn lọc ngầm.
-          if (_sellerId != null && !sellers.containsKey(_sellerId)) {
-            sellers[_sellerId!] = _currentNames[_sellerId] ?? _sellerName;
-          }
-          if (session.isAdmin) _loadCurrentNames(sellers.keys);
-          final orders = all.where((o) {
-            if (_sellerId != null && o.seller?.id != _sellerId) return false;
-            if (_channel != null && o.channel != _channel) return false;
-            if (o.isOnline && o.status == OrderStatus.awaitingPayment) return false;
-            return true;
-          }).toList();
-          final stats = _Stats.from(orders);
-
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              DateRangeBar(
-                value: _range,
-                onChanged: (r) => setState(() => _range = r),
+      body: RefreshIndicator(
+        onRefresh: _reload,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            if (session.isSeller && !session.isAdmin)
+              const Text(
+                'Đơn online được tính khi xác nhận bằng bản cập nhật mới; lịch sử cũ có thể chưa đầy đủ.',
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),
-              if (session.isAdmin) ...[
-                const SizedBox(height: 10),
-                SegmentedButton<OrderChannel?>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: null, label: Text('Tất cả')),
-                    ButtonSegment(value: OrderChannel.inStore, label: Text('Tại quán')),
-                    ButtonSegment(value: OrderChannel.online, label: Text('Online')),
-                  ],
-                  selected: {_channel},
-                  onSelectionChanged: (s) => setState(() => _channel = s.first),
-                ),
-              ],
-              if (session.isAdmin && sellers.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String?>(
-                  initialValue: _sellerId,
-                  decoration: InputDecoration(
-                    labelText: 'Nhân viên',
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Tất cả')),
-                    for (final e in sellers.entries)
-                      DropdownMenuItem(value: e.key, child: Text(e.value)),
-                  ],
-                  onChanged: (v) => setState(() {
-                    _sellerId = v;
-                    _sellerName = v == null ? '' : sellers[v] ?? '';
-                  }),
-                ),
-              ],
-              const SizedBox(height: 14),
-              if (snapshot.hasError)
+            if (session.isAdmin) ...[
+              if (_refundLoading) const LinearProgressIndicator(),
+              if (_refundError != null)
                 Text(
-                  'Lỗi tải dữ liệu: ${snapshot.error}',
+                  '$_refundError${_refunds != null ? ' — đang giữ dữ liệu cũ' : ''}',
                   style: const TextStyle(color: AppColors.danger),
-                )
-              else if (!snapshot.hasData)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(
-                    child: CircularProgressIndicator(color: AppColors.brand),
+                ),
+              if (refundOrders.isNotEmpty)
+                _panel('TOÀN QUÁN — KHÔNG THEO BỘ LỌC', [
+                  _link(
+                    '${refundOrders.length} đơn chờ hoàn · ${formatMoney(refundTotal)}${badRefunds.isEmpty ? '' : ' (chưa đầy đủ)'}',
+                    () => _open('/refunds'),
                   ),
-                )
-              else ...[
-                _RevenueCard(stats: stats),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MiniStat(
-                        label: 'Đơn hoàn tất',
-                        value: '${stats.completedCount}',
-                      ),
+                ]),
+              if (_refunds != null)
+                Text(
+                  'Khoản chờ hoàn cập nhật lúc ${formatDateTime(_refunds!.loadedAt)}',
+                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                ),
+            ],
+            DateRangeBar(
+              value: _range,
+              maxDays: 92,
+              onChanged: (r) {
+                setState(() {
+                  _range = r;
+                  _report = null;
+                });
+                _loadOrders();
+              },
+            ),
+            const Text(
+              'Tính theo ngày đặt đơn · Kéo xuống để làm mới',
+              style: TextStyle(fontSize: 12, color: AppColors.muted),
+            ),
+            if (_report != null)
+              Text(
+                'Cập nhật lúc ${formatDateTime(_report!.loadedAt)}',
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+            if (session.isAdmin) ...[
+              const SizedBox(height: 10),
+              SegmentedButton<OrderChannel?>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: null, label: Text('Tất cả')),
+                  ButtonSegment(
+                    value: OrderChannel.inStore,
+                    label: Text('Tại quán'),
+                  ),
+                  ButtonSegment(
+                    value: OrderChannel.online,
+                    label: Text('Online'),
+                  ),
+                ],
+                selected: {_channel},
+                onSelectionChanged: (s) => setState(() => _channel = s.first),
+              ),
+              if (sellers.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: DropdownButtonFormField<String?>(
+                    key: ValueKey('${session.uid}|$_sellerId'),
+                    initialValue: _sellerId,
+                    decoration: const InputDecoration(
+                      labelText: 'Nhân viên phụ trách',
+                      border: OutlineInputBorder(),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _MiniStat(
-                        label: 'TB / đơn',
-                        value: formatMoney(stats.averageOrder),
+                    items: [
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('Tất cả'),
                       ),
+                      for (final e in sellers.entries)
+                        DropdownMenuItem(
+                          value: e.key,
+                          child: Text(e.value.isEmpty ? e.key : e.value),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() {
+                      _sellerId = v;
+                      _sellerName = sellers[v] ?? '';
+                    }),
+                  ),
+                ),
+            ],
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: LinearProgressIndicator(),
+              ),
+            if (_error != null)
+              Text(
+                '$_error${_report != null ? ' — đang giữ dữ liệu cũ' : ''}',
+                style: const TextStyle(color: AppColors.danger),
+              ),
+            if (checkIds.isNotEmpty)
+              _panel('DỮ LIỆU CẦN KIỂM TRA · ${checkIds.length} đơn', [
+                if (reportChecks.isNotEmpty) ...[
+                  Text(
+                    'Theo kỳ/bộ lọc (${reportChecks.length} đơn · báo cáo lúc ${formatDateTime(_report!.loadedAt)})',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  if (reportMetrics.isNotEmpty)
+                    Text(
+                      'Chỉ số có thể chưa đầy đủ: ${reportMetrics.join(', ')}. Dữ liệu thiếu/sai không được tự coi là 0 hoặc đã thanh toán.',
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
+                  if (stats.unallocated > 0)
+                    Text(
+                      'Doanh thu chưa phân bổ phương thức: ${formatMoney(stats.unallocated)}',
+                    ),
+                  _link(
+                    'Xem đơn cần kiểm tra trong kỳ',
+                    () => _history(needsCheck: true),
+                  ),
+                ],
+                if (badRefunds.isNotEmpty) ...[
+                  if (reportChecks.isNotEmpty) const Divider(),
+                  Text(
+                    'Chờ hoàn toàn quán — không theo bộ lọc (${badRefunds.length} đơn · cập nhật lúc ${formatDateTime(_refunds!.loadedAt)})',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const Text(
+                    'Tổng tiền chờ hoàn toàn quán chưa đầy đủ do dữ liệu khoản hoàn tiền không hợp lệ.',
+                  ),
+                  for (final o in badRefunds)
+                    Text(
+                      '• ${o.orderCode.isEmpty ? o.id : o.orderCode}: Khoản hoàn tiền',
+                    ),
+                  _link(
+                    'Mở danh sách hoàn tiền toàn quán',
+                    () => _open('/refunds'),
+                  ),
+                ],
+              ]),
+            if (_report != null) ...[
+              const SizedBox(height: 14),
+              _RevenueCard(stats: stats),
+              if (session.isAdmin && (stats.shipping > 0 || stats.extra > 0))
+                _panel('THÀNH PHẦN DOANH THU', [
+                  Text(
+                    'Tiền món ${formatMoney(stats.food)} · Ship ${formatMoney(stats.shipping)} · Phát sinh ${formatMoney(stats.extra)}',
+                  ),
+                ]),
+              if (session.isAdmin && online && stats.progressCount > 0)
+                _link(
+                  'Đang xử lý: ${stats.progressCount} đơn · ${formatMoney(stats.progressTotal)} (chưa tính vào doanh thu)',
+                  () => _history(progress: true),
+                ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MiniStat(
+                      label: 'Đơn hoàn tất',
+                      value: '${stats.completedCount}',
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _MiniStat(
+                      label: 'TB / đơn',
+                      value: formatMoney(stats.averageOrder),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: InkWell(
+                      onTap: session.isAdmin
+                          ? () => _showCancellations(stats)
+                          : null,
                       child: _MiniStat(
                         label: 'Đơn đã hủy',
                         value: '${stats.cancelledCount}',
                         danger: stats.cancelledCount > 0,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                _BreakdownCard(
-                  title: 'THEO PHƯƠNG THỨC THANH TOÁN',
-                  rows: {
-                    for (final m in PaymentMethod.values)
-                      m.label: stats.byMethod[m] ?? 0,
-                  },
-                  total: stats.revenue,
-                ),
-                const SizedBox(height: 12),
-                _BreakdownCard(
-                  title: 'THEO LOẠI ĐƠN',
-                  rows: {
-                    Fulfillment.dineIn.label:
-                        stats.byFulfillment[Fulfillment.dineIn] ?? 0,
-                    Fulfillment.takeaway.label:
-                        stats.byFulfillment[Fulfillment.takeaway] ?? 0,
-                    if (session.isAdmin)
-                      'Giao hàng (online)':
-                          stats.byFulfillment[Fulfillment.delivery] ?? 0,
-                  },
-                  total: stats.revenue,
-                ),
-                const SizedBox(height: 12),
-                _TopProductsCard(top: stats.topProducts),
-                const SizedBox(height: 18),
-                const Text(
-                  'ĐƠN HÀNG',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF475569),
-                    letterSpacing: 0.5,
                   ),
+                ],
+              ),
+              if (session.isAdmin && online && stats.incidentCount > 0)
+                _panel('GIAO HÀNG CÓ SỰ CỐ · ${stats.incidentCount} đơn', [
+                  for (final g in IncidentGroup.values)
+                    if ((stats.incidents[g] ?? 0) > 0)
+                      _link(
+                        '${g.label}: ${stats.incidents[g]}',
+                        () => _history(incident: g),
+                      ),
+                  if (stats.recoveredFees > 0)
+                    Text(
+                      'Phí giao lại thành công: ${formatMoney(stats.recoveredFees)}',
+                    ),
+                  if (stats.retained > 0)
+                    Text(
+                      'Giá trị giữ lại theo đơn: ${formatMoney(stats.retained)}',
+                    ),
+                  if (stats.lostCod > 0)
+                    Text(
+                      'Tiền mặt, không thu được (giá bán): ${formatMoney(stats.lostCod)}',
+                    ),
+                ]),
+              const SizedBox(height: 12),
+              _BreakdownCard(
+                title: 'PHÂN BỔ DOANH THU THEO PHƯƠNG THỨC',
+                rows: {
+                  for (final m in PaymentMethod.values)
+                    m.label: stats.byMethod[m] ?? 0,
+                },
+                total: stats.revenue,
+              ),
+              const Text(
+                'Theo đơn hoàn tất, không phải tiền thực nhận',
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+              if (session.isAdmin && online && stats.codUnsettled > 0)
+                _link(
+                  'Trong đó COD chưa nộp (đơn trong kỳ): ${formatMoney(stats.codUnsettled)} · Mở đối soát toàn quán',
+                  () => _open('/cod_settlement'),
                 ),
-                const SizedBox(height: 8),
-                if (orders.isEmpty)
-                  const Text(
-                    'Không có đơn trong khoảng thời gian này',
-                    style: TextStyle(color: AppColors.muted),
-                  )
-                else
-                  for (final o in orders) ...[
-                    OrderListTile(order: o, showSeller: session.isAdmin),
-                    const SizedBox(height: 10),
-                  ],
+              const SizedBox(height: 12),
+              _BreakdownCard(
+                title: 'THEO LOẠI ĐƠN',
+                rows: {
+                  Fulfillment.dineIn.label:
+                      stats.byFulfillment[Fulfillment.dineIn] ?? 0,
+                  Fulfillment.takeaway.label:
+                      stats.byFulfillment[Fulfillment.takeaway] ?? 0,
+                  if (session.isSeller)
+                    'Giao hàng (online)':
+                        stats.byFulfillment[Fulfillment.delivery] ?? 0,
+                },
+                total: stats.revenue,
+              ),
+              if (session.isAdmin && stats.staff.isNotEmpty)
+                _panel('THEO NHÂN VIÊN · ĐƠN HOÀN TẤT', [
+                  for (final row in stats.staff)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(
+                        '${row.id.isEmpty ? 'Cần kiểm tra' : _currentNames[row.id] ?? (row.name.isEmpty ? row.id : row.name)} · ${row.inStore} tại quán + ${row.online} online · ${formatMoney(row.revenue)}',
+                      ),
+                    ),
+                ]),
+              const SizedBox(height: 12),
+              _TopProductsCard(top: stats.topProducts),
+              const SizedBox(height: 18),
+              const Text(
+                'ĐƠN HÀNG',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              if (orders.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('Không có đơn trong khoảng thời gian này'),
+                ),
+              for (final o in orders) ...[
+                OrderListTile(
+                  order: o,
+                  showSeller: session.isAdmin,
+                  currentNames: _currentNames,
+                  onReturn: _reload,
+                ),
+                const SizedBox(height: 10),
               ],
             ],
-          );
-        },
+          ],
+        ),
       ),
     );
   }
 }
 
-class _Stats {
-  final int revenue;
-  final int completedCount;
-  final int cancelledCount;
-  final Map<PaymentMethod, int> byMethod;
-  final Map<Fulfillment, int> byFulfillment;
-  final List<MapEntry<String, int>> topProducts; // tên → số lượng
-
-  _Stats({
-    required this.revenue,
-    required this.completedCount,
-    required this.cancelledCount,
-    required this.byMethod,
-    required this.byFulfillment,
-    required this.topProducts,
-  });
-
-  int get averageOrder => completedCount == 0 ? 0 : revenue ~/ completedCount;
-
-  factory _Stats.from(List<Order> orders) {
-    var revenue = 0, completed = 0, cancelled = 0;
-    final byMethod = <PaymentMethod, int>{};
-    final byFulfillment = <Fulfillment, int>{};
-    final qtyById = <String, int>{};
-    final nameById = <String, String>{};
-    for (final o in orders) {
-      if (o.status == OrderStatus.cancelled) {
-        cancelled++;
-        continue;
-      }
-      if (o.status != OrderStatus.completed) continue;
-      completed++;
-      revenue += o.total;
-      byMethod[o.paymentMethod] = (byMethod[o.paymentMethod] ?? 0) + o.total;
-      byFulfillment[o.fulfillment] =
-          (byFulfillment[o.fulfillment] ?? 0) + o.total;
-      for (final i in o.items) {
-        qtyById[i.productId] = (qtyById[i.productId] ?? 0) + i.quantity;
-        nameById[i.productId] = i.name;
-      }
-    }
-    final top = qtyById.entries
-        .map((e) => MapEntry(nameById[e.key] ?? e.key, e.value))
-        .toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    return _Stats(
-      revenue: revenue,
-      completedCount: completed,
-      cancelledCount: cancelled,
-      byMethod: byMethod,
-      byFulfillment: byFulfillment,
-      topProducts: top.take(5).toList(),
-    );
-  }
-}
-
 class _RevenueCard extends StatelessWidget {
-  final _Stats stats;
+  final RevenueStats stats;
 
   const _RevenueCard({required this.stats});
 
@@ -341,8 +646,10 @@ class _MiniStat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+          ),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -394,9 +701,13 @@ class _BreakdownCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(e.key,
-                      style: const TextStyle(
-                          fontSize: 13, color: AppColors.inkSlate)),
+                  child: Text(
+                    e.key,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.inkSlate,
+                    ),
+                  ),
                 ),
                 Text(
                   formatMoney(e.value),
@@ -411,8 +722,10 @@ class _BreakdownCard extends StatelessWidget {
                   child: Text(
                     total == 0 ? '0%' : '${(e.value * 100 / total).round()}%',
                     textAlign: TextAlign.right,
-                    style:
-                        const TextStyle(fontSize: 12, color: AppColors.muted),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ),
               ],
@@ -458,8 +771,10 @@ class _TopProductsCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           if (top.isEmpty)
-            const Text('Chưa có dữ liệu',
-                style: TextStyle(color: AppColors.muted))
+            const Text(
+              'Chưa có dữ liệu',
+              style: TextStyle(color: AppColors.muted),
+            )
           else
             for (var i = 0; i < top.length; i++)
               Padding(

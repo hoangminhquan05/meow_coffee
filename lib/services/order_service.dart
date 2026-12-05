@@ -6,6 +6,7 @@ import '../core/firestore_paths.dart';
 import '../models/order.dart';
 import '../models/user_model.dart';
 import '../providers/cart_provider.dart';
+import 'report_snapshot.dart';
 
 /// Tạo / hủy / truy vấn đơn hàng (L6, L9, L12).
 class OrderService {
@@ -35,8 +36,9 @@ class OrderService {
     const discount = 0; // Chưa làm giảm giá (Q8).
     final total = subtotal - discount;
     final fulfillment = cart.fulfillment;
-    final tableNumber =
-        fulfillment == Fulfillment.dineIn ? cart.tableNumber : null;
+    final tableNumber = fulfillment == Fulfillment.dineIn
+        ? cart.tableNumber
+        : null;
     final note = cart.orderNote.trim();
 
     final now = DateTime.now();
@@ -124,9 +126,9 @@ class OrderService {
     final trimmed = reason.trim();
     if (trimmed.isEmpty) throw StateError('Vui lòng nhập lý do hủy');
     if (!canCancel(order, by)) {
-      throw StateError(by.isAdmin
-          ? 'Đơn này không thể hủy'
-          : 'Đã quá 30 phút hoặc không phải đơn của bạn, liên hệ quản lý để hủy');
+      throw StateError(
+        by.isAdmin ? 'Đơn này không thể hủy' : 'Đã quá 30 phút hoặc không phải đơn của bạn, liên hệ quản lý để hủy',
+      );
     }
     await _orders.doc(order.id).update({
       'status': OrderStatus.cancelled.value,
@@ -138,7 +140,10 @@ class OrderService {
   }
 
   /// Đơn online của một khách, mới nhất trước (Rules yêu cầu lọc đúng 2 điều kiện).
-  static Stream<List<Order>> watchCustomerOrders(String uid, {int limit = 50}) => _orders
+  static Stream<List<Order>> watchCustomerOrders(
+    String uid, {
+    int limit = 50,
+  }) => _orders
       .where('channel', isEqualTo: OrderChannel.online.value)
       .where('customer.id', isEqualTo: uid)
       .orderBy('created_at', descending: true)
@@ -152,6 +157,51 @@ class OrderService {
       .map((d) => d.exists ? Order.fromDoc(d) : null);
 
   /// Đơn trong khoảng [from, to). Nhân viên chỉ thấy đơn của mình (sellerId).
+  static Future<ReportSnapshot> fetchOrders({
+    required DateTime from,
+    required DateTime to,
+    String? sellerId,
+  }) async {
+    Query<Map<String, dynamic>> q = _orders
+        .where('created_at', isGreaterThanOrEqualTo: Timestamp.fromDate(from))
+        .where('created_at', isLessThan: Timestamp.fromDate(to));
+    if (sellerId != null) q = q.where('seller.id', isEqualTo: sellerId);
+    final sources = await Future.wait([
+      q
+          .orderBy('created_at', descending: true)
+          .get(const GetOptions(source: Source.server)),
+      if (sellerId != null)
+        _orders
+            .where('channel', isEqualTo: OrderChannel.online.value)
+            .where('handler.id', isEqualTo: sellerId)
+            .where(
+              'created_at',
+              isGreaterThanOrEqualTo: Timestamp.fromDate(from),
+            )
+            .where('created_at', isLessThan: Timestamp.fromDate(to))
+            .orderBy('created_at', descending: true)
+            .get(const GetOptions(source: Source.server)),
+    ]);
+    final orders =
+        {
+          for (final source in sources)
+            for (final doc in source.docs) doc.id: Order.fromDoc(doc),
+        }.values.toList()..sort(
+          (a, b) => (b.createdAt ?? DateTime(0)).compareTo(
+            a.createdAt ?? DateTime(0),
+          ),
+        );
+    return ReportSnapshot(orders);
+  }
+
+  static Future<ReportSnapshot> fetchPendingRefunds() async {
+    final result = await _orders
+        .where('refund.required', isEqualTo: true)
+        .where('refund.done', isEqualTo: false)
+        .get(const GetOptions(source: Source.server));
+    return ReportSnapshot(result.docs.map(Order.fromDoc));
+  }
+
   static Stream<List<Order>> watchOrders({
     required DateTime from,
     required DateTime to,

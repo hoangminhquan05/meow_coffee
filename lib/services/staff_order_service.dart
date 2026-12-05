@@ -124,6 +124,8 @@ class StaffOrderService {
       await _load(tx, ref, {from}, 'Đơn vừa được người khác cập nhật');
       tx.update(ref, {
         'status': to.value,
+        if (from == OrderStatus.pending && to == OrderStatus.confirmed)
+          'handler': _by(by, role),
         'status_history': FieldValue.arrayUnion([_history(to, by, role)]),
         'updated_at': FieldValue.serverTimestamp(),
       });

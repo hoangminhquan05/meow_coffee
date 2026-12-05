@@ -253,7 +253,11 @@ class MeowCoffeeApp extends StatelessWidget {
               return MaterialPageRoute(builder: (_) => const PaymentScreen());
             case '/order_history':
               return MaterialPageRoute(
-                builder: (_) => const OrderHistoryScreen(),
+                builder: (_) => OrderHistoryScreen(
+                  args: settings.arguments is OrderHistoryArgs
+                      ? settings.arguments as OrderHistoryArgs
+                      : null,
+                ),
               );
             case '/order_detail':
               final orderId = settings.arguments as String? ?? '';
