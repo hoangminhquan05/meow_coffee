@@ -197,7 +197,11 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
                     const SizedBox(height: 12),
                   ],
                   if (s.location != null) ...[
-                    MapPreview(location: s.location!, height: 180),
+                    MapPreview(
+                      location: s.location!,
+                      height: 180,
+                      interactive: true,
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       // Giờ gửi là serverTimestamp: bản ghi vừa ghi trên máy

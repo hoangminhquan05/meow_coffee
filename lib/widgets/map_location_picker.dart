@@ -204,12 +204,21 @@ Future<Position> getCurrentPosition() async {
   );
 }
 
-/// Bản đồ nhỏ chỉ xem (không kéo), có ghim ở vị trí cho trước.
+/// Bản đồ nhỏ hiển thị ghim tại vị trí cho trước.
+/// Mặc định ở chế độ tĩnh (`interactive: false`, không kéo/thu phóng).
+/// Khi bật `interactive: true`, người dùng có thể kéo và thu phóng để xem mà
+/// không làm thay đổi hay lưu lại vị trí.
 class MapPreview extends StatelessWidget {
   final LatLng location;
   final double height;
+  final bool interactive;
 
-  const MapPreview({super.key, required this.location, this.height = 160});
+  const MapPreview({
+    super.key,
+    required this.location,
+    this.height = 160,
+    this.interactive = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -218,12 +227,13 @@ class MapPreview extends StatelessWidget {
       child: SizedBox(
         height: height,
         child: FlutterMap(
-          key: ValueKey(location),
+          key: interactive ? null : ValueKey(location),
           options: MapOptions(
             initialCenter: location,
             initialZoom: 16,
-            interactionOptions:
-                const InteractionOptions(flags: InteractiveFlag.none),
+            interactionOptions: InteractionOptions(
+              flags: interactive ? InteractiveFlag.all : InteractiveFlag.none,
+            ),
           ),
           children: [
             osmTileLayer(),

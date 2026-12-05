@@ -230,7 +230,11 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
               ),
               if (d?.location != null) ...[
                 const SizedBox(height: 12),
-                MapPreview(location: d!.location!, height: 160),
+                MapPreview(
+                  location: d!.location!,
+                  height: 160,
+                  interactive: true,
+                ),
               ],
               const SizedBox(height: 12),
               MeowCard(
