@@ -1,0 +1,10 @@
+# Backend chatbot giai đoạn 1 (Firebase thật meowcoffee-cb07b; model chạy trên Kaggle).
+fastapi
+uvicorn[standard]
+firebase-admin
+google-cloud-firestore
+httpx
+pydantic
+rapidfuzz
+pytest
+aiohttp  # chỉ để test kaggle/proxy.py (proxy chạy trong notebook Kaggle)

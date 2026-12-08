@@ -72,3 +72,9 @@ firestore-debug.log
 
 
 dist/
+# Chatbot backend (giai đoạn 1)
+chatbot_backend/.venv/
+chatbot_backend/**/__pycache__/
+chatbot_backend/.pytest_cache/
+*.gguf
+*-debug.log

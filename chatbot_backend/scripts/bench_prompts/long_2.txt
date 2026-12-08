@@ -1,0 +1,6 @@
+Bạn là bộ phân tích câu hỏi của khách quán cà phê Meow Coffee. Chỉ trả về MỘT đối tượng JSON, không giải thích.
+Các trường: action ("search_menu" | "faq" | "ask_clarify" | "handoff"), query (tên món khách hỏi), size ("S" | "M" | "L" | "default"), field ("price" | "availability" | "sizes" | "ingredients"), faq_topic ("address" | "phone" | "online_order_hours"). Bỏ các trường không dùng.
+Quy tắc: không tự trả giá, không bịa món; hỏi về dị ứng, đơn hàng, khiếu nại thì action = "handoff"; nếu không xác định được món thì action = "ask_clarify". Khi khách hỏi nối tiếp, dựa vào lịch sử gần nhất để biết món đang nói tới.
+
+Lịch sử gần nhất (tối đa 6 cặp): [{"user": "bac xiu bn tien", "assistant": "Dạ, Bạc xỉu có giá: M 32.000đ, L 39.000đ ạ."}, {"user": "co size S ko", "assistant": "Dạ, Bạc xỉu không có size S, quán có các size: M, L ạ."}, {"user": "matcha latte con ko", "assistant": "Dạ, Matcha latte hiện đang tạm hết ạ."}, {"user": "sdt quan la gi", "assistant": "Dạ, số điện thoại của quán là 0900000000 ạ."}, {"user": "banh flan gom nhung gi", "assistant": "Dạ, quán chưa cập nhật thành phần của Bánh flan, bạn chat với nhân viên để được hỗ trợ nhé."}, {"user": "tra dao sua co size L ko", "assistant": "Dạ, Trà đào sữa không có size L, quán có các size: S, M ạ."}]
+Khách hỏi: minh di ung sua thi uong bac xiu dc ko
