@@ -14,18 +14,16 @@ import '../../widgets/meow_ui.dart';
 class ProductDetailScreen extends StatefulWidget {
   final String productId;
 
-  const ProductDetailScreen({
-    super.key,
-    required this.productId,
-  });
+  const ProductDetailScreen({super.key, required this.productId});
 
   @override
   State<ProductDetailScreen> createState() => _ProductDetailScreenState();
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  late final Stream<Product?> _productStream =
-      ProductService.watchOne(widget.productId);
+  late final Stream<Product?> _productStream = ProductService.watchOne(
+    widget.productId,
+  );
   final _noteController = TextEditingController();
   String? _size;
   int _quantity = 1;
@@ -71,7 +69,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         stream: _productStream,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return _ErrorView(message: 'Không thể tải sản phẩm: ${snapshot.error}');
+            return _ErrorView(
+              message: 'Không thể tải sản phẩm: ${snapshot.error}',
+            );
           }
           if (snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasData) {
@@ -107,37 +107,42 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                MeowCard(
-                  padding: const EdgeInsets.all(11),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: SizedBox(
-                      height: 252,
-                      width: double.infinity,
-                      child: CachedNetworkImage(
-                        imageUrl: product.imageUrl,
-                        fit: BoxFit.cover,
-                        // Đang tải → vòng quay; món chưa có ảnh / lỗi → ô ly
-                        // cà phê, giống thẻ món ở danh sách (B3).
-                        placeholder: (_, _) => Container(
-                          color: AppColors.soft,
-                          alignment: Alignment.center,
-                          child: const SizedBox(
-                            width: 28,
-                            height: 28,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: AppColors.brand,
+                // Ảnh vuông, căn giữa (khớp khung ảnh ở màn thêm/sửa món).
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 360),
+                    child: MeowCard(
+                      padding: const EdgeInsets.all(11),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: AspectRatio(
+                          aspectRatio: 1,
+                          child: CachedNetworkImage(
+                            imageUrl: product.imageUrl,
+                            fit: BoxFit.cover,
+                            // Đang tải → vòng quay; món chưa có ảnh / lỗi → ô ly
+                            // cà phê, giống thẻ món ở danh sách (B3).
+                            placeholder: (_, _) => Container(
+                              color: AppColors.soft,
+                              alignment: Alignment.center,
+                              child: const SizedBox(
+                                width: 28,
+                                height: 28,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: AppColors.brand,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        errorWidget: (_, _, _) => Container(
-                          color: AppColors.soft,
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.coffee,
-                            size: 72,
-                            color: AppColors.brand,
+                            errorWidget: (_, _, _) => Container(
+                              color: AppColors.soft,
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.coffee,
+                                size: 72,
+                                color: AppColors.brand,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -193,16 +198,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color:
-                                soldOut ? AppColors.danger : AppColors.success,
+                            color: soldOut
+                                ? AppColors.danger
+                                : AppColors.success,
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        product.description.isNotEmpty
-                            ? product.description
-                            : 'Đồ uống pha chế từ nguyên liệu tươi ngon chọn lọc tại Meow Coffee.',
+                        product.description.isNotEmpty ? product.description : 'Đồ uống pha chế từ nguyên liệu tươi ngon chọn lọc tại Meow Coffee.',
                         style: const TextStyle(
                           fontSize: 14,
                           color: Color(0xFF475569),
@@ -248,10 +252,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 label: !canSell
                     ? 'CHỈ XEM MÓN'
                     : soldOut
-                        ? 'MÓN ĐANG HẾT HÀNG'
-                        : size == null
-                            ? 'CHỌN SIZE ĐỂ THÊM'
-                            : 'THÊM VÀO GIỎ • ${formatMoney(unit * _quantity)}',
+                    ? 'MÓN ĐANG HẾT HÀNG'
+                    : size == null
+                    ? 'CHỌN SIZE ĐỂ THÊM'
+                    : 'THÊM VÀO GIỎ • ${formatMoney(unit * _quantity)}',
                 icon: Icons.shopping_bag_outlined,
                 onPressed: (!canSell || soldOut || size == null)
                     ? null
@@ -324,21 +328,25 @@ class _ProductAttributes extends StatelessWidget {
       children: [
         if (product.ingredients.isNotEmpty)
           Text.rich(
-            TextSpan(children: [
-              const TextSpan(text: 'Thành phần: ', style: labelStyle),
-              TextSpan(
-                text: product.ingredients.join(', '),
-                style: valueStyle,
-              ),
-            ]),
+            TextSpan(
+              children: [
+                const TextSpan(text: 'Thành phần: ', style: labelStyle),
+                TextSpan(
+                  text: product.ingredients.join(', '),
+                  style: valueStyle,
+                ),
+              ],
+            ),
           ),
         if (product.temperature != null) ...[
           if (product.ingredients.isNotEmpty) const SizedBox(height: 4),
           Text.rich(
-            TextSpan(children: [
-              const TextSpan(text: 'Phục vụ: ', style: labelStyle),
-              TextSpan(text: product.temperature!.label, style: valueStyle),
-            ]),
+            TextSpan(
+              children: [
+                const TextSpan(text: 'Phục vụ: ', style: labelStyle),
+                TextSpan(text: product.temperature!.label, style: valueStyle),
+              ],
+            ),
           ),
         ],
       ],

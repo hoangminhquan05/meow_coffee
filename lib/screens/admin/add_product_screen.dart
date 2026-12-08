@@ -70,9 +70,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
     final attrError = _attrs.addFromInput();
     if (attrError != null) {
       setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(attrError)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(attrError)));
       return;
     }
 
@@ -103,9 +102,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Lỗi thêm sản phẩm: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Lỗi thêm sản phẩm: $e')));
     } finally {
       if (mounted) setState(() => _isUploading = false);
     }
@@ -133,14 +131,14 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 ),
               ),
               const SizedBox(height: 8),
+              // Khung vuông, rộng bằng ô nhập bên dưới (khung ngang sẽ cắt mất ảnh).
               MeowCard(
                 color: AppColors.soft,
                 borderRadius: 24,
                 padding: EdgeInsets.zero,
                 onTap: _isUploading ? null : _pickImage,
-                child: SizedBox(
-                  height: 184,
-                  width: double.infinity,
+                child: AspectRatio(
+                  aspectRatio: 1,
                   child: _isUploading
                       ? const Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -154,38 +152,39 @@ class _AddProductScreenState extends State<AddProductScreen> {
                           ],
                         )
                       : _pickedImage != null
-                          ? PickedImage(file: _pickedImage!,
-                              width: double.infinity,
-                              height: double.infinity,
-                              fit: BoxFit.cover,
-                            )
-                          : const Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.add_photo_alternate_outlined,
-                                  size: 36,
-                                  color: AppColors.brand,
-                                ),
-                                SizedBox(height: 10),
-                                Text(
-                                  'Chọn ảnh sản phẩm',
-                                  style: TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.brand,
-                                  ),
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'Nhấn để chọn ảnh từ thư viện',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.muted,
-                                  ),
-                                ),
-                              ],
+                      ? PickedImage(
+                          file: _pickedImage!,
+                          width: double.infinity,
+                          height: double.infinity,
+                          fit: BoxFit.cover,
+                        )
+                      : const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.add_photo_alternate_outlined,
+                              size: 36,
+                              color: AppColors.brand,
                             ),
+                            SizedBox(height: 10),
+                            Text(
+                              'Chọn ảnh sản phẩm',
+                              style: TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.brand,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Nhấn để chọn ảnh từ thư viện',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
               ),
               const SizedBox(height: 18),

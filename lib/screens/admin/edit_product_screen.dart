@@ -16,10 +16,7 @@ import '../../widgets/picked_image.dart';
 class EditProductScreen extends StatefulWidget {
   final String? productId;
 
-  const EditProductScreen({
-    super.key,
-    required this.productId,
-  });
+  const EditProductScreen({super.key, required this.productId});
 
   @override
   State<EditProductScreen> createState() => _EditProductScreenState();
@@ -78,9 +75,8 @@ class _EditProductScreenState extends State<EditProductScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Lỗi khi tải sản phẩm: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Lỗi khi tải sản phẩm: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -120,9 +116,8 @@ class _EditProductScreenState extends State<EditProductScreen> {
     final attrError = _attrs.addFromInput();
     if (attrError != null) {
       setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(attrError)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(attrError)));
       return;
     }
 
@@ -141,13 +136,13 @@ class _EditProductScreenState extends State<EditProductScreen> {
           .collection(FsCollections.products)
           .doc(id)
           .update({
-        'name': name,
-        'price': prices,
-        'description': description,
-        'category': category,
-        'image_url': imageUrl,
-        ...Product.attributesMap(_attrs.ingredients, _attrs.temperature),
-      });
+            'name': name,
+            'price': prices,
+            'description': description,
+            'category': category,
+            'image_url': imageUrl,
+            ...Product.attributesMap(_attrs.ingredients, _attrs.temperature),
+          });
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -156,9 +151,8 @@ class _EditProductScreenState extends State<EditProductScreen> {
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Lỗi cập nhật sản phẩm: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Lỗi cập nhật sản phẩm: $e')));
     } finally {
       if (mounted) setState(() => _isUploading = false);
     }
@@ -190,14 +184,14 @@ class _EditProductScreenState extends State<EditProductScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
+                    // Khung vuông, rộng bằng ô nhập bên dưới (khung ngang sẽ cắt mất ảnh).
                     MeowCard(
                       color: AppColors.soft,
                       borderRadius: 24,
                       padding: EdgeInsets.zero,
                       onTap: _isUploading ? null : _pickImage,
-                      child: SizedBox(
-                        height: 184,
-                        width: double.infinity,
+                      child: AspectRatio(
+                        aspectRatio: 1,
                         child: _isUploading
                             ? const Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -213,65 +207,66 @@ class _EditProductScreenState extends State<EditProductScreen> {
                                 ],
                               )
                             : _pickedImage != null
-                                ? PickedImage(file: _pickedImage!,
-                                    width: double.infinity,
-                                    height: double.infinity,
+                            ? PickedImage(
+                                file: _pickedImage!,
+                                width: double.infinity,
+                                height: double.infinity,
+                                fit: BoxFit.cover,
+                              )
+                            : _currentImageUrl.isNotEmpty
+                            ? Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  CachedNetworkImage(
+                                    imageUrl: _currentImageUrl,
                                     fit: BoxFit.cover,
-                                  )
-                                : _currentImageUrl.isNotEmpty
-                                    ? Stack(
-                                        fit: StackFit.expand,
-                                        children: [
-                                          CachedNetworkImage(
-                                            imageUrl: _currentImageUrl,
-                                            fit: BoxFit.cover,
-                                          ),
-                                          Positioned(
-                                            right: 12,
-                                            bottom: 12,
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 6,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: Colors.black
-                                                    .withValues(alpha: 0.6),
-                                                borderRadius:
-                                                    BorderRadius.circular(999),
-                                              ),
-                                              child: const Text(
-                                                'Đổi ảnh',
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      )
-                                    : const Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.add_photo_alternate_outlined,
-                                            size: 36,
-                                            color: AppColors.brand,
-                                          ),
-                                          SizedBox(height: 8),
-                                          Text(
-                                            'Nhấn để chọn ảnh',
-                                            style: TextStyle(
-                                              color: AppColors.brand,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
+                                  ),
+                                  Positioned(
+                                    right: 12,
+                                    bottom: 12,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
                                       ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.6,
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Đổi ảnh',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : const Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.add_photo_alternate_outlined,
+                                    size: 36,
+                                    color: AppColors.brand,
+                                  ),
+                                  SizedBox(height: 8),
+                                  Text(
+                                    'Nhấn để chọn ảnh',
+                                    style: TextStyle(
+                                      color: AppColors.brand,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
                       ),
                     ),
                     const SizedBox(height: 18),
