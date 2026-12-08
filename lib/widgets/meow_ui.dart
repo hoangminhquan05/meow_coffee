@@ -322,6 +322,8 @@ class MeowFormField extends StatelessWidget {
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final TextInputAction? textInputAction;
   final VoidCallback? onTap;
 
   const MeowFormField({
@@ -336,6 +338,8 @@ class MeowFormField extends StatelessWidget {
     this.prefixIcon,
     this.suffixIcon,
     this.onChanged,
+    this.onSubmitted,
+    this.textInputAction,
     this.onTap,
   });
 
@@ -367,6 +371,8 @@ class MeowFormField extends StatelessWidget {
             keyboardType: keyboardType,
             maxLines: maxLines,
             onChanged: onChanged,
+            onSubmitted: onSubmitted,
+            textInputAction: textInputAction,
             onTap: onTap,
             style: const TextStyle(
               fontSize: 14,

@@ -2,11 +2,35 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../utils/formatters.dart';
 
+/// Món phục vụ nóng, lạnh hay cả hai (`products/{id}.temperature`).
+/// Thiếu trường = admin chưa đặt (không suy đoán).
+enum ProductTemperature {
+  hot('hot', 'Nóng'),
+  cold('cold', 'Lạnh'),
+  both('both', 'Nóng & lạnh');
+
+  final String value;
+  final String label;
+  const ProductTemperature(this.value, this.label);
+
+  static ProductTemperature? fromValue(Object? raw) {
+    for (final t in values) {
+      if (t.value == raw) return t;
+    }
+    return null;
+  }
+}
+
 /// Sản phẩm trong `products/{id}`.
 /// Giá theo size: `price: {S, M, L}`; món không chia size: `price: {default}`.
+/// `ingredients`: thành phần do admin nhập (rỗng = chưa nhập).
 class Product {
   static const defaultSize = 'default';
   static const sizeOrder = ['S', 'M', 'L'];
+
+  /// Giới hạn khi admin nhập thành phần.
+  static const maxIngredients = 15;
+  static const maxIngredientLength = 40;
 
   final String id;
   final String name;
@@ -15,6 +39,8 @@ class Product {
   final String imageUrl;
   final Map<String, int> prices;
   final bool isAvailable;
+  final List<String> ingredients;
+  final ProductTemperature? temperature;
   final DateTime? createdAt;
 
   const Product({
@@ -25,6 +51,8 @@ class Product {
     this.imageUrl = '',
     this.prices = const {},
     this.isAvailable = true,
+    this.ingredients = const [],
+    this.temperature,
     this.createdAt,
   });
 
@@ -69,8 +97,23 @@ class Product {
     return const {};
   }
 
+  /// Chuẩn hóa danh sách thành phần: gộp khoảng trắng, bỏ mục rỗng,
+  /// bỏ trùng (không phân biệt hoa thường), giữ thứ tự nhập.
+  static List<String> cleanIngredients(Iterable<Object?> raw) {
+    final seen = <String>{};
+    final result = <String>[];
+    for (final item in raw) {
+      if (item is! String) continue;
+      final text = item.trim().replaceAll(RegExp(r'\s+'), ' ');
+      if (text.isEmpty) continue;
+      if (seen.add(text.toLowerCase())) result.add(text);
+    }
+    return result;
+  }
+
   factory Product.fromMap(Map<String, dynamic> map, {required String id}) {
     final created = map['created_at'];
+    final rawIngredients = map['ingredients'];
     return Product(
       id: id,
       name: map['name'] as String? ?? '',
@@ -79,6 +122,10 @@ class Product {
       imageUrl: map['image_url'] as String? ?? '',
       prices: _parsePrices(map['price']),
       isAvailable: map['is_available'] as bool? ?? true,
+      ingredients: rawIngredients is List
+          ? List.unmodifiable(cleanIngredients(rawIngredients))
+          : const [],
+      temperature: ProductTemperature.fromValue(map['temperature']),
       createdAt: created is Timestamp ? created.toDate() : null,
     );
   }
@@ -94,6 +141,17 @@ class Product {
         'image_url': imageUrl,
         'price': prices,
         'is_available': isAvailable,
+        ...attributesMap(ingredients, temperature),
+      };
+
+  /// Phần thành phần + nóng/lạnh để ghi Firestore (dùng chung cho thêm/sửa).
+  static Map<String, dynamic> attributesMap(
+    List<String> ingredients,
+    ProductTemperature? temperature,
+  ) =>
+      {
+        'ingredients': cleanIngredients(ingredients),
+        'temperature': temperature?.value,
       };
 
   Product copyWith({
@@ -104,6 +162,9 @@ class Product {
     String? imageUrl,
     Map<String, int>? prices,
     bool? isAvailable,
+    List<String>? ingredients,
+    ProductTemperature? temperature,
+    bool clearTemperature = false,
   }) {
     return Product(
       id: id ?? this.id,
@@ -113,6 +174,9 @@ class Product {
       imageUrl: imageUrl ?? this.imageUrl,
       prices: prices ?? this.prices,
       isAvailable: isAvailable ?? this.isAvailable,
+      ingredients: ingredients ?? this.ingredients,
+      temperature:
+          clearTemperature ? null : (temperature ?? this.temperature),
       createdAt: createdAt,
     );
   }

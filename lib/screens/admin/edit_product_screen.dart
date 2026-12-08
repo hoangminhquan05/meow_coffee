@@ -10,6 +10,7 @@ import '../../services/cloudinary_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/meow_ui.dart';
 import '../../widgets/price_inputs.dart';
+import '../../widgets/product_attributes_inputs.dart';
 import '../../widgets/picked_image.dart';
 
 class EditProductScreen extends StatefulWidget {
@@ -29,6 +30,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
   final _price = PriceFormController();
   final _categoryController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final _attrs = ProductAttributesController();
   final _picker = ImagePicker();
 
   String _currentImageUrl = '';
@@ -48,6 +50,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
     _price.dispose();
     _categoryController.dispose();
     _descriptionController.dispose();
+    _attrs.dispose();
     super.dispose();
   }
 
@@ -71,6 +74,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
         _categoryController.text = product.category;
         _descriptionController.text = product.description;
         _currentImageUrl = product.imageUrl;
+        _attrs.load(product);
       }
     } catch (e) {
       if (mounted) {
@@ -113,6 +117,15 @@ class _EditProductScreenState extends State<EditProductScreen> {
       return;
     }
 
+    final attrError = _attrs.addFromInput();
+    if (attrError != null) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(attrError)),
+      );
+      return;
+    }
+
     setState(() => _isUploading = true);
     try {
       var imageUrl = _currentImageUrl;
@@ -133,6 +146,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
         'description': description,
         'category': category,
         'image_url': imageUrl,
+        ...Product.attributesMap(_attrs.ingredients, _attrs.temperature),
       });
 
       if (!mounted) return;
@@ -280,6 +294,11 @@ class _EditProductScreenState extends State<EditProductScreen> {
                       controller: _descriptionController,
                       hintText: 'Nhập mô tả sản phẩm',
                       maxLines: 3,
+                    ),
+                    const SizedBox(height: 16),
+                    ProductAttributesInputs(
+                      controller: _attrs,
+                      enabled: !_isUploading,
                     ),
                     const SizedBox(height: 22),
                     MeowPrimaryButton(

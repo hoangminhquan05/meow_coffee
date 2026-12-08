@@ -209,6 +209,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           height: 1.55,
                         ),
                       ),
+                      if (product.ingredients.isNotEmpty ||
+                          product.temperature != null) ...[
+                        const SizedBox(height: 12),
+                        _ProductAttributes(product: product),
+                      ],
                     ],
                   ),
                 ),
@@ -292,6 +297,51 @@ class _ErrorView extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Thành phần + nóng/lạnh do admin nhập (chỉ hiện phần đã có dữ liệu).
+class _ProductAttributes extends StatelessWidget {
+  final Product product;
+
+  const _ProductAttributes({required this.product});
+
+  @override
+  Widget build(BuildContext context) {
+    const labelStyle = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+      color: AppColors.ink,
+    );
+    const valueStyle = TextStyle(
+      fontSize: 13,
+      color: Color(0xFF475569),
+      height: 1.5,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (product.ingredients.isNotEmpty)
+          Text.rich(
+            TextSpan(children: [
+              const TextSpan(text: 'Thành phần: ', style: labelStyle),
+              TextSpan(
+                text: product.ingredients.join(', '),
+                style: valueStyle,
+              ),
+            ]),
+          ),
+        if (product.temperature != null) ...[
+          if (product.ingredients.isNotEmpty) const SizedBox(height: 4),
+          Text.rich(
+            TextSpan(children: [
+              const TextSpan(text: 'Phục vụ: ', style: labelStyle),
+              TextSpan(text: product.temperature!.label, style: valueStyle),
+            ]),
+          ),
+        ],
+      ],
     );
   }
 }

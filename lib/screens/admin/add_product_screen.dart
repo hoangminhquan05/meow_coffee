@@ -9,6 +9,7 @@ import '../../services/cloudinary_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/meow_ui.dart';
 import '../../widgets/price_inputs.dart';
+import '../../widgets/product_attributes_inputs.dart';
 import '../../widgets/picked_image.dart';
 
 class AddProductScreen extends StatefulWidget {
@@ -23,6 +24,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   final _price = PriceFormController();
   final _categoryController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final _attrs = ProductAttributesController();
   final _picker = ImagePicker();
 
   XFile? _pickedImage;
@@ -34,6 +36,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     _price.dispose();
     _categoryController.dispose();
     _descriptionController.dispose();
+    _attrs.dispose();
     super.dispose();
   }
 
@@ -64,6 +67,15 @@ class _AddProductScreenState extends State<AddProductScreen> {
       return;
     }
 
+    final attrError = _attrs.addFromInput();
+    if (attrError != null) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(attrError)),
+      );
+      return;
+    }
+
     setState(() => _isUploading = true);
     try {
       final imageUrl = await CloudinaryService.instance.uploadImage(
@@ -78,6 +90,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
           description: description,
           imageUrl: imageUrl,
           prices: prices,
+          ingredients: _attrs.ingredients,
+          temperature: _attrs.temperature,
         ).toMap(),
         'created_at': FieldValue.serverTimestamp(),
       });
@@ -194,6 +208,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 controller: _descriptionController,
                 hintText: 'Nhập mô tả sản phẩm',
                 maxLines: 3,
+              ),
+              const SizedBox(height: 16),
+              ProductAttributesInputs(
+                controller: _attrs,
+                enabled: !_isUploading,
               ),
               const SizedBox(height: 22),
               MeowPrimaryButton(
