@@ -1093,12 +1093,20 @@ jobs:
             if [ -n "$build_number" ]; then
               FLUTTER_VERSION_FLAGS="--build-number=$build_number${build_name:+ --build-name=$build_name}"
             fi
+            # Trợ lý AI (bước 11): chỉ bản build dùng profile "demo-chatbot" trong
+            # builder.json mới có ASSISTANT_API → app hiện mục "Hỏi trợ lý AI".
+            # Bản build thường không có biến này → mục đó ẩn như cũ.
+            ASSISTANT_DEFINE=""
+            if [ -n "${ASSISTANT_API:-}" ]; then
+              ASSISTANT_DEFINE="--dart-define=ASSISTANT_API=$ASSISTANT_API"
+              echo "ASSISTANT_API=$ASSISTANT_API"
+            fi
             if [ "$CONFIGURATION" = "Debug" ]; then
               echo "Building Flutter iOS Debug..."
-              flutter build ios --debug --no-codesign $FLUTTER_VERSION_FLAGS
+              flutter build ios --debug --no-codesign $FLUTTER_VERSION_FLAGS $ASSISTANT_DEFINE
             else
               echo "Building Flutter iOS Release..."
-              flutter build ios --release --no-codesign $FLUTTER_VERSION_FLAGS
+              flutter build ios --release --no-codesign $FLUTTER_VERSION_FLAGS $ASSISTANT_DEFINE
             fi
             cd "$IOS_PATH"
 

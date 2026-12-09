@@ -19,5 +19,12 @@
   },
   "reactNative": {},
   "kmp": {},
-  "mobai": {}
+  "mobai": {},
+  "profiles": {
+    "demo-chatbot": {
+      "env": {
+        "ASSISTANT_API": "http://192.168.2.104:8000"
+      }
+    }
+  }
 }

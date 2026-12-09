@@ -72,6 +72,15 @@
 	<string>Meow Coffee cần truy cập thư viện ảnh để chọn ảnh đại diện, ảnh món và gửi ảnh trong tin nhắn.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Meow Coffee cần dùng camera để chụp ảnh gửi trong tin nhắn và cập nhật ảnh đại diện.</string>
+	<!-- Trợ lý AI (bước 11): cho gọi HTTP tới backend demo trong mạng LAN
+	     (http://<IP máy Windows>:8000). Chỉ nới lỏng cho mạng cục bộ; Internet vẫn bắt buộc HTTPS. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Kết nối máy chủ demo trong mạng nội bộ</string>
 	<!-- OTP SĐT (Firebase Auth): Firebase quay lại app qua scheme này sau bước reCAPTCHA. -->
 	<key>CFBundleURLTypes</key>
 	<array>
