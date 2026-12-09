@@ -52,6 +52,7 @@ const _customerRoutes = {
   '/online_cart',
   '/my_order',
   '/addresses',
+  '/assistant',
 };
 
 /// Màn giao hàng: chỉ shipper.

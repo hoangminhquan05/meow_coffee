@@ -17,6 +17,7 @@ def env(monkeypatch, tmp_path):
     for name in config.EMULATOR_VARS:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.delenv("KAGGLE_LLM_FILE", raising=False)
+    monkeypatch.delenv("USE_MOCK_LLM", raising=False)
     monkeypatch.setenv("FIREBASE_PROJECT_ID", "meowcoffee-cb07b")
     monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", str(_key(tmp_path / "sa.json")))
     return monkeypatch, tmp_path
@@ -25,8 +26,14 @@ def env(monkeypatch, tmp_path):
 def test_ok(env):
     cfg = config.load()
     assert cfg.project_id == "meowcoffee-cb07b"
-    assert cfg.use_mock_llm is True
+    assert cfg.use_mock_llm is False  # mặc định: model thật trên Kaggle
     assert str(cfg.llm_file) == config.DEFAULT_LLM_FILE
+
+
+@pytest.mark.parametrize("value, expected", [("1", True), ("0", False)])
+def test_use_mock_llm_opt_in(env, value, expected):
+    env[0].setenv("USE_MOCK_LLM", value)
+    assert config.load().use_mock_llm is expected
 
 
 def test_llm_file_inside_repo_rejected(env):

@@ -1,0 +1,108 @@
+﻿stt,câu trước của khách (chỉ khi hỏi nối tiếp),câu khách hỏi,nhãn câu trước (Claude điền),nhãn (Claude điền),ghi chú
+1,,cà phê sữa bao nhiêu tiền vậy shop,,"{""action"":""search_menu"",""query"":""cà phê sữa"",""field"":""price""}",giá
+2,,bac xiu size L bn tien,,"{""action"":""search_menu"",""query"":""bac xiu"",""size"":""L"",""field"":""price""}",giá
+3,,Ad ơi cappuccino ly lớn nhiêu tiền ạ,,"{""action"":""search_menu"",""query"":""cappuccino"",""size"":""L"",""field"":""price""}",giá
+4,,tra dao cam sa gia sao ad,,"{""action"":""search_menu"",""query"":""tra dao cam sa"",""field"":""price""}",giá
+5,,matcha latte size vừa giá nhiêu z,,"{""action"":""search_menu"",""query"":""matcha latte"",""size"":""M"",""field"":""price""}",giá
+6,,cf muoi gia bao nhiu,,"{""action"":""search_menu"",""query"":""cf muoi"",""field"":""price""}",giá
+7,,tra gung mat ong ly bu bao nhieu,,"{""action"":""search_menu"",""query"":""tra gung mat ong"",""size"":""L"",""field"":""price""}",giá
+8,,olong kem nhãn size nhỏ bao nhiêu tiền shop,,"{""action"":""search_menu"",""query"":""olong kem nhãn"",""size"":""S"",""field"":""price""}",giá
+9,,Mình muốn hỏi giá trà ổi hồng ạ,,"{""action"":""search_menu"",""query"":""trà ổi hồng"",""field"":""price""}",giá
+10,,luc tra dua luoi sz M bn,,"{""action"":""search_menu"",""query"":""luc tra dua luoi"",""size"":""M"",""field"":""price""}",giá
+11,,cacao dam flan bao nhieu 1 ly v,,"{""action"":""search_menu"",""query"":""cacao dam flan"",""field"":""price""}",giá
+12,,"mai mình đi làm sớm, ghé mua ly cà phê đen size to thì hết nhiêu tiền shop",,"{""action"":""search_menu"",""query"":""cà phê đen"",""size"":""L"",""field"":""price""}",giá
+13,,tra sua socola size S nhiu tien,,"{""action"":""search_menu"",""query"":""tra sua socola"",""size"":""S"",""field"":""price""}",giá
+14,,Trà mãng cầu giá nhiêu ạ 😊,,"{""action"":""search_menu"",""query"":""Trà mãng cầu"",""field"":""price""}",giá
+15,,trà sữa sen xanh dừa ly vừa bao nhiêu ạ,,"{""action"":""search_menu"",""query"":""trà sữa sen xanh dừa"",""size"":""M"",""field"":""price""}",giá
+16,,Tra trai cay nhiet doi ly L bn vay shop,,"{""action"":""search_menu"",""query"":""Tra trai cay nhiet doi"",""size"":""L"",""field"":""price""}",giá
+17,,tra sua hat de co may size the,,"{""action"":""search_menu"",""query"":""tra sua hat de"",""field"":""sizes""}",size
+18,,Trà gừng mật ong có những size nào vậy ạ,,"{""action"":""search_menu"",""query"":""Trà gừng mật ong"",""field"":""sizes""}",size
+19,,tra xoai nha dam co size gi,,"{""action"":""search_menu"",""query"":""tra xoai nha dam"",""field"":""sizes""}",size
+20,,bạc xỉu kem muối có mấy cỡ ly hả shop,,"{""action"":""search_menu"",""query"":""bạc xỉu kem muối"",""field"":""sizes""}",size
+21,,cho hỏi trà atiso nóng ly nhỏ nhiêu tiền,,"{""action"":""search_menu"",""query"":""trà atiso"",""size"":""S"",""field"":""price"",""temp"":""hot""}",giá+nóng/đá
+22,,cafe sữa đá size M nhiu tiền,,"{""action"":""search_menu"",""query"":""cafe sữa"",""size"":""M"",""field"":""price"",""temp"":""cold""}",giá+nóng/đá
+23,,tra mang cau nong bao nhieu tien vay,,"{""action"":""search_menu"",""query"":""tra mang cau"",""field"":""price"",""temp"":""hot""}",giá+nóng/đá
+24,,matcha latte nóng còn bán ko shop,,"{""action"":""search_menu"",""query"":""matcha latte"",""field"":""availability"",""temp"":""hot""}",giá+nóng/đá
+25,,Trà gừng mật ong đá giá bao nhiêu ạ,,"{""action"":""search_menu"",""query"":""Trà gừng mật ong"",""field"":""price"",""temp"":""cold""}",giá+nóng/đá
+26,,bac xiu da co nhung size nao,,"{""action"":""search_menu"",""query"":""bac xiu"",""field"":""sizes"",""temp"":""cold""}",giá+nóng/đá
+27,,1 ly capuchino nóng size L hết bao nhiêu vậy ad,,"{""action"":""search_menu"",""query"":""capuchino"",""size"":""L"",""field"":""price"",""temp"":""hot""}",giá+nóng/đá
+28,,tra vai con khong ad,,"{""action"":""search_menu"",""query"":""tra vai"",""field"":""availability""}",còn bán
+29,,"Hôm nay quán còn bán trà vải không ạ, em thèm quá trời",,"{""action"":""search_menu"",""query"":""trà vải"",""field"":""availability""}",còn bán
+30,,ca phe kem trung con ko shop,,"{""action"":""search_menu"",""query"":""ca phe kem trung"",""field"":""availability""}",còn bán
+31,,tra sua matcha hom nay con hok,,"{""action"":""search_menu"",""query"":""tra sua matcha"",""field"":""availability""}",còn bán
+32,,tra luu do het chua shop,,"{""action"":""search_menu"",""query"":""tra luu do"",""field"":""availability""}",còn bán
+33,,giờ này bên mình còn cacao kem sữa k ạ,,"{""action"":""search_menu"",""query"":""cacao kem sữa"",""field"":""availability""}",còn bán
+34,,trà đào cam sả gồm những gì vậy,,"{""action"":""search_menu"",""query"":""trà đào cam sả"",""field"":""ingredients""}",thành phần
+35,,bac xiu kem muoi lam tu gi z ad,,"{""action"":""search_menu"",""query"":""bac xiu kem muoi"",""field"":""ingredients""}",thành phần
+36,,Trà sữa sen xanh dừa trong đó có những gì ạ,,"{""action"":""search_menu"",""query"":""Trà sữa sen xanh dừa"",""field"":""ingredients""}",thành phần
+37,,luc tra dua luoi pha bang gi the,,"{""action"":""search_menu"",""query"":""luc tra dua luoi"",""field"":""ingredients""}",thành phần
+38,,cacao dầm flan trong ly có những thứ gì á,,"{""action"":""search_menu"",""query"":""cacao dầm flan"",""field"":""ingredients""}",thành phần
+39,,tra luu do thanh phan la gi,,"{""action"":""search_menu"",""query"":""tra luu do"",""field"":""ingredients""}",thành phần
+40,,trà xoài nha đam có nha đam thiệt hông ạ,,"{""action"":""search_menu"",""query"":""trà xoài nha đam"",""field"":""ingredients""}",thành phần
+41,,Cappuccino bên mình làm từ những gì vậy,,"{""action"":""search_menu"",""query"":""Cappuccino"",""field"":""ingredients""}",thành phần
+42,,tra sua olong kem nhan co tran chau ko,,"{""action"":""search_menu"",""query"":""tra sua olong kem nhan"",""field"":""ingredients""}",thành phần
+43,,trà đào có nóng không ạ,,"{""action"":""search_menu"",""query"":""trà đào"",""field"":""temperature""}",nóng/đá
+44,,matcha latte uống nóng dc ko,,"{""action"":""search_menu"",""query"":""matcha latte"",""field"":""temperature""}",nóng/đá
+45,,Trà gừng mật ong có đá không shop,,"{""action"":""search_menu"",""query"":""Trà gừng mật ong"",""field"":""temperature""}",nóng/đá
+46,,cf den co nong ko,,"{""action"":""search_menu"",""query"":""cf den"",""field"":""temperature""}",nóng/đá
+47,,"trời lạnh quá, trà sữa hạt dẻ có làm nóng được không ạ",,"{""action"":""search_menu"",""query"":""trà sữa hạt dẻ"",""field"":""temperature""}",nóng/đá
+48,,ca phe muoi uong da hay nong vay ad,,"{""action"":""search_menu"",""query"":""ca phe muoi"",""field"":""temperature""}",nóng/đá
+49,,quán ở đâu vậy ạ,,"{""action"":""faq"",""faq_topic"":""address""}",FAQ
+50,,dia chi quan o dau the,,"{""action"":""faq"",""faq_topic"":""address""}",FAQ
+51,,Cho mình xin địa chỉ để chiều ghé nha,,"{""action"":""faq"",""faq_topic"":""address""}",FAQ
+52,,sdt quán là gì ad,,"{""action"":""faq"",""faq_topic"":""phone""}",FAQ
+53,,cho xin so hotline cua quan voi,,"{""action"":""faq"",""faq_topic"":""phone""}",FAQ
+54,,"shop có số điện thoại ko ạ, mình muốn gọi hỏi chút",,"{""action"":""faq"",""faq_topic"":""phone""}",FAQ
+55,,may h quan mo cua vay,,"{""action"":""faq"",""faq_topic"":""online_order_hours""}",FAQ
+56,,app nhan don toi may gio vay ad,,"{""action"":""faq"",""faq_topic"":""online_order_hours""}",FAQ
+57,,Quán đóng cửa lúc mấy giờ ạ,,"{""action"":""faq"",""faq_topic"":""online_order_hours""}",FAQ
+58,,alo shop ơi,,"{""action"":""greet""}",chào hỏi
+59,,Chào bạn nha,,"{""action"":""greet""}",chào hỏi
+60,,cảm ơn ad nhiều ạ 🥰,,"{""action"":""greet""}",chào hỏi
+61,,"ok thanks shop, bye",,"{""action"":""greet""}",chào hỏi
+62,,helo shop ạ,,"{""action"":""greet""}",chào hỏi
+63,,giá bao nhiêu vậy,,"{""action"":""ask_clarify""}",mơ hồ
+64,,mon nay con ko shop,,"{""action"":""ask_clarify""}",mơ hồ
+65,,size L bn,,"{""action"":""ask_clarify""}",mơ hồ
+66,,cái đó có nóng ko,,"{""action"":""ask_clarify""}",mơ hồ
+67,,thành phần gồm những gì vậy ạ,,"{""action"":""ask_clarify""}",mơ hồ
+68,,ơ thế còn cái kia,,"{""action"":""ask_clarify""}",mơ hồ
+69,,cho minh gap nhan vien voi,,"{""action"":""handoff""}",nhân viên
+70,,mình bị dị ứng sữa thì uống bạc xỉu được không,,"{""action"":""handoff""}",nhân viên
+71,,ba bau uong ca phe muoi co sao ko a,,"{""action"":""handoff""}",nhân viên
+72,,đặt cho mình 2 ly trà đào cam sả size L giao tới công ty nha,,"{""action"":""handoff""}",nhân viên
+73,,don cua minh dat 30p roi sao chua thay giao vay,,"{""action"":""handoff""}",nhân viên
+74,,thanh toan bang momo dc ko ad,,"{""action"":""handoff""}",nhân viên
+75,,Quán có mã giảm giá hay khuyến mãi gì không ạ,,"{""action"":""handoff""}",nhân viên
+76,,"ly trà sữa hôm qua mình mua bị chua, quán xem lại giúp mình",,"{""action"":""handoff""}",nhân viên
+77,,"nên uống món nào ít ngọt mà ngon ạ, tư vấn giúp mình",,"{""action"":""handoff""}",nhân viên
+78,,matcha latte voi tra sua matcha cai nao ngon hon,,"{""action"":""handoff""}",nhân viên
+79,,"huỷ đơn giúp mình với, đặt nhầm rồi 😭",,"{""action"":""handoff""}",nhân viên
+80,,"quán có wifi không ạ, pass là gì",,"{""action"":""handoff""}",nhân viên
+81,,"Tôi hay mất ngủ, uống loại cà phê nào ít caffeine thì tốt",,"{""action"":""handoff""}",nhân viên
+82,,quán có bán bánh mì không,,"{""action"":""search_menu"",""query"":""bánh mì"",""field"":""availability""}",không có món
+83,,tra chanh gia tay bao nhieu tien 1 ly,,"{""action"":""search_menu"",""query"":""tra chanh gia tay"",""field"":""price""}",không có món
+84,,sinh tố bơ size L giá sao,,"{""action"":""search_menu"",""query"":""sinh tố bơ"",""size"":""L"",""field"":""price""}",không có món
+85,,co banh tiramisu ko a,,"{""action"":""search_menu"",""query"":""banh tiramisu"",""field"":""availability""}",không có món
+86,,trà sữa khoai môn có mấy size vậy,,"{""action"":""search_menu"",""query"":""trà sữa khoai môn"",""field"":""sizes""}",không có món
+87,,yaourt đá bao nhiêu shop,,"{""action"":""search_menu"",""query"":""yaourt"",""field"":""price"",""temp"":""cold""}",không có món
+88,trà đào cam sả giá sao ad,còn thành phần thì sao,"{""action"":""search_menu"",""query"":""trà đào cam sả"",""field"":""price""}","{""action"":""search_menu"",""query"":""Trà Đào Cam Sả"",""field"":""ingredients""}",nối tiếp
+89,bạc xỉu bao nhiêu tiền,size nho thi nhieu,"{""action"":""search_menu"",""query"":""bạc xỉu"",""field"":""price""}","{""action"":""search_menu"",""query"":""Bạc Xỉu"",""size"":""S"",""field"":""price""}",nối tiếp
+90,ca phe sua size L bn,ly đá thì sao,"{""action"":""search_menu"",""query"":""ca phe sua"",""size"":""L"",""field"":""price""}","{""action"":""search_menu"",""query"":""Cà phê sữa"",""size"":""L"",""field"":""price"",""temp"":""cold""}",nối tiếp
+91,Matcha latte giá nhiêu,nó có nóng ko,"{""action"":""search_menu"",""query"":""Matcha latte"",""field"":""price""}","{""action"":""search_menu"",""query"":""Matcha Latte"",""field"":""temperature""}",nối tiếp
+92,cappuccino size M giá bao nhiêu,còn bạc xỉu kem muối thì sao,"{""action"":""search_menu"",""query"":""cappuccino"",""size"":""M"",""field"":""price""}","{""action"":""search_menu"",""query"":""bạc xỉu kem muối"",""size"":""M"",""field"":""price""}",nối tiếp
+93,matcha bao nhiêu tiền,lấy cái thứ hai đi shop,"{""action"":""search_menu"",""query"":""matcha"",""field"":""price""}","{""action"":""search_menu"",""query"":""Matcha Latte"",""field"":""price""}",nối tiếp
+94,matcha bn,cái đầu tiên á,"{""action"":""search_menu"",""query"":""matcha"",""field"":""price""}","{""action"":""search_menu"",""query"":""Trà sữa Matcha"",""field"":""price""}",nối tiếp
+95,cacao giá sao shop,cái có flan á,"{""action"":""search_menu"",""query"":""cacao"",""field"":""price""}","{""action"":""search_menu"",""query"":""flan"",""field"":""price""}",nối tiếp
+96,tra sua bn tien,trà sữa hạt dẻ,"{""action"":""search_menu"",""query"":""tra sua"",""field"":""price""}","{""action"":""search_menu"",""query"":""trà sữa hạt dẻ"",""field"":""price""}",nối tiếp
+97,quán ở đâu vậy,nó giá bao nhiêu,"{""action"":""faq"",""faq_topic"":""address""}","{""action"":""ask_clarify""}",nối tiếp
+98,hi shop,size lớn nhiêu tiền vậy,"{""action"":""greet""}","{""action"":""ask_clarify""}",nối tiếp
+99,trà gừng mật ong bao nhiêu,ok đặt mình 2 ly size M nha,"{""action"":""search_menu"",""query"":""trà gừng mật ong"",""field"":""price""}","{""action"":""handoff""}",nối tiếp
+100,lục trà dưa lưới size L bao nhiêu,cảm ơn shop nhé,"{""action"":""search_menu"",""query"":""lục trà dưa lưới"",""size"":""L"",""field"":""price""}","{""action"":""greet""}",nối tiếp
+101,trà ổi hồng gồm gì vậy,con ban ko,"{""action"":""search_menu"",""query"":""trà ổi hồng"",""field"":""ingredients""}","{""action"":""search_menu"",""query"":""Trà ổi hồng"",""field"":""availability""}",nối tiếp
+102,tra vai con ko a,vậy trà mãng cầu thì sao,"{""action"":""search_menu"",""query"":""tra vai"",""field"":""availability""}","{""action"":""search_menu"",""query"":""trà mãng cầu"",""field"":""availability""}",nối tiếp
+103,cà phê đen nóng giá bao nhiêu,còn cà phê sữa?,"{""action"":""search_menu"",""query"":""cà phê đen"",""field"":""price"",""temp"":""hot""}","{""action"":""search_menu"",""query"":""cà phê sữa"",""field"":""price"",""temp"":""hot""}",nối tiếp
+104,trà xoài nha đam có mấy size,lấy size L thì bao nhiêu,"{""action"":""search_menu"",""query"":""trà xoài nha đam"",""field"":""sizes""}","{""action"":""search_menu"",""query"":""Trà xoài nha đam"",""size"":""L"",""field"":""price""}",nối tiếp
+105,bạc xỉu kem muối thành phần gì,mình bị tiểu đường uống được ko,"{""action"":""search_menu"",""query"":""bạc xỉu kem muối"",""field"":""ingredients""}","{""action"":""handoff""}",nối tiếp
+106,trà atiso có nóng không,vậy ly nóng size M giá sao,"{""action"":""search_menu"",""query"":""trà atiso"",""field"":""temperature""}","{""action"":""search_menu"",""query"":""Trà Atiso"",""size"":""M"",""field"":""price"",""temp"":""hot""}",nối tiếp
+107,cà phê muối có nóng không,thế còn cappuccino,"{""action"":""search_menu"",""query"":""cà phê muối"",""field"":""temperature""}","{""action"":""search_menu"",""query"":""cappuccino"",""field"":""temperature""}",nối tiếp

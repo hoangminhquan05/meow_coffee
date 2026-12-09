@@ -38,6 +38,7 @@ import 'screens/online/checkout_screen.dart';
 import 'screens/online/customer_cart_screen.dart';
 import 'screens/online/customer_order_detail_screen.dart';
 import 'screens/shell/role_shells.dart';
+import 'screens/assistant/assistant_screen.dart';
 import 'screens/shipper/shipper_order_screen.dart';
 import 'screens/admin/add_product_screen.dart';
 import 'screens/admin/add_staff_screen.dart';
@@ -362,6 +363,8 @@ class MeowCoffeeApp extends StatelessWidget {
                 );
               }
               return MaterialPageRoute(builder: (_) => ChatScreen(args: args));
+            case '/assistant':
+              return MaterialPageRoute(builder: (_) => const AssistantScreen());
             case '/shop_inbox':
               return MaterialPageRoute(builder: (_) => const ShopInboxScreen());
             case '/shippers_live':

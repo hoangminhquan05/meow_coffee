@@ -88,5 +88,6 @@ def load() -> Config:
         project_id=project_id,
         credentials_path=_credentials(project_id),
         llm_file=_llm_file(),
-        use_mock_llm=os.environ.get("USE_MOCK_LLM", "1") == "1",
+        # Mặc định gọi model thật trên Kaggle; MockLLM chỉ khi ghi rõ USE_MOCK_LLM=1.
+        use_mock_llm=os.environ.get("USE_MOCK_LLM", "0") == "1",
     )

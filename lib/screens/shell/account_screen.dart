@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../config/env_config.dart';
 import '../../core/enums.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/session_provider.dart';
@@ -143,6 +144,14 @@ class AccountScreen extends StatelessWidget {
                   arguments: user.uid),
             ),
             if (isCustomer) ...[
+              // Bản demo chatbot (bước 10): chỉ hiện khi có ASSISTANT_API.
+              if (EnvConfig.chatbotDemo)
+                _Action(
+                  icon: Icons.smart_toy_outlined,
+                  title: 'Hỏi trợ lý AI',
+                  subtitle: 'Giá, size, thành phần, nóng/đá, giờ nhận đơn',
+                  onTap: () => Navigator.pushNamed(context, '/assistant'),
+                ),
               _Action(
                 icon: Icons.location_on_outlined,
                 title: 'Sổ địa chỉ',

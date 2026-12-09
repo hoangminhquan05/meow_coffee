@@ -1,0 +1,63 @@
+{
+  "created": "2026-12-09",
+  "seed": 20261209,
+  "sizes": {
+    "train": 2100,
+    "val": 211
+  },
+  "groups": {
+    "train": {
+      "availability": 160,
+      "greet": 90,
+      "temperature": 160,
+      "price_size": 220,
+      "ingredients": 240,
+      "faq_address": 70,
+      "mt_same": 130,
+      "handoff": 250,
+      "price": 140,
+      "not_menu": 80,
+      "faq_phone": 60,
+      "clarify": 160,
+      "faq_hours": 70,
+      "mt_pick": 50,
+      "mt_ignore": 15,
+      "sizes": 100,
+      "mt_switch": 60,
+      "mt_dangling": 15,
+      "mt_long": 30
+    },
+    "val": {
+      "clarify": 16,
+      "ingredients": 24,
+      "availability": 16,
+      "mt_ignore": 2,
+      "temperature": 16,
+      "handoff": 25,
+      "mt_switch": 6,
+      "mt_same": 13,
+      "sizes": 10,
+      "price_size": 22,
+      "greet": 9,
+      "mt_long": 3,
+      "faq_hours": 7,
+      "price": 14,
+      "not_menu": 8,
+      "mt_pick": 5,
+      "faq_phone": 6,
+      "faq_address": 7,
+      "mt_dangling": 2
+    }
+  },
+  "system_prompt_sha": "ef2a4d6ea4836dc4",
+  "menu_snapshot_sha": "9b216c3b1370ebe5",
+  "generator_sha": {
+    "__init__.py": "da676a2c99e24fc8",
+    "build.py": "6fb0d17ada45d589",
+    "check.py": "cb043290235207d0",
+    "noise.py": "ac3b923810c60b87",
+    "seeds.py": "13624733c13ca1b2"
+  },
+  "aliases_dropped": [],
+  "note": "train/val sinh tự động từ datagen/; test viết tay riêng (test.jsonl)."
+}

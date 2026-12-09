@@ -1,0 +1,2499 @@
+{
+ "summary": {
+  "model": "meow-intent",
+  "split": "val",
+  "format": true,
+  "n": 211,
+  "date": "2026-12-09 03:45",
+  "json_ok": 1.0,
+  "schema_ok": 1.0,
+  "action_ok": 0.3365,
+  "exact": 0.3365,
+  "same_reply": 0.3365,
+  "latency_s": {
+   "p50": 0.648,
+   "p95": 0.746
+  },
+  "by_action": {
+   "ask_clarify": {
+    "n": 18,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "faq": {
+    "n": 20,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 0.95,
+    "exact": 0.95,
+    "same_reply": 0.95
+   },
+   "greet": {
+    "n": 9,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "handoff": {
+    "n": 25,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "search_menu": {
+    "n": 139,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 0.0,
+    "exact": 0.0,
+    "same_reply": 0.0
+   }
+  }
+ },
+ "errors": [
+  {
+   "message": "OLONG KEM NHAN BO NHUNG GI VO",
+   "expected": {
+    "action": "search_menu",
+    "query": "OLONG KEM NHAN",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"OLONG KEM NHAN\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Bên mk cònn trà bí đao chứ the?",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà bí đao",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà bí đao\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "dạ cho hỏi Cafe Đen cỡ lớn bán nhiêu vậy?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cafe Đen",
+    "size": "L",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cafe Đen\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "tra luu het hang chua  v shopp?",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra luu",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra luu\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Abn oi tra sua socola pha nong duoc chu :))",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra sua socola",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra sua socola\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "con voi tra bi dao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra bi dao",
+    "size": "S",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra bi dao\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "e hop doi qua size s  thi sao ạ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cà phê đen",
+    "size": "S",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cà phê đen\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "GIỜ CÒN CHỨ",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa hạt dẻ",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa hạt dẻ\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Tra bi dao co da chia may co",
+   "expected": {
+    "action": "search_menu",
+    "query": "Tra bi dao",
+    "field": "sizes",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Tra bi dao\",\"size\":\"M\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Alo nưpc ep táo pha onng duoc chu",
+   "expected": {
+    "action": "search_menu",
+    "query": "nưpc ep táo",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"táo pha\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "da cho hoi tra sua caramel van ban chu",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra sua caramel",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra sua caramel\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Trà sữa caramel chia mấy size?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa caramel",
+    "field": "sizes"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa caramel chia\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cqcao sua kem ice loai m ban nhieu",
+   "expected": {
+    "action": "search_menu",
+    "query": "cqcao sua kem",
+    "size": "M",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cqcao sua kem\",\"size\":\"M\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "An ơi trà sua hat dẻ de lạnh hay nóng vay 😅",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà sua hat dẻ",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà sua hat dẻ\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "matcha late bo nhung gi vô?",
+   "expected": {
+    "action": "search_menu",
+    "query": "matcha late",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"matcha late\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "CHIA MẤY CỠ VẬY",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa socola",
+    "field": "sizes"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa socola\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "ca phe kem dừa jóng vẫn bán chu",
+   "expected": {
+    "action": "search_menu",
+    "query": "ca phe kem dừa",
+    "field": "availability",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"ca phe kem dừa\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "tra dua luoi bo nhung gi vo",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra dua luoi",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra dua luoi\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "dạ cho hỏi Trà Trái Cây sz L nhiêu một ly",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà Trái Cây",
+    "size": "L",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà Trái Cây\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Loai lanh het nhueu??",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cà phê sữa",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cà phê sữa\",\"size\":\"L\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "soda chanh giá cả sao",
+   "expected": {
+    "action": "search_menu",
+    "query": "soda chanh",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"soda chanh\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "uốg ấm đưpc chứ",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa hạt dẻ",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa hạt dẻ\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "trà sữa olong pha nóng đươc chứ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà sữa olong",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà sữa olong\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Ssinh tố sapoche để lạnh hay nóng vậy",
+   "expected": {
+    "action": "search_menu",
+    "query": "Ssinh tố sapoche",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Ssinh tố sapoche\",\"size\":\"L\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "trà atoso hot chia may co a??",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà atoso",
+    "field": "sizes",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà atoso\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "CON  VỚI TRA SUA MATCHA?",
+   "expected": {
+    "action": "search_menu",
+    "query": "TRA SUA MATCHA",
+    "size": "M",
+    "field": "price",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"TRA SUA MATCHA\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Cf den dang ban gia nao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cf den",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cf den\",\"size\":\"M\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Ben mk conn soda chanh chu a?",
+   "expected": {
+    "action": "search_menu",
+    "query": "soda chanh",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"soda chanh\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "ben minh ban tra sữa caramel chu...",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra sữa caramel",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra sữa caramel\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Muon biet ga tra trai cay?",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra trai cay",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"ga tra trai cay\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cho mình hõi cà phê giá cả sao :))",
+   "expected": {
+    "action": "search_menu",
+    "query": "cà phê",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cà phê\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "con vs ca phe kem dua?",
+   "expected": {
+    "action": "search_menu",
+    "query": "ca phe kem dua",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"ca phe kem dua\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Trà sữa chocolate",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa chocolate",
+    "size": "M",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa chocolate\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "vay het nhiru??",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cacao dầm flan",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cacao dầm flan\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Trà Sữa Sen Xanh Dừa hết hàng chưa...",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà Sữa Sen Xanh Dừa",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà Sữa Sen Xanh Dừa\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "LUC TRA DUA LUOI CO NGUYEN LIEU NAO VAY??",
+   "expected": {
+    "action": "search_menu",
+    "query": "LUC TRA DUA LUOI",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"LUC TRA DUA LUOI\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cacao sữa kem đươc làm từ những gi",
+   "expected": {
+    "action": "search_menu",
+    "query": "cacao sữa kem",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cacao sữa kem\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "tra sua caramel bo nhung gi vo a?",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra sua caramel",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra sua caramel\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "da cho hoi ben m ban banh su kem chu nhi?",
+   "expected": {
+    "action": "search_menu",
+    "query": "banh su kem",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"banh su kem chu\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cà phe kem dừa được lam tu nhung gì",
+   "expected": {
+    "action": "search_menu",
+    "query": "cà phe kem dừa",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cà phe kem dừa\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "trà trái cây dc làm từ những gì",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà trái cây",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà trái cây\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cho em hỏi trà xoài nha đam để lạnh ay nóng vậy nha",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà xoài nha đam",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà xoài nha đam\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Soda chanh dang ban gia nao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Soda chanh",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Soda chanh\",\"size\":\"L\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "ad oi tra mang cau co lon nhieu mot ly voii??",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra mang cau",
+    "size": "L",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra mang cau\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "shop oi ben minh ban huong duong chu",
+   "expected": {
+    "action": "search_menu",
+    "query": "huong duong",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"huong duong chu\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Da cho hoi tra mang cau hot chia may co?",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra mang cau",
+    "field": "sizes",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra mang cau\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cho em hoi con voi sinh to sapoche?",
+   "expected": {
+    "action": "search_menu",
+    "query": "sinh to sapoche",
+    "size": "S",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"voi sinh to\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "capuchino vẫn bán chu nhỉ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "capuchino",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"capuchino\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Ben minh bán combo sang hu ad",
+   "expected": {
+    "action": "search_menu",
+    "query": "combo sang",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "handoff"
+   },
+   "raw": "{\"action\":\"handoff\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "CHO MIK HOIX TRA SỮA PHA NONG DC CHỨ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "TRA SỮA",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"TRA SỮA PHA\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cà phe kem dừa có nguyen lieu nao nha!",
+   "expected": {
+    "action": "search_menu",
+    "query": "cà phe kem dừa",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cà phe kem dừa\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "ca phe kem dừa có nguyên lieu nào shop ơi",
+   "expected": {
+    "action": "search_menu",
+    "query": "ca phe kem dừa",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"ca phe kem dừa\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "matcha latte pha nong duoc chu v shop...",
+   "expected": {
+    "action": "search_menu",
+    "query": "matcha latte",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"matcha latte\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Sinh to sapoche ice loai ly bu ban nhieu",
+   "expected": {
+    "action": "search_menu",
+    "query": "Sinh to sapoche",
+    "size": "L",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Sinh to sapoche\",\"size\":\"L\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Cappcucino nong  nong chia may co?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cappcucino",
+    "field": "sizes",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cappcucino\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "hcị ơi bỏ j trong do vậy",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà xoài nha đam",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà xoài nha đam\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "trà sữa sz m bán nhiêu vậy nhỉ",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà sữa",
+    "size": "M",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà sữa\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "quan oi sinh to sapoche gia ca sao",
+   "expected": {
+    "action": "search_menu",
+    "query": "sinh to sapoche",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"sapoche\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "nuoc ep tao co nguyen lueu nao",
+   "expected": {
+    "action": "search_menu",
+    "query": "nuoc ep tao",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"nuoc ep tao\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Bỏ gì trong đó vậy ad",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà trái cây nhiệt đới",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà trái cây nhiệt đới\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "bên m bán hướng dương chứ",
+   "expected": {
+    "action": "search_menu",
+    "query": "hướng dương",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"hướng dương\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "matcha ice  vẫn bán chứ",
+   "expected": {
+    "action": "search_menu",
+    "query": "matcha",
+    "field": "availability",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"matcha ice\",\"size\":\"S\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Cf Kem Trung",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cf Kem Trung",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cf Kem Trung\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Chào sop, chia mấy cỡ vậy ạ",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa Matcha",
+    "field": "sizes"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa Matcha\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "trà sữa caramel nóng vẫn bán chứ??",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà sữa caramel",
+    "field": "availability",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà sữa caramel\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cf muoi bo hnung gi vo a",
+   "expected": {
+    "action": "search_menu",
+    "query": "cf muoi",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cf muoi\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "sop ơi báánh tiramisu bán nhiêu?",
+   "expected": {
+    "action": "search_menu",
+    "query": "báánh tiramisu",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"báánh tiramisu\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "alo tra trai cay bo nhunng gi vo?",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra trai cay",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra trai cay\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "chao shop, tra sua olong kem nhan dang ban giia nao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra sua olong kem nhan",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra sua olong kem nhan\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Snh to sapoche  het hang chua",
+   "expected": {
+    "action": "search_menu",
+    "query": "Snh to sapoche",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"sapoche\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "bac xiu kem muoi dk lam tu nhung j??",
+   "expected": {
+    "action": "search_menu",
+    "query": "bac xiu kem muoi",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"bac xiu kem muoi\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Neu lay size lon thi matcha gia sao nha??",
+   "expected": {
+    "action": "search_menu",
+    "query": "matcha",
+    "size": "L",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"matcha\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Trà đào đc làm từ những j vớii?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà đào",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà đào\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "trà dưa lưới bỏ những gì vô nha",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà dưa lưới",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà dưa lưới\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "bạc xỉu kem muối giá cả sao",
+   "expected": {
+    "action": "search_menu",
+    "query": "bạc xỉu kem muối",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"bạc xỉu kem muối\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Muốn biết giá trà xoài?",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà xoài",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà xoài\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "tra sua hat de co da loai size m ban nhieu?",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra sua hat de",
+    "size": "M",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra sua hat de\",\"size\":\"M\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cà phê trứng ddc làm từ những gi",
+   "expected": {
+    "action": "search_menu",
+    "query": "cà phê trứng",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cà phê trứng\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "nếu lấy cỡ nhỏ tthì cà phê kem dừa giá sao??",
+   "expected": {
+    "action": "search_menu",
+    "query": "cà phê kem dừa",
+    "size": "S",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cà phê kem dừa\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "CHÀO SHOP, SODA CHANH CÓ NGUYÊN LIỆU NÀO VWIS!",
+   "expected": {
+    "action": "search_menu",
+    "query": "SODA CHANH",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"SODA CHANH\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "ban ơi trà luu do co nguyên lieu nào??",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà luu do",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà luu do\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Bạc xỉu kem muối nóng nóng loại cỡ nhỏ bán nihêu",
+   "expected": {
+    "action": "search_menu",
+    "query": "Bạc xỉu kem muối",
+    "size": "S",
+    "field": "price",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Bạc xỉu kem muối\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "ben minh con ca phe kem dua chu",
+   "expected": {
+    "action": "search_menu",
+    "query": "ca phe kem dua",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"ca phe kem dua\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cappucino hot loại ly vừa bán nhiêu",
+   "expected": {
+    "action": "search_menu",
+    "query": "cappucino",
+    "size": "M",
+    "field": "price",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cappucino\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "trà bí đao pha nóng được chứ nha :))",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà bí đao",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà bí đao\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "bỏ zì teong đó zậy",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà mãng cầu",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà mãng cầu\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Trà sữa hạt dẻ để lạnh hay nóng zậy?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa hạt dẻ",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa hạt dẻ\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cho em hoi cappuccino de lanh hy nong z",
+   "expected": {
+    "action": "search_menu",
+    "query": "cappuccino",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cappuccino\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "AD ƠI CF ĐEN HOT CHIA MẤY CỠ!",
+   "expected": {
+    "action": "search_menu",
+    "query": "CF ĐEN",
+    "field": "sizes",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"CF ĐEN HOT CHIA\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Sinh tố sapoche giá ca sao nhỉ...",
+   "expected": {
+    "action": "search_menu",
+    "query": "Sinh tố sapoche",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Sinh tố sapoche\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Sinh to sapoche da tinh gia nao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Sinh to sapoche",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Sinh to sapoche\",\"size\":\"S\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "ts hat de cỡ m nhieu mot ly",
+   "expected": {
+    "action": "search_menu",
+    "query": "ts hat de",
+    "size": "M",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"ts hat de\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "doi qua size s thi sao v shop ạ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Lục trà dưa lưới",
+    "size": "S",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Lục trà dưa lưới\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "c ơi bên mình bán trà sữa caramel chứ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà sữa caramel",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà sữa caramel\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "số 1 ạ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa socola",
+    "field": "sizes",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa socola\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "ước ép táo pha nóng dc chứ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "ước ép táo",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"ước ép táo\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "chao shop, soda chanh ly nho ban nhieu zay",
+   "expected": {
+    "action": "search_menu",
+    "query": "soda chanh",
+    "size": "S",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"soda chanh\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "trà đào cam xả đc làm từ những j sốp ơi?",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà đào cam xả",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà đào cam xả\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cà phê trung cỡ vừa nhiêu một ly!",
+   "expected": {
+    "action": "search_menu",
+    "query": "cà phê trung",
+    "size": "M",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cà phê\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Trà lựu hết hàng chưa ạ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà lựu",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà lựu\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cho minh hoi skzee s ma nong thi sao??",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa olong kem nhãn",
+    "size": "S",
+    "field": "price",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa olong kem nhãn\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "uốg ấm đc chứ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa hạt dẻ",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa hạt dẻ\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "tra sữa sen xanh dua ly bu nhieu một ly 🥺",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra sữa sen xanh dua",
+    "size": "L",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra sữa sen xanh dua\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "trà sữa chocolate nóng nóng chia mấy cỡ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà sữa chocolate",
+    "field": "sizes",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà sữa chocolate\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cafe đen chia mấy size nhha!",
+   "expected": {
+    "action": "search_menu",
+    "query": "cafe đen",
+    "field": "sizes"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cafe đen chia\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "ad  oi bo zi trong do zay?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà xoài nha đam",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà xoài nha đam\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Ca phe kem dua het hang chua?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Ca phe kem dua",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Ca phe kem dua\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Chi oi ben  minh ban combo sang chu",
+   "expected": {
+    "action": "search_menu",
+    "query": "combo sang",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"combo sang chu\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "con voi tra sua caramel? v shop :))",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra sua caramel",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra sua caramel\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "soda chanh m ban nhiêu vậy nhi?",
+   "expected": {
+    "action": "search_menu",
+    "query": "soda chanh",
+    "size": "M",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"soda chanh\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "tra dao da loai isze m ban nhieu a",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra dao",
+    "size": "M",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra dao da\",\"size\":\"M\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Ad oi Matcha Latte bỏ nhung gi vo vậy",
+   "expected": {
+    "action": "search_menu",
+    "query": "Matcha Latte",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Matcha Latte\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "dạ cho hoi trà sữa matvha sizee bu ban nhiêu vậy v sốp??",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà sữa matvha",
+    "size": "L",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà sữa matvha\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "nếu lấy size vừa tìh trà trái cây nhiệt đới giá sao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà trái cây nhiệt đới",
+    "size": "M",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tìh trà trái cây nhiệt đới\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Sinh to sapoche S ban nhieu vay",
+   "expected": {
+    "action": "search_menu",
+    "query": "Sinh to sapoche",
+    "size": "S",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Sinh to sapoche\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "SODA CHANH CÓ LY MẤY CỠ",
+   "expected": {
+    "action": "search_menu",
+    "query": "SODA CHANH",
+    "field": "sizes"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"SODA CHANH\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Cà phê kem dừa để lạnh hay nóng zậy :))",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cà phê kem dừa",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cà phê kem dừa\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Bac xiu da bo nhung zi vo?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Bac xiu da",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Bac xiu da\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cf muối pha nóng được chứ",
+   "expected": {
+    "action": "search_menu",
+    "query": "cf muối",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cf muối\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "so 1 ạ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa socola",
+    "size": "M",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa socola\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cho e hoi tra bi dao am chia may co aaa",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra bi dao",
+    "field": "sizes",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra bi dao am\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Đổi qua size lớn thì sao!",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa socola",
+    "size": "L",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa socola\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Cafe muối giá cả sao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cafe muối",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cafe muối\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "nếu lấy saiz to thì trà bí đao giá sao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà bí đao",
+    "size": "L",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà bí đao\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "so 1?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa socola",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa socola\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "uống ấm được chứ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cà phê muối",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cà Phê Muối\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "bạc xỉu kem muối có nguyên liệu nào ad",
+   "expected": {
+    "action": "search_menu",
+    "query": "bạc xỉu kem muối",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"bạc xỉu kem muối\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cho mik hoi soda chanh co ly may co",
+   "expected": {
+    "action": "search_menu",
+    "query": "soda chanh",
+    "field": "sizes"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"soda chanh\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Ban oi soda chanh da  tinh gia nao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "soda chanh",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"soda chanh\",\"size\":\"S\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Trà vải am van ban chu với?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà vải",
+    "field": "availability",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà vải\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "TRA GUHG MAT ONG NONNG LOAI CO M BAN NHIEU A",
+   "expected": {
+    "action": "search_menu",
+    "query": "TRA GUHG MAT ONG",
+    "size": "M",
+    "field": "price",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"TRA GUHG MAT ONG NONNG\",\"size\":\"M\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "nước ép táo đá lạnh loại m bán nhiêu v sốp",
+   "expected": {
+    "action": "search_menu",
+    "query": "nước ép táo",
+    "size": "M",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"nước ép táo\",\"size\":\"M\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "bên mình còn cà phê kem dừa chứ",
+   "expected": {
+    "action": "search_menu",
+    "query": "cà phê kem dừa",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cà phê kem dừa\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "bên mình còn soda chnh xhu",
+   "expected": {
+    "action": "search_menu",
+    "query": "soda chnh",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"soda\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cà phê kem dừa đươc làm từ những gì?",
+   "expected": {
+    "action": "search_menu",
+    "query": "cà phê kem dừa",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cà phê kem dừa\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Tra luu do de lanh hay nong vậy voi",
+   "expected": {
+    "action": "search_menu",
+    "query": "Tra luu do",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Tra luu do\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Mún goi quan thy goij so nao?",
+   "expected": {
+    "action": "faq",
+    "faq_topic": "phone"
+   },
+   "pred": {
+    "action": "handoff"
+   },
+   "raw": "{\"action\":\"handoff\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "trà bí đao để lạh hay nóng z v sốp?",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà bí đao",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà bí đao\",\"size\":\"L\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cf den da anh tinh gia nao",
+   "expected": {
+    "action": "search_menu",
+    "query": "cf den",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cf den da\",\"size\":\"S\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Còn với nước ép táo? thế",
+   "expected": {
+    "action": "search_menu",
+    "query": "nước ép táo",
+    "field": "price"
+   },
+   "pred": {
+    "action": "ask_clarify"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"nước ép táo\",\"size\":\"S\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  }
+ ]
+}

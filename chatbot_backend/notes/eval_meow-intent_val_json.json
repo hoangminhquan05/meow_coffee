@@ -1,0 +1,891 @@
+{
+ "summary": {
+  "model": "meow-intent",
+  "split": "val",
+  "format": "json",
+  "n": 211,
+  "date": "2026-12-09 03:47",
+  "json_ok": 1.0,
+  "schema_ok": 1.0,
+  "action_ok": 0.981,
+  "exact": 0.8009,
+  "same_reply": 0.8389,
+  "latency_s": {
+   "p50": 0.571,
+   "p95": 0.727
+  },
+  "by_action": {
+   "ask_clarify": {
+    "n": 18,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 0.889,
+    "exact": 0.889,
+    "same_reply": 0.889
+   },
+   "faq": {
+    "n": 20,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 0.95,
+    "exact": 0.95,
+    "same_reply": 0.95
+   },
+   "greet": {
+    "n": 9,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "handoff": {
+    "n": 25,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "search_menu": {
+    "n": 139,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 0.993,
+    "exact": 0.719,
+    "same_reply": 0.777
+   }
+  }
+ },
+ "errors": [
+  {
+   "message": "con voi tra bi dao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra bi dao",
+    "size": "S",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "tra bi dao",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra bi dao\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Alo nưpc ep táo pha onng duoc chu",
+   "expected": {
+    "action": "search_menu",
+    "query": "nưpc ep táo",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "táo pha",
+    "field": "temperature"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"táo pha\",\"field\":\"temperature\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Trà sữa caramel chia mấy size?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa caramel",
+    "field": "sizes"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Trà sữa caramel chia",
+    "field": "sizes"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa caramel chia\",\"field\":\"sizes\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cqcao sua kem ice loai m ban nhieu",
+   "expected": {
+    "action": "search_menu",
+    "query": "cqcao sua kem",
+    "size": "M",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "cqcao sua kem",
+    "size": "M",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cqcao sua kem\",\"size\":\"M\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "ca phe kem dừa jóng vẫn bán chu",
+   "expected": {
+    "action": "search_menu",
+    "query": "ca phe kem dừa",
+    "field": "availability",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "ca phe kem dừa",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"ca phe kem dừa\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Loai lanh het nhueu??",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cà phê sữa",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Cà phê sữa",
+    "field": "availability",
+    "temp": "cold"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cà phê sữa\",\"field\":\"availability\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "trà atoso hot chia may co a??",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà atoso",
+    "field": "sizes",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "trà atoso",
+    "field": "ingredients"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà atoso\",\"field\":\"ingredients\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "CON  VỚI TRA SUA MATCHA?",
+   "expected": {
+    "action": "search_menu",
+    "query": "TRA SUA MATCHA",
+    "size": "M",
+    "field": "price",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "TRA SUA MATCHA",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"TRA SUA MATCHA\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Cf den dang ban gia nao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cf den",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Cf den",
+    "field": "price",
+    "temp": "cold"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cf den\",\"field\":\"price\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Muon biet ga tra trai cay?",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra trai cay",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "ga tra trai cay",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"ga tra trai cay\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "vay het nhiru??",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cacao dầm flan",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Cacao dầm flan",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cacao dầm flan\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "da cho hoi ben m ban banh su kem chu nhi?",
+   "expected": {
+    "action": "search_menu",
+    "query": "banh su kem",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "banh su kem chu",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"banh su kem chu\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Soda chanh dang ban gia nao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Soda chanh",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Soda chanh",
+    "field": "price",
+    "temp": "cold"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Soda chanh\",\"field\":\"price\",\"temp\":\"cold\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "shop oi ben minh ban huong duong chu",
+   "expected": {
+    "action": "search_menu",
+    "query": "huong duong",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "huong duong chu",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"huong duong chu\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cho em hoi con voi sinh to sapoche?",
+   "expected": {
+    "action": "search_menu",
+    "query": "sinh to sapoche",
+    "size": "S",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "voi sinh to",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"voi sinh to\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Ben minh bán combo sang hu ad",
+   "expected": {
+    "action": "search_menu",
+    "query": "combo sang",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "handoff"
+   },
+   "raw": "{\"action\":\"handoff\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "CHO MIK HOIX TRA SỮA PHA NONG DC CHỨ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "TRA SỮA",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "TRA SỮA PHA",
+    "field": "temperature"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"TRA SỮA PHA\",\"field\":\"temperature\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Sinh to sapoche ice loai ly bu ban nhieu",
+   "expected": {
+    "action": "search_menu",
+    "query": "Sinh to sapoche",
+    "size": "L",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Sinh to sapoche",
+    "size": "L",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Sinh to sapoche\",\"size\":\"L\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "quan oi sinh to sapoche gia ca sao",
+   "expected": {
+    "action": "search_menu",
+    "query": "sinh to sapoche",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "sapoche",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"sapoche\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "matcha ice  vẫn bán chứ",
+   "expected": {
+    "action": "search_menu",
+    "query": "matcha",
+    "field": "availability",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "matcha ice",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"matcha ice\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "mon do co size gi",
+   "expected": {
+    "action": "ask_clarify"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "mon do",
+    "field": "sizes"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"mon do\",\"field\":\"sizes\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Snh to sapoche  het hang chua",
+   "expected": {
+    "action": "search_menu",
+    "query": "Snh to sapoche",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "sapoche",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"sapoche\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "bỏ zì teong đó zậy",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà mãng cầu",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Trà mãng cầu",
+    "field": "temperature"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà mãng cầu\",\"field\":\"temperature\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "AD ƠI CF ĐEN HOT CHIA MẤY CỠ!",
+   "expected": {
+    "action": "search_menu",
+    "query": "CF ĐEN",
+    "field": "sizes",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "CF ĐEN HOT CHIA",
+    "field": "sizes"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"CF ĐEN HOT CHIA\",\"field\":\"sizes\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "số 1 ạ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa socola",
+    "field": "sizes",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Trà sữa socola",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa socola\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cà phê trung cỡ vừa nhiêu một ly!",
+   "expected": {
+    "action": "search_menu",
+    "query": "cà phê trung",
+    "size": "M",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "cà phê",
+    "size": "M",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cà phê\",\"size\":\"M\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cho minh hoi skzee s ma nong thi sao??",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa olong kem nhãn",
+    "size": "S",
+    "field": "price",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Trà sữa olong kem nhãn",
+    "size": "S",
+    "field": "temperature"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa olong kem nhãn\",\"size\":\"S\",\"field\":\"temperature\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cafe đen chia mấy size nhha!",
+   "expected": {
+    "action": "search_menu",
+    "query": "cafe đen",
+    "field": "sizes"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "cafe đen chia",
+    "field": "sizes"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cafe đen chia\",\"field\":\"sizes\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "Chi oi ben  minh ban combo sang chu",
+   "expected": {
+    "action": "search_menu",
+    "query": "combo sang",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "combo sang chu",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"combo sang chu\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "con voi tra sua caramel? v shop :))",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra sua caramel",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "tra sua caramel",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra sua caramel\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "tra dao da loai isze m ban nhieu a",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra dao",
+    "size": "M",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "tra dao da",
+    "size": "M",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra dao da\",\"size\":\"M\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "dạ cho hoi trà sữa matvha sizee bu ban nhiêu vậy v sốp??",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà sữa matvha",
+    "size": "L",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "trà sữa matvha",
+    "size": "L",
+    "field": "price",
+    "temp": "hot"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà sữa matvha\",\"size\":\"L\",\"field\":\"price\",\"temp\":\"hot\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "nếu lấy size vừa tìh trà trái cây nhiệt đới giá sao?",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà trái cây nhiệt đới",
+    "size": "M",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "tìh trà trái cây nhiệt đới",
+    "size": "M",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tìh trà trái cây nhiệt đới\",\"size\":\"M\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "cho e hoi tra bi dao am chia may co aaa",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra bi dao",
+    "field": "sizes",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "tra bi dao am",
+    "field": "sizes"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra bi dao am\",\"field\":\"sizes\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Đổi qua size lớn thì sao!",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà sữa socola",
+    "size": "L",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Trà sữa socola",
+    "size": "L",
+    "field": "sizes"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà sữa socola\",\"size\":\"L\",\"field\":\"sizes\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cái vuwaf r giá nhiêu??",
+   "expected": {
+    "action": "ask_clarify"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "vuwaf",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"vuwaf\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "uống ấm được chứ?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Cà phê muối",
+    "field": "temperature"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Cà Phê Muối",
+    "field": "temperature"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cà Phê Muối\",\"field\":\"temperature\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "Trà vải am van ban chu với?",
+   "expected": {
+    "action": "search_menu",
+    "query": "Trà vải",
+    "field": "availability",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Trà vải",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Trà vải\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "TRA GUHG MAT ONG NONNG LOAI CO M BAN NHIEU A",
+   "expected": {
+    "action": "search_menu",
+    "query": "TRA GUHG MAT ONG",
+    "size": "M",
+    "field": "price",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "TRA GUHG MAT ONG NONNG",
+    "size": "M",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"TRA GUHG MAT ONG NONNG\",\"size\":\"M\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "bên mình còn soda chnh xhu",
+   "expected": {
+    "action": "search_menu",
+    "query": "soda chnh",
+    "field": "availability"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "soda",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"soda\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Mún goi quan thy goij so nao?",
+   "expected": {
+    "action": "faq",
+    "faq_topic": "phone"
+   },
+   "pred": {
+    "action": "handoff"
+   },
+   "raw": "{\"action\":\"handoff\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cf den da anh tinh gia nao",
+   "expected": {
+    "action": "search_menu",
+    "query": "cf den",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "cf den da",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cf den da\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  }
+ ]
+}

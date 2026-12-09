@@ -27,12 +27,14 @@ INTRO = """# Meow Coffee — phục vụ model chatbot trên Kaggle (Ollama + Cl
 """
 
 CELL_CONFIG = f'''# 1) Cấu hình + hàm tiện ích
-import json, os, re, secrets, subprocess, sys, time, urllib.error, urllib.request
+import glob, json, os, re, secrets, subprocess, sys, time, urllib.error, urllib.request
 
-MODEL = "qwen3:4b-instruct-2507-q4_K_M"  # bản GỐC: chỉ để đo tốc độ / làm mốc đánh giá
-# Sau khi fine-tune: thêm Dataset chứa file GGUF (Add Input), đổi MODEL = "meow-intent"
-# và đặt đường dẫn file bên dưới, ví dụ "/kaggle/input/meow-intent-gguf/meow-intent-q4_k_m.gguf".
-FINETUNED_GGUF = None
+# Tự chọn model: có gắn dataset chứa meow-intent-q4_k_m.gguf (Add Input) → dùng bản fine-tune;
+# không có → bản GỐC (chỉ để đo tốc độ / làm mốc baseline).
+_gguf = sorted(glob.glob("/kaggle/input/**/meow-intent-q4_k_m.gguf", recursive=True))
+FINETUNED_GGUF = _gguf[0] if _gguf else None
+MODEL = "meow-intent" if FINETUNED_GGUF else "qwen3:4b-instruct-2507-q4_K_M"
+print("Model:", MODEL, "|", FINETUNED_GGUF or "tải bản gốc từ ollama.com")
 
 WORK = "{WORK}"
 OLLAMA = "http://127.0.0.1:11434"
@@ -129,9 +131,13 @@ if http("GET", f"{OLLAMA}/api/version")[0] != 200:
 print("Ollama:", http("GET", f"{OLLAMA}/api/version")[1])
 
 if FINETUNED_GGUF:
-    # Nếu câu trả lời khác hẳn lúc thử trong notebook fine-tune: thêm TEMPLATE của Qwen vào Modelfile.
+    # Khuôn ChatML KHÔNG có <think> — đúng khuôn lúc train (notebook train_meow_kaggle, ô 5).
+    TEMPLATE = ("{{- range .Messages }}<|im_start|>{{ .Role }}\\n{{ .Content }}<|im_end|>\\n"
+                "{{ end }}<|im_start|>assistant\\n")
     mf = f"{WORK}/Modelfile"
-    open(mf, "w").write(f"FROM {FINETUNED_GGUF}\\n")
+    open(mf, "w").write(f'FROM {FINETUNED_GGUF}\\nTEMPLATE """{TEMPLATE}"""\\n'
+                        'PARAMETER stop "<|im_end|>"\\nPARAMETER temperature 0\\n')
+    print(open(mf).read())
     r = subprocess.run(["ollama", "create", MODEL, "-f", mf], capture_output=True, text=True)
 else:
     r = subprocess.run(["ollama", "pull", MODEL], capture_output=True, text=True)

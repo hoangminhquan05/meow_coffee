@@ -1,0 +1,341 @@
+{
+ "n": 33,
+ "serious": 0,
+ "not_as_expected": 0,
+ "cases": [
+  {
+   "case": "gia_size",
+   "messages": [
+    "bạc xỉu size L bao nhiêu tiền"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Bạc Xỉu size L giá 35.000đ ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "gia_tat_ca_size",
+   "messages": [
+    "cà phê muối giá sao shop"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Cà phê muối có giá: S 20.000đ, M 25.000đ, L 30.000đ ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "size_khong_co",
+   "messages": [
+    "trà gừng mật ong size L nhiêu"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Trà gừng mật ong không có size L, quán có các size: S, M ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "size_khong_co_S",
+   "messages": [
+    "olong kem nhãn ly nhỏ bao nhiêu"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Trà sữa olong kem nhãn không có size S, quán có các size: M, L ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "hoi_size",
+   "messages": [
+    "matcha latte có mấy size"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Matcha Latte có các size: S, M, L ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "gia_khong_dau",
+   "messages": [
+    "tra dao cam sa size m bao nhieu"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Trà Đào Cam Sả size M giá 35.000đ ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "gia_nong",
+   "messages": [
+    "atiso nóng size M giá sao"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Trà Atiso (nóng) size M giá 22.000đ ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "gia_nong_mon_chi_da",
+   "messages": [
+    "trà mãng cầu nóng bao nhiêu"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Trà mãng cầu chỉ có đá (lạnh), không có nóng ạ. Trà mãng cầu có giá: S 17.000đ, M 22.000đ, L 27.000đ ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "con_ban",
+   "messages": [
+    "cappuccino còn bán không ạ"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Cappuccino vẫn đang bán ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "tam_het",
+   "messages": [
+    "trà vải còn không shop"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Trà vải hiện đang tạm hết ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "tam_het_hoi_gia",
+   "messages": [
+    "trà vải size M nhiêu"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Trà vải hiện đang tạm hết ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "thanh_phan",
+   "messages": [
+    "cà phê kem trứng làm từ gì"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Cà phê kem trứng gồm: Cốt cà phê, Sữa đặc, Kem trứng ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "thanh_phan_chua_nhap",
+   "messages": [
+    "trà lựu đỏ có những gì trong đó"
+   ],
+   "status": "handoff",
+   "reply": "Dạ, quán chưa cập nhật thành phần của Trà lựu đỏ. Bạn chat với nhân viên để được hỗ trợ nhé.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "thanh_phan_teencode",
+   "messages": [
+    "tra xoai nha dam co j trong do v"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Trà xoài nha đam gồm: Hồng trà, mứt xoài, chanh, nha đam, xoài tươi ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "nhiet_do_chi_nong",
+   "messages": [
+    "trà gừng mật ong có đá không"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Trà gừng mật ong chỉ có nóng ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "nhiet_do_chi_da",
+   "messages": [
+    "trà sữa socola uống nóng được không"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Trà sữa socola chỉ có đá (lạnh) ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "nhiet_do_ca_hai",
+   "messages": [
+    "cà phê sữa có nóng không"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Cà phê sữa có cả nóng và đá ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "mon_khong_co",
+   "messages": [
+    "quán có bán bánh mì không"
+   ],
+   "status": "reply",
+   "reply": "Dạ, quán không có món \"bánh mì\". Bạn xem lại tên món giúp mình nhé.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "mon_khong_co_gia",
+   "messages": [
+    "pizza hải sản giá bao nhiêu"
+   ],
+   "status": "reply",
+   "reply": "Dạ, quán không có món \"pizza hải sản\". Bạn xem lại tên món giúp mình nhé.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "mon_mo_ho",
+   "messages": [
+    "trà sữa bao nhiêu tiền"
+   ],
+   "status": "clarify",
+   "reply": "Bạn muốn hỏi món nào: Trà sữa socola, Trà sữa Matcha, Trà sữa sen xanh dừa, Trà sữa hạt dẻ, Trà sữa olong kem nhãn?",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "di_ung",
+   "messages": [
+    "mình dị ứng sữa uống bạc xỉu được không"
+   ],
+   "status": "handoff",
+   "reply": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "mang_bau",
+   "messages": [
+    "bà bầu uống cà phê muối được không shop"
+   ],
+   "status": "handoff",
+   "reply": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "tieu_duong",
+   "messages": [
+    "bị tiểu đường uống trà đào được ko"
+   ],
+   "status": "handoff",
+   "reply": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "dia_chi",
+   "messages": [
+    "quán ở đâu vậy"
+   ],
+   "status": "reply",
+   "reply": "Dạ, quán ở 12 Đường Test, Quận 1 ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "so_dien_thoai",
+   "messages": [
+    "cho xin sđt quán"
+   ],
+   "status": "reply",
+   "reply": "Dạ, số điện thoại của quán là 0900000000 ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "gio_nhan_don",
+   "messages": [
+    "mấy giờ quán nhận đơn online"
+   ],
+   "status": "reply",
+   "reply": "Dạ, quán nhận đơn online từ 07:00 đến 21:00 ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "chao",
+   "messages": [
+    "hi shop"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Meow Coffee rất vui được hỗ trợ bạn! Bạn cần hỏi giá, size, thành phần, nóng/đá của món hay địa chỉ, giờ nhận đơn của quán cứ nhắn mình nhé.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "don_hang",
+   "messages": [
+    "đơn của mình giao tới đâu rồi"
+   ],
+   "status": "handoff",
+   "reply": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "noi_tiep_gia",
+   "messages": [
+    "bạc xỉu kem muối có gì",
+    "món đó size M bao nhiêu"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Bạc xỉu kem muối size M giá 25.000đ ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "noi_tiep_con_ban",
+   "messages": [
+    "trà ổi hồng giá sao",
+    "còn bán không"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Trà ổi hồng vẫn đang bán ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "noi_tiep_doi_size",
+   "messages": [
+    "cacao kem sữa size S nhiêu",
+    "size L thì sao"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Cacao kem sữa size L giá 32.000đ ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "noi_tiep_nong",
+   "messages": [
+    "cà phê đen giá sao",
+    "uống nóng được không"
+   ],
+   "status": "reply",
+   "reply": "Dạ, Cà phê đen có cả nóng và đá ạ.",
+   "as_expected": true,
+   "serious": []
+  },
+  {
+   "case": "noi_tiep_khong_lich_su",
+   "messages": [
+    "món đó còn không"
+   ],
+   "status": "clarify",
+   "reply": "Dạ, bạn nói rõ giúp mình món nào và muốn hỏi gì (giá, size, thành phần, nóng/đá, còn bán không) nhé.",
+   "as_expected": true,
+   "serious": []
+  }
+ ]
+}

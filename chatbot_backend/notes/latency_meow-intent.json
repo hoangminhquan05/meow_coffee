@@ -1,0 +1,27 @@
+{
+ "model": "meow-intent",
+ "measured_at": "2026-12-09T03:56:36",
+ "where": "máy Windows → Cloudflare quick tunnel → Kaggle GPU T4 (Ollama)",
+ "single": {
+  "n": 25,
+  "p50": 0.622,
+  "p95": 0.731,
+  "max": 0.937,
+  "mean": 0.603
+ },
+ "history6": {
+  "n": 25,
+  "p50": 0.62,
+  "p95": 0.685,
+  "max": 0.753,
+  "mean": 0.641
+ },
+ "all": {
+  "n": 50,
+  "p50": 0.62,
+  "p95": 0.731,
+  "max": 0.937,
+  "mean": 0.622
+ },
+ "suggested_timeout_s": 1.1
+}

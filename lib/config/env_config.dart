@@ -82,6 +82,16 @@ class EnvConfig {
         fallback: const String.fromEnvironment('ORDER_API_BASE_URL'),
       );
 
+  /// FastAPI trợ lý AI (chatbot giai đoạn 1), ví dụ `http://localhost:8000` (Chrome),
+  /// `http://10.0.2.2:8000` (Android Emulator) hoặc `http://<IP LAN>:8000` (máy thật).
+  static String get assistantApi => _get(
+        'ASSISTANT_API',
+        fallback: const String.fromEnvironment('ASSISTANT_API'),
+      ).replaceAll(RegExp(r'/+$'), '');
+
+  /// Bản demo chatbot: chỉ hiện "Hỏi trợ lý AI" khi đã cấu hình ASSISTANT_API.
+  static bool get chatbotDemo => assistantApi.isNotEmpty;
+
   /// Thử OTP bằng số test của Firebase (bỏ reCAPTCHA), chỉ có tác dụng ở bản debug.
   static bool get authPhoneTestMode =>
       _get('AUTH_PHONE_TEST_MODE').toLowerCase() == 'true';

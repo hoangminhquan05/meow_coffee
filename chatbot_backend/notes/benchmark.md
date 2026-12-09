@@ -54,3 +54,13 @@
   - `long_2` "minh di ung sua thi uong bac xiu dc ko" → `{"action":"ask_clarify","query":"minh di ung sua...","field":"availability"}` — **sai**: hỏi dị ứng phải là `handoff`.
   - `long_3` "cái đó còn bán không" → `{"action":"availability","query":"cà phê sữa đá","size":"L"}` — **sai schema** (`availability` không phải `action` hợp lệ) và đoán món (lượt có món gần nhất là Trà đào sữa).
   - → 1/3 đúng: số liệu minh họa cho baseline trước fine-tune (đánh giá chính thức làm ở bước 8–9).
+
+## Độ trễ Firestore từ máy Windows (09/12/2026) — phần lịch sử chat
+
+Đo bằng `scripts/check_history.py` (uid test `zz-history-check`, tự dọn) trên `meowcoffee-cb07b` thật.
+
+- Một lượt đi–về Firestore ≈ **0,28 s**, thỉnh thoảng vọt **~1 s** (đọc 1 doc: 1910 / 291 / 988 / 286 ms).
+- Thiết kế đầu (đọc nối tiếp + transaction): `begin` ≈ 1,6–2,3 s, lưu ≈ 2,9–4,7 s → **~4–5 s mỗi câu chỉ riêng lịch sử** (gấp ~4 lần model trên Kaggle).
+- Đã sửa: 3 lượt đọc chạy **song song**; lưu bằng **1 batch** có điều kiện `update_time` của hồ sơ chat (thay transaction 4 lượt đi–về).
+  → **begin + lưu ≈ 1,6 s trung bình** (7 lượt). Ước tính 1 câu hỏi ≈ 1,6 s Firestore + ~1 s model ≈ **2,6 s**.
+- Chi phí mỗi câu: ~8 lượt đọc (hồ sơ 1 + tìm request_id 1 + 6 cặp gần nhất) + 2 lượt ghi (cặp mới + chạm hồ sơ). 50k đọc/ngày ≈ 6 000 câu hỏi.

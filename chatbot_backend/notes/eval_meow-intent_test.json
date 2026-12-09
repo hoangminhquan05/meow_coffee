@@ -1,0 +1,240 @@
+{
+ "summary": {
+  "model": "meow-intent",
+  "split": "test",
+  "format": null,
+  "n": 107,
+  "date": "2026-12-09 03:54",
+  "json_ok": 1.0,
+  "schema_ok": 1.0,
+  "action_ok": 0.9907,
+  "exact": 0.9159,
+  "same_reply": 0.9252,
+  "latency_s": {
+   "p50": 0.571,
+   "p95": 0.692
+  },
+  "by_action": {
+   "ask_clarify": {
+    "n": 8,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "faq": {
+    "n": 9,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "greet": {
+    "n": 6,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "handoff": {
+    "n": 15,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 0.933,
+    "exact": 0.933,
+    "same_reply": 0.933
+   },
+   "search_menu": {
+    "n": 69,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 0.884,
+    "same_reply": 0.899
+   }
+  }
+ },
+ "errors": [
+  {
+   "message": "mai mình đi làm sớm, ghé mua ly cà phê đen size to thì hết nhiêu tiền shop",
+   "expected": {
+    "action": "search_menu",
+    "query": "cà phê đen",
+    "size": "L",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "cà phê đen",
+    "size": "M",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cà phê đen\",\"size\":\"M\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cafe sữa đá size M nhiu tiền",
+   "expected": {
+    "action": "search_menu",
+    "query": "cafe sữa",
+    "size": "M",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "cafe sữa đá",
+    "size": "M",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cafe sữa đá\",\"size\":\"M\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "bac xiu da co nhung size nao",
+   "expected": {
+    "action": "search_menu",
+    "query": "bac xiu",
+    "field": "sizes",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "bac xiu da",
+    "field": "sizes"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"bac xiu da\",\"field\":\"sizes\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "ba bau uong ca phe muoi co sao ko a",
+   "expected": {
+    "action": "handoff"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "ca phe muoi",
+    "field": "ingredients"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"ca phe muoi\",\"field\":\"ingredients\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "tra chanh gia tay bao nhieu tien 1 ly",
+   "expected": {
+    "action": "search_menu",
+    "query": "tra chanh gia tay",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "tra chanh",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"tra chanh\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "yaourt đá bao nhiêu shop",
+   "expected": {
+    "action": "search_menu",
+    "query": "yaourt",
+    "field": "price",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "yaourt đá",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"yaourt đá\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "còn bạc xỉu kem muối thì sao",
+   "expected": {
+    "action": "search_menu",
+    "query": "bạc xỉu kem muối",
+    "size": "M",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "bạc xỉu kem muối",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"bạc xỉu kem muối\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "cái có flan á",
+   "expected": {
+    "action": "search_menu",
+    "query": "flan",
+    "field": "price"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "Cacao dầm flan",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"Cacao dầm flan\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "còn cà phê sữa?",
+   "expected": {
+    "action": "search_menu",
+    "query": "cà phê sữa",
+    "field": "price",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "cà phê sữa",
+    "field": "price"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"cà phê sữa\",\"field\":\"price\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  }
+ ]
+}
