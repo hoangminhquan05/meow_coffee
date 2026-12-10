@@ -9,12 +9,100 @@ import '../config/env_config.dart';
 
 /// Trạng thái một câu trả lời của trợ lý (giống backend).
 enum AssistantStatus {
-  reply,
-  clarify,
-  handoff;
+  reply('reply'),
+  clarify('clarify'),
+  handoff('handoff'),
+
+  /// Gợi ý món: câu trả lời + 2 tab thẻ món (giai đoạn 2).
+  recommend('recommend'),
+
+  /// Hỏi vị trí để xem thời tiết trước khi gợi ý (không lưu vào lịch sử).
+  askLocation('ask_location');
+
+  const AssistantStatus(this.value);
+  final String value;
 
   static AssistantStatus parse(Object? v) =>
-      values.firstWhere((s) => s.name == v, orElse: () => AssistantStatus.reply);
+      values.firstWhere((s) => s.value == v, orElse: () => AssistantStatus.reply);
+}
+
+/// Tab mở sẵn của khối gợi ý.
+enum RecommendTab {
+  personal,
+  popular;
+
+  static RecommendTab parse(Object? v) =>
+      v == 'personal' ? RecommendTab.personal : RecommendTab.popular;
+}
+
+/// Một thẻ món trong câu gợi ý. Giá = size rẻ nhất hợp điều kiện khách nói.
+class RecommendItem {
+  final String productId;
+  final String name;
+
+  /// "S" | "M" | "L" | "default" (món 1 cỡ → không hiện size).
+  final String size;
+  final int price;
+  final String imageUrl;
+  final String reason;
+
+  const RecommendItem({
+    required this.productId,
+    required this.name,
+    required this.size,
+    required this.price,
+    this.imageUrl = '',
+    this.reason = '',
+  });
+
+  factory RecommendItem.fromJson(Map<String, dynamic> j) => RecommendItem(
+        productId: j['product_id'] as String? ?? '',
+        name: j['name'] as String? ?? '',
+        size: j['size'] as String? ?? '',
+        price: (j['price'] as num?)?.toInt() ?? 0,
+        imageUrl: j['image_url'] as String? ?? '',
+        reason: j['reason'] as String? ?? '',
+      );
+}
+
+/// 2 tab của câu gợi ý: "Dành cho bạn" (rỗng → ẩn) và "Bán chạy". Mỗi tab ≤ 3 món, không trùng.
+class RecommendTabs {
+  final List<RecommendItem> personal;
+  final List<RecommendItem> popular;
+  final RecommendTab defaultTab;
+
+  const RecommendTabs({
+    this.personal = const [],
+    this.popular = const [],
+    this.defaultTab = RecommendTab.popular,
+  });
+
+  bool get isEmpty => personal.isEmpty && popular.isEmpty;
+
+  /// `tabs` + `default_tab` trong JSON của backend; không có → null.
+  static RecommendTabs? fromJson(Object? tabs, Object? defaultTab) {
+    if (tabs is! Map) return null;
+    List<RecommendItem> list(Object? v) => [
+          for (final e in v is List ? v : const [])
+            if (e is Map<String, dynamic>) RecommendItem.fromJson(e),
+        ];
+    final t = RecommendTabs(
+      personal: list(tabs['personal']),
+      popular: list(tabs['popular']),
+      defaultTab: RecommendTab.parse(defaultTab),
+    );
+    return t.isEmpty ? null : t;
+  }
+}
+
+/// Vị trí khách gửi kèm câu gợi ý (chỉ để xem thời tiết; backend không lưu).
+class AssistantLocation {
+  final double lat;
+  final double lng;
+
+  const AssistantLocation(this.lat, this.lng);
+
+  Map<String, dynamic> toJson() => {'lat': lat, 'lng': lng};
 }
 
 /// Một cặp hỏi–đáp đã lưu trong lịch sử.
@@ -25,12 +113,16 @@ class AssistantPair {
   final AssistantStatus status;
   final DateTime? createdAt;
 
+  /// Thẻ món nếu đây là lượt gợi ý.
+  final RecommendTabs? tabs;
+
   const AssistantPair({
     required this.id,
     required this.user,
     required this.assistant,
     required this.status,
     this.createdAt,
+    this.tabs,
   });
 
   factory AssistantPair.fromJson(Map<String, dynamic> j) => AssistantPair(
@@ -39,6 +131,7 @@ class AssistantPair {
         assistant: j['assistant'] as String? ?? '',
         status: AssistantStatus.parse(j['status']),
         createdAt: DateTime.tryParse(j['created_at'] as String? ?? ''),
+        tabs: RecommendTabs.fromJson(j['tabs'], j['default_tab']),
       );
 }
 
@@ -47,15 +140,29 @@ class AssistantTurn {
   final AssistantStatus status;
   final String text;
 
-  /// id cặp trong lịch sử; null nếu không lưu (AI lỗi / lịch sử vừa bị xóa).
+  /// id cặp trong lịch sử; null nếu không lưu (AI lỗi / lịch sử vừa bị xóa / hỏi vị trí).
   final String? id;
 
-  const AssistantTurn({required this.status, required this.text, this.id});
+  /// Chỉ khi [status] = recommend.
+  final RecommendTabs? tabs;
+
+  /// Chỉ khi [status] = askLocation: gửi lại câu hỏi kèm mã này + vị trí / bỏ qua.
+  final String? pendingId;
+
+  const AssistantTurn({
+    required this.status,
+    required this.text,
+    this.id,
+    this.tabs,
+    this.pendingId,
+  });
 
   factory AssistantTurn.fromJson(Map<String, dynamic> j) => AssistantTurn(
         status: AssistantStatus.parse(j['status']),
         text: j['text'] as String? ?? '',
         id: j['id'] as String?,
+        tabs: RecommendTabs.fromJson(j['tabs'], j['default_tab']),
+        pendingId: j['pending_id'] as String?,
       );
 }
 
@@ -82,7 +189,14 @@ String newRequestId() {
 
 /// Phần giao tiếp với backend, tách ra để test bằng bản giả.
 abstract class AssistantApi {
-  Future<AssistantTurn> send(String message, String requestId);
+  /// [pendingId]: trả lời câu hỏi vị trí; [location] / [locationSkipped]: vị trí trong phiên chat.
+  Future<AssistantTurn> send(
+    String message,
+    String requestId, {
+    String? pendingId,
+    AssistantLocation? location,
+    bool locationSkipped = false,
+  });
   Future<AssistantPage> history({String? cursor});
   Future<void> clear();
 }
@@ -136,10 +250,22 @@ class AssistantService implements AssistantApi {
       jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
 
   @override
-  Future<AssistantTurn> send(String message, String requestId) async {
+  Future<AssistantTurn> send(
+    String message,
+    String requestId, {
+    String? pendingId,
+    AssistantLocation? location,
+    bool locationSkipped = false,
+  }) async {
+    final body = {
+      'message': message,
+      'request_id': requestId,
+      'pending_id': ?pendingId,
+      'location': ?location?.toJson(),
+      if (location == null && locationSkipped) 'location_skipped': true,
+    };
     final res = await _call(
-      (h) => _client.post(Uri.parse('$baseUrl/assistant/chat'),
-          headers: h, body: jsonEncode({'message': message, 'request_id': requestId})),
+      (h) => _client.post(Uri.parse('$baseUrl/assistant/chat'), headers: h, body: jsonEncode(body)),
       sendTimeout,
     );
     return AssistantTurn.fromJson(_json(res));

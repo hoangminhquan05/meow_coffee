@@ -11,6 +11,12 @@ import unicodedata
 from dataclasses import dataclass
 
 TEXT, DISH, DISH2, SIZE, TEMP = "text", "dish", "dish2", "size", "temp"
+# Gợi ý món (giai đoạn 2): số tiền và sở thích được chép vào nhãn → giữ đoạn riêng, không teencode/typo.
+MONEY, LIKE = "money", "like"
+# Chỗ trống → vai trò. want* = khách muốn nóng/lạnh (đoạn TEMP); nocf = "không cà phê" (chữ thường).
+_SLOT_ROLE = {"dish": DISH, "dish2": DISH2, "size": SIZE, "temp": TEMP, "want": TEMP,
+              "want_cold": TEMP, "want_hot": TEMP, "money": MONEY, "money_le": MONEY,
+              "like": LIKE, "nocf": TEXT}
 
 # Teencode / viết tắt (khóa dài trước). Chỉ áp cho phần chữ thường, KHÔNG cho tên món.
 TEEN = [
@@ -70,10 +76,10 @@ class Seg:
 def parse(template: str, fill: dict) -> list[Seg]:
     """'{dish} {size} bao nhiêu' + {dish: 'trà đào', size: 'size M'} → các Seg."""
     segs, pos = [], 0
-    for m in re.finditer(r"\{(dish2?|size|temp)\}", template):
+    for m in re.finditer(r"\{(" + "|".join(_SLOT_ROLE) + r")\}", template):
         if m.start() > pos:
             segs.append(Seg(template[pos:m.start()]))
-        segs.append(Seg(fill[m.group(1)], m.group(1)))
+        segs.append(Seg(fill[m.group(1)], _SLOT_ROLE[m.group(1)]))
         pos = m.end()
     if pos < len(template):
         segs.append(Seg(template[pos:]))
@@ -202,5 +208,5 @@ def noisy(segs: list[Seg], rng: random.Random, fillers: bool = True,
                     s.text = s.text[:1].upper() + s.text[1:]
                 break
     message += _weighted(rng, ENDINGS)
-    roles = {s.role: s.text.strip() for s in segs if s.role in (DISH, DISH2)}
+    roles = {s.role: s.text.strip() for s in segs if s.role in (DISH, DISH2, MONEY, LIKE)}
     return message, roles

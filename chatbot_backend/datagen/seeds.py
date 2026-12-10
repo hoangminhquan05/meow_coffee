@@ -139,7 +139,7 @@ TEMPLATES = {
             "{dish} pha bằng gì", "{dish} có đường không", "{dish} có trân châu không",
             "{dish} có topping gì", "{dish} có những nguyên liệu gì", "{dish} có kem không",
             "{dish} có trà không", "nguyên liệu của {dish}", "{dish} có thành phần gì",
-            "{dish} gồm có gì vậy", "{dish} có cafein không", "{dish} có sữa đặc không",
+            "{dish} gồm có gì vậy", "{dish} có sữa đặc không",
             "{dish} làm bằng gì vậy shop", "cho hỏi {dish} có những gì",
         ],
         "val": ["{dish} bỏ những gì vô", "{dish} được làm từ những gì",
@@ -228,9 +228,10 @@ TEMPLATES = {
             # khiếu nại
             "nước hôm qua dở quá", "giao sai món rồi", "nhân viên thái độ quá",
             "ly bị đổ hết rồi", "{dish} hôm qua bị chua",
-            # gợi ý / so sánh
-            "nên uống gì", "món nào ngon nhất", "gợi ý món ít ngọt", "trời nóng nên uống gì",
-            "có món nào dưới 30k không", "món bán chạy nhất là gì", "uống gì cho tỉnh",
+            # so sánh / độ ngọt / sức khỏe / đồ ăn: KHÔNG gợi ý được từ menu (không có dữ liệu độ ngọt,
+            # sức khỏe; quán không bán đồ ăn) → vẫn chuyển nhân viên. Xin gợi ý thường → nhóm rec_* (v3).
+            "gợi ý món ít ngọt", "có món nào ít đường không", "món nào tốt cho sức khỏe",
+            "uống gì cho đẹp da", "uống gì cho tỉnh",
             "{dish} với {dish2} cái nào ngon hơn", "so sánh {dish} và {dish2}",
             "combo nào rẻ", "tư vấn giúp mình món đồ ăn",
             # nhân viên / ngoài phạm vi
@@ -242,6 +243,29 @@ TEMPLATES = {
         "val": ["mình bị dị ứng hạt, {dish} có an toàn không", "đơn mình giao chưa vậy",
                 "có ưu đãi sinh nhật không", "{dish} hay {dish2} hợp với mình hơn",
                 "mật khẩu wifi là gì", "cho gặp quản lý"],
+    },
+    # Caffeine là MỘT CHẤT, không phải thành phần: menu không lưu caffeine (trà, matcha, cacao
+    # cũng có) → không trả lời bằng danh sách thành phần, luôn chuyển nhân viên.
+    # Khác với "{dish} có cà phê không" (cà phê LÀ thành phần → nhóm ingredients).
+    # Nhiều cách viết: cafein / caffeine / cafeine / caffein / cafêin. KHÔNG dùng "cà phê in"
+    # (quá giống "có cà phê không" = hỏi thành phần → model dễ lẫn).
+    "caffeine": {
+        "train": [
+            "{dish} có cafein không", "{dish} có caffeine không", "{dish} có cafeine ko",
+            "trong {dish} có caffeine không", "{dish} có nhiều cafein không",
+            "{dish} bao nhiêu caffeine", "{dish} chứa caffeine không",
+            "{dish} có chất caffeine không", "lượng caffeine trong {dish} là bao nhiêu",
+            "{dish} có cafêin không", "{dish} uống có bị tỉnh ngủ không",
+            "{dish} có chất kích thích không", "{dish} là không caffeine phải không",
+            "{dish} decaf được không", "{dish} có caffein không",
+            "món nào không có caffeine", "có món nào không cafein không",
+            "quán có đồ uống decaf không", "món nào ít caffeine nhất",
+            "trà ở quán có caffeine không", "matcha có cafein không",
+            "mấy món trà có caffeine không", "uống buổi tối món nào không có caffeine",
+            "món đó có caffeine không", "vậy nó có cafein không",
+        ],
+        "val": ["{dish} hàm lượng caffeine sao", "{dish} có chứa cafein hay không",
+                "bên mình có món nào zero caffeine không", "cái đó có caffeine hông"],
     },
 }
 
@@ -260,6 +284,7 @@ GROUP_LABEL = {
     "greet": {"action": "greet"},
     "clarify": {"action": "ask_clarify"},
     "handoff": {"action": "handoff"},
+    "caffeine": {"action": "handoff"},
 }
 NOT_MENU_FIELD = {
     "{dish} bao nhiêu": "price", "có bán {dish} không": "availability",
@@ -311,3 +336,87 @@ PICK_ORDINAL = {
 DANGLING = {"train": ["món đó bao nhiêu", "còn size L không", "nó có gì", "cái đó còn không",
                       "có nóng không", "vậy giá sao"],
             "val": ["món đó có size gì"]}
+
+
+# ---------------------------------------------------------------------------
+# GỢI Ý MÓN (giai đoạn 2, dataset v3). Nhãn do build.py suy ra từ chỗ trống:
+#   {money}    số tiền, budget_op = lt ("dưới", "ít hơn", "chưa tới", "rẻ hơn 30k")
+#   {money_le} số tiền, budget_op = lte ("tối đa", "tầm", "khoảng", "không quá", "đổ lại", "có 30k")
+#   {want} nóng/lạnh ngẫu nhiên, {want_cold} / {want_hot} cố định (vd "trời nóng quá … cho {want_cold}")
+#   {nocf} → no_coffee; {like} → like (chép đúng chữ); {size} → size.
+# budget_text = đúng chữ số tiền khách gõ (backend tự đổi ra số).
+
+# Số tiền: build.py ghép số × cách viết (MONEY_FORMATS) — không viết tay từng câu.
+MONEY_AMOUNTS = [15, 18, 20, 22, 25, 28, 30, 35, 40, 45, 50, 60]
+MONEY_FORMATS = ["{n}k", "{n}k", "{n}k", "{n}K", "{n} nghìn", "{n} ngàn", "{n} ngìn", "{n} cành",
+                 "{n}.000", "{n}.000đ", "{n}000 đồng", "{n}000đ", "{n},000", "{tens} chục",
+                 "{n}k5", "{n} k"]
+
+WANT_PHRASES = {"cold": ["mát", "mát mát", "đá", "lạnh", "mát lạnh", "giải nhiệt", "uống đá"],
+                "hot": ["nóng", "ấm", "ấm bụng", "nóng nóng", "uống nóng", "ấm áp"]}
+NOCF_PHRASES = ["không có cà phê", "không cà phê", "ko có cafe", "không phải cà phê",
+                "không dính cà phê", "không có cafe"]
+LIKE_PHRASES = ["trà", "trà sữa", "trà trái cây", "cacao", "matcha", "cà phê", "có sữa", "có kem"]
+
+REC_TEMPLATES = {
+    "train": [
+        # chung chung
+        "nên uống gì", "hôm nay uống gì ngon", "gợi ý món đi shop", "tư vấn giúp mình 1 món",
+        "quán có món gì ngon", "món nào ngon nhất", "recommend món gì đi",
+        "chưa biết uống gì, gợi ý giúp mình", "uống gì bây giờ", "có món nào ngon không",
+        "lần đầu ghé quán nên thử món gì", "gợi ý giúp mình món uống", "chọn giúp mình 1 món với",
+        # nóng / lạnh
+        "gợi ý món {want}", "có món {want} nào không", "muốn uống gì đó {want}",
+        "món nào {want} ngon", "thèm đồ {want}, gợi ý đi", "trời nóng quá uống gì cho {want_cold}",
+        "trời lạnh có món {want_hot} nào không", "hôm nay mưa, có món gì {want_hot} không",
+        "nắng quá, gợi ý món {want_cold} đi", "có gì {want} uống không",
+        # ngân sách
+        "có món nào dưới {money} không", "gợi ý món dưới {money}", "món nào rẻ hơn {money}",
+        "dưới {money} uống được món gì", "có gì chưa tới {money} không",
+        "món nào giá ít hơn {money}", "có {money_le} thì uống được gì",
+        "tối đa {money_le} thôi, gợi ý giúp", "tầm {money_le} có món gì ngon",
+        "món nào không quá {money_le}", "{money_le} đổ lại có món gì", "ngân sách {money_le} uống gì được",
+        "khoảng {money_le} thì nên uống gì",
+        # kết hợp
+        "món {want} dưới {money}", "có món {want} nào tầm {money_le} không",
+        "gợi ý món {want} không quá {money_le}", "món {like} nào dưới {money}",
+        "món {like} nào {want} ngon", "có món {like} nào {want} không",
+        "gợi ý món {size} dưới {money}", "{size} tối đa {money_le} có món nào",
+        # không cà phê
+        "gợi ý món {nocf}", "có món nào {nocf} không", "món {want} {nocf}", "uống gì {nocf} nhỉ",
+        "món {nocf} dưới {money}", "có món {want} nào {nocf} không",
+        # sở thích
+        "gợi ý món {like} nào ngon", "thích uống {like}, gợi ý giúp", "món {like} nào ngon nhất",
+        "có món {like} nào không", "muốn uống {like}, quán có gì",
+    ],
+    "val": [
+        "đang phân vân không biết uống gì", "kiếm giúp mình món {want}", "{money} thì chọn món nào",
+        "món nào giá dưới {money} vậy", "có đồ uống nào {nocf} không", "chọn giúp mình 1 món {like}",
+        "trưa nay nóng, uống gì cho {want_cold}", "tối đa {money_le} có món {want} nào",
+    ],
+}
+REC_POPULAR = {
+    "train": [
+        "món nào bán chạy nhất", "món bán chạy nhất là gì", "best seller của quán là món gì",
+        "quán bán chạy món gì", "món nào được gọi nhiều nhất", "mọi người hay uống món gì ở đây",
+        "top món bán chạy", "món {want} nào bán chạy", "món {like} nào bán chạy nhất",
+        "món nào đang hot nhất", "món bán chạy dưới {money}", "món {nocf} nào bán chạy",
+        "bestseller của shop là gì",
+    ],
+    "val": ["món được ưa chuộng nhất", "khách hay chọn món nào nhất"],
+}
+# Câu nối tiếp NGAY SAU một lượt gợi ý (lịch sử có câu gợi ý của quán).
+REC_CHEAPER = {
+    "train": ["rẻ hơn chút", "có món nào rẻ hơn không", "mắc quá, rẻ hơn được không", "rẻ hơn nữa đi",
+              "món khác rẻ hơn đi", "hơi đắt, có gì rẻ hơn ko", "còn món nào rẻ hơn không shop",
+              "rẻ rẻ hơn chút nữa"],
+    "val": ["giá mềm hơn chút được không", "có lựa chọn nào rẻ hơn không"],
+}
+# Thêm / đổi một điều kiện, giữ các điều kiện khách đã nói ở lượt gợi ý trước.
+REC_MORE = {
+    "train": ["có món {want} không", "còn món {want} thì sao", "vậy món {want} đi",
+              "đổi qua món {want} được không", "món nào {nocf} thì sao", "đổi sang món {nocf} đi",
+              "dưới {money} thôi", "rẻ hơn {money} được không", "tối đa {money_le} thôi nha",
+              "món {like} thì sao", "có món {like} không"],
+    "val": ["thế món {want} có không", "giới hạn {money_le} nha"],
+}

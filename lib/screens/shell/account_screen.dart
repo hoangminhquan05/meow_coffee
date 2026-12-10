@@ -149,7 +149,7 @@ class AccountScreen extends StatelessWidget {
                 _Action(
                   icon: Icons.smart_toy_outlined,
                   title: 'Hỏi trợ lý AI',
-                  subtitle: 'Giá, size, thành phần, nóng/đá, giờ nhận đơn',
+                  subtitle: 'Gợi ý món, giá, size, thành phần, nóng/đá',
                   onTap: () => Navigator.pushNamed(context, '/assistant'),
                 ),
               _Action(

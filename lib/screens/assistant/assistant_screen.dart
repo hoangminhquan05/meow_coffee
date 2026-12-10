@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/assistant_controller.dart';
 import '../../providers/session_provider.dart';
 import '../../services/assistant_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/assistant_recommend.dart';
 import '../../widgets/chat_buttons.dart';
+import '../../widgets/map_location_picker.dart';
 import '../../widgets/meow_ui.dart';
 
-/// Màn "Hỏi trợ lý AI" (chatbot giai đoạn 1): hỏi giá, size, thành phần, nóng/đá,
-/// còn bán, địa chỉ, giờ nhận đơn. Câu khó → nút "Chat với nhân viên".
+/// Màn "Hỏi trợ lý AI": hỏi giá, size, thành phần, nóng/đá, còn bán, địa chỉ, giờ nhận đơn;
+/// giai đoạn 2: gợi ý món (2 tab thẻ món, hỏi vị trí để xem thời tiết). Câu khó → "Chat với nhân viên".
 class AssistantScreen extends StatefulWidget {
   /// Thay backend thật bằng bản giả khi test.
   final AssistantApi? api;
@@ -26,6 +29,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
     'Trà đào cam sả có gì?',
     'Trà atiso có nóng không?',
     'Quán mở nhận đơn mấy giờ?',
+    'Gợi ý món mát dưới 30k',
+    'Món nào bán chạy nhất?',
   ];
 
   final _input = TextEditingController();
@@ -99,6 +104,44 @@ class _AssistantScreenState extends State<AssistantScreen> {
     });
   }
 
+  /// "Dùng vị trí hiện tại"; lỗi (từ chối quyền, tắt GPS…) → báo rồi mở bản đồ.
+  Future<void> _useCurrent(AssistantMessage ask) async {
+    final c = _ctrl;
+    if (c == null) return;
+    final error = await c.useCurrentLocation(ask);
+    if (error == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$error. Bạn chọn vị trí trên bản đồ nhé.')),
+    );
+    await _pickOnMap(ask);
+  }
+
+  Future<AssistantLocation?> _mapLocation() async {
+    final old = _ctrl?.location;
+    final picked = await pickLocationOnMap(
+      context,
+      initial: old == null ? null : LatLng(old.lat, old.lng),
+      title: 'Chọn vị trí xem thời tiết',
+    );
+    return picked == null ? null : AssistantLocation(picked.latitude, picked.longitude);
+  }
+
+  Future<void> _pickOnMap(AssistantMessage ask) async {
+    final loc = await _mapLocation();
+    if (loc == null || !mounted) return; // hủy → giữ nguyên câu hỏi vị trí
+    await _ctrl?.answerLocation(ask, location: loc);
+  }
+
+  /// Nút "Cập nhật vị trí" trên thanh tiêu đề (khi đã có vị trí trong phiên).
+  Future<void> _updateLocation() async {
+    final loc = await _mapLocation();
+    if (loc == null || !mounted) return;
+    _ctrl?.setLocation(loc);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Đã cập nhật vị trí cho các gợi ý sau')),
+    );
+  }
+
   Future<void> _clear() async {
     final c = _ctrl;
     if (c == null || c.messages.isEmpty) return;
@@ -124,12 +167,25 @@ class _AssistantScreenState extends State<AssistantScreen> {
       backgroundColor: AppColors.bg,
       appBar: MeowHeader(
         title: 'Hỏi trợ lý AI',
-        trailing: c == null || c.messages.isEmpty
+        trailing: c == null || (c.messages.isEmpty && c.location == null)
             ? null
-            : MeowCircleIconButton(
-                key: const Key('assistant-clear'),
-                icon: Icons.delete_outline_rounded,
-                onTap: c.clearing ? null : _clear,
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (c.location != null)
+                    MeowCircleIconButton(
+                      key: const Key('assistant-location'),
+                      icon: Icons.edit_location_alt_outlined,
+                      onTap: _updateLocation,
+                    ),
+                  if (c.location != null && c.messages.isNotEmpty) const SizedBox(width: 8),
+                  if (c.messages.isNotEmpty)
+                    MeowCircleIconButton(
+                      key: const Key('assistant-clear'),
+                      icon: Icons.delete_outline_rounded,
+                      onTap: c.clearing ? null : _clear,
+                    ),
+                ],
               ),
       ),
       body: c == null
@@ -164,7 +220,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       return _Notice(
         icon: Icons.smart_toy_outlined,
         text: 'Hỏi mình về giá, size, thành phần, nóng/đá của món, '
-            'địa chỉ hay giờ nhận đơn của quán nhé.',
+            'địa chỉ, giờ nhận đơn của quán, hoặc nhờ mình gợi ý món nhé.',
         action: Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -211,6 +267,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
           onRetry: m.error == null || c.sending ? null : () => c.retry(m),
           // Không gửi kèm lịch sử AI sang kênh chat nhân viên.
           onHandoff: () => ChatNav.shopAsCustomer(context),
+          location: m.status == AssistantStatus.askLocation
+              ? AskLocationButtons(
+                  busy: c.sending || c.locating,
+                  onCurrent: () => _useCurrent(m),
+                  onMap: () => _pickOnMap(m),
+                  onSkip: () => c.answerLocation(m),
+                )
+              : null,
         );
       },
     );
@@ -222,7 +286,15 @@ class _Bubble extends StatelessWidget {
   final VoidCallback? onRetry;
   final VoidCallback onHandoff;
 
-  const _Bubble({required this.message, required this.onRetry, required this.onHandoff});
+  /// 3 nút trả lời câu hỏi vị trí (chỉ với tin askLocation).
+  final Widget? location;
+
+  const _Bubble({
+    required this.message,
+    required this.onRetry,
+    required this.onHandoff,
+    this.location,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -283,6 +355,21 @@ class _Bubble extends StatelessWidget {
                 ],
               ),
             ),
+          if (!mine && message.tabs != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 34, top: 6),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: RecommendCards(
+                  // key theo nội dung: tin mới ở vị trí cũ của ListView không giữ tab đã chọn của tin khác
+                  key: ObjectKey(message),
+                  tabs: message.tabs!,
+                  showNote: message.showNote,
+                ),
+              ),
+            ),
+          if (!mine && location != null)
+            Padding(padding: const EdgeInsets.only(left: 34, top: 6), child: location),
           if (!mine && message.status == AssistantStatus.handoff)
             Padding(
               padding: const EdgeInsets.only(left: 34, top: 6),

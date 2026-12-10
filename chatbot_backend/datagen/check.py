@@ -7,6 +7,7 @@ from pathlib import Path
 
 from app.catalog import match, normalize
 from app.llm import SYSTEM_PROMPT
+from app.recommend import parse_budget
 from app.schemas import Intent, checked
 
 from .noise import strip_marks
@@ -54,6 +55,16 @@ def check_row(row: dict) -> list[str]:
         sources = [message] + [h["user"] for h in history] + [h["assistant"] for h in history]
         if not any(intent.query in s for s in sources):
             errors.append(f"query {intent.query!r} không chép từ câu hỏi/lịch sử")
+    if intent.action == "recommend":
+        said = [message] + [h["user"] for h in history]  # chỉ chữ KHÁCH gõ (không lấy câu của quán)
+        for name in ("budget_text", "like"):
+            value = getattr(intent, name)
+            if value and not any(value in s for s in said):
+                errors.append(f"{name} {value!r} không chép từ câu khách gõ")
+        if intent.budget_text and parse_budget(intent.budget_text) is None:
+            errors.append(f"budget_text {intent.budget_text!r} backend không đọc được")
+        if intent.cheaper and not any("Dạ" in h["assistant"] for h in history):
+            errors.append("cheaper nhưng lịch sử không có lượt trả lời nào")
     return errors
 
 
@@ -82,6 +93,9 @@ def stats(rows: list[dict], products: list[dict]) -> dict:
             c["size:" + intent["size"]] += 1
         if "temp" in intent:
             c["temp:" + intent["temp"]] += 1
+        for k in ("budget_op", "no_coffee", "like", "cheaper", "popular"):
+            if k in intent:
+                c[f"rec:{k}" + (f"={intent[k]}" if k == "budget_op" else "")] += 1
         c["có lịch sử" if history else "không lịch sử"] += 1
         letters = re.sub(r"[^\w]", "", message)
         if letters and strip_marks(message) == message:

@@ -58,8 +58,11 @@ SAVED, STALE = "saved", "stale"
 
 def public(turn_id: str, data: dict) -> dict:
     """Các trường trả cho client (không lộ generation / request_id)."""
-    return {"id": turn_id, "user": data["user"], "assistant": data["assistant"],
-            "status": data["status"], "created_at": data["created_at"]}
+    out = {"id": turn_id, "user": data["user"], "assistant": data["assistant"],
+           "status": data["status"], "created_at": data["created_at"]}
+    if data.get("tabs") is not None:  # lượt gợi ý món: thẻ món để app vẽ lại (không lộ constraints)
+        out.update(tabs=data["tabs"], default_tab=data.get("default_tab"))
+    return out
 
 
 class _Base:

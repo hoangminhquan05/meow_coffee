@@ -1,0 +1,287 @@
+"""API /assistant/chat — gợi ý món (giai đoạn 2, bước 7): hỏi vị trí, pending_id, 2 tab.
+
+Menu chụp sẵn + MockLLM đếm số lần gọi + thời tiết / đơn hàng / bán chạy giả (không đụng mạng, Firebase).
+"""
+
+import json
+import logging
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.answers import money
+from app.history import MemoryHistory
+from app.llm import MockLLM
+from app.main import ASK_LOCATION, Deps, create_app
+from app.pending import PendingIntents
+from app.recommend import HINT_NO_DATA, Weather
+
+TOKENS = {"token-A": "uid-A", "token-B": "uid-B"}
+
+
+def fake_verify(token: str) -> str:
+    if token not in TOKENS:
+        raise ValueError("bad token")
+    return TOKENS[token]
+
+A = {"Authorization": "Bearer token-A"}
+B = {"Authorization": "Bearer token-B"}
+LOC = {"lat": 21.028511, "lng": 105.804817}
+ASK = "gợi ý món cho mình với"
+
+
+class CountingLLM(MockLLM):
+    def __init__(self):
+        self.calls = 0
+
+    def intent(self, history, message):
+        self.calls += 1
+        return super().intent(history, message)
+
+
+class FakeWeather:
+    def __init__(self, weather=Weather(33)):
+        self.weather, self.calls = weather, []
+
+    def get(self, lat, lng):
+        self.calls.append((lat, lng))
+        return self.weather
+
+
+class FakePurchases:
+    def __init__(self, by_uid=None, fail=False):
+        self.by_uid, self.fail, self.calls = by_uid or {}, fail, []
+
+    def counts(self, uid):
+        self.calls.append(uid)
+        if self.fail:
+            raise TimeoutError
+        return dict(self.by_uid.get(uid, {}))
+
+
+class FakePopular:
+    def __init__(self, counts=None):
+        self._counts = counts or {}
+
+    def counts(self):
+        return dict(self._counts)
+
+
+@pytest.fixture
+def ids(menu):
+    return {p["name"]: p["id"] for p in menu.products()}
+
+
+@pytest.fixture
+def setup(menu, ids):
+    """Trả về hàm tạo (client, deps) với các nguồn giả; mặc định: 33 °C, A hay mua Trà mãng cầu."""
+    def make(**kw):
+        defaults = dict(
+            weather=FakeWeather(),
+            purchases=FakePurchases({"uid-A": {ids["Trà mãng cầu"]: 3}}),
+            popular=FakePopular({ids["Cà phê sữa"]: 120, ids["Bạc Xỉu"]: 50, ids["Trà sữa hạt dẻ"]: 40,
+                                 ids["Trà mãng cầu"]: 30}))
+        defaults.update(kw)
+        deps = Deps(menu=menu, llm=CountingLLM(), verify_uid=fake_verify, history=MemoryHistory(),
+                    **defaults)
+        return TestClient(create_app(deps)), deps
+    return make
+
+
+def send(client, message=ASK, headers=A, **extra):
+    body = {"message": message, "request_id": extra.pop("request_id", uuid.uuid4().hex), **extra}
+    r = client.post("/assistant/chat", json=body, headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def items(client, headers=A):
+    return client.get("/assistant/history", headers=headers).json()["items"]
+
+
+def names(tab):
+    return [i["name"] for i in tab]
+
+
+# ---- hỏi vị trí + pending_id ---------------------------------------------------------
+
+def test_missing_location_asks_and_saves_nothing(setup):
+    client, deps = setup()
+    with client:
+        r = send(client)
+        assert r["status"] == "ask_location" and r["text"] == ASK_LOCATION
+        assert r["pending_id"] and r["id"] is None and "tabs" not in r
+        assert items(client) == []
+        assert deps.weather.calls == [] and deps.purchases.calls == []
+
+
+def test_resend_with_pending_id_skips_model(setup):
+    client, deps = setup()
+    with client:
+        ask = send(client)
+        r = send(client, pending_id=ask["pending_id"], location=LOC)
+        assert deps.llm.calls == 1  # không gọi model lần 2
+        assert r["status"] == "recommend" and r["id"]
+        assert deps.weather.calls == [(LOC["lat"], LOC["lng"])]
+        personal, popular = r["tabs"]["personal"], r["tabs"]["popular"]
+        assert 0 < len(personal) <= 3 and 0 < len(popular) <= 3
+        assert not set(names(personal)) & set(names(popular))
+        assert personal[0]["name"] == "Trà mãng cầu" and r["default_tab"] == "personal"
+        assert set(personal[0]) == {"product_id", "name", "size", "price", "image_url", "reason"}
+        # dùng 1 lần: gửi lại cùng pending_id → gọi model như thường
+        send(client, pending_id=ask["pending_id"], location=LOC)
+        assert deps.llm.calls == 2
+
+
+def test_history_keeps_cards_not_constraints_or_location(setup, caplog):
+    caplog.set_level(logging.DEBUG)
+    client, deps = setup()
+    with client:
+        ask = send(client)
+        r = send(client, pending_id=ask["pending_id"], location=LOC)
+        (saved,) = items(client)
+        assert saved["status"] == "recommend" and saved["tabs"] == r["tabs"]
+        assert saved["default_tab"] == "personal" and "constraints" not in saved
+    stored = json.dumps(deps.history.msgs, ensure_ascii=False)
+    assert "constraints" in stored  # lưu cho câu "rẻ hơn chút"
+    for raw in ("21.02", "105.80", "lat", "lng"):
+        assert raw not in stored and raw not in caplog.text
+
+
+def test_pending_of_other_uid_or_other_message_calls_model(setup):
+    client, deps = setup()
+    with client:
+        ask = send(client)
+        send(client, headers=B, pending_id=ask["pending_id"], location=LOC)
+        assert deps.llm.calls == 2  # uid B không dùng được pending của A
+        send(client, "món nào bán chạy nhất", pending_id=ask["pending_id"], location=LOC)
+        assert deps.llm.calls == 3  # khác câu hỏi
+
+
+def test_uid_b_cannot_burn_pending_of_a(setup):
+    client, deps = setup()
+    with client:
+        ask = send(client)
+        send(client, headers=B, pending_id=ask["pending_id"], location=LOC)
+        send(client, pending_id=ask["pending_id"], location=LOC)
+        assert deps.llm.calls == 2  # A vẫn dùng được (B gọi 1 lần, A lần đầu 1 lần)
+
+
+def test_expired_pending_calls_model(setup):
+    now = [0.0]
+    client, deps = setup(pending=PendingIntents(ttl=300, clock=lambda: now[0]))
+    with client:
+        ask = send(client)
+        now[0] = 301
+        r = send(client, pending_id=ask["pending_id"], location=LOC)
+        assert r["status"] == "recommend" and deps.llm.calls == 2
+
+
+def test_bad_pending_id_or_location_rejected(setup):
+    client, _ = setup()
+    with client:
+        for extra in ({"pending_id": "../x"}, {"location": {"lat": 200, "lng": 0}},
+                      {"location": {"lat": 21}}, {"location": {"lat": 1, "lng": 1, "x": 1}}):
+            body = {"message": ASK, "request_id": uuid.uuid4().hex, **extra}
+            assert client.post("/assistant/chat", json=body, headers=A).status_code == 422
+
+
+# ---- khi nào KHÔNG hỏi vị trí ---------------------------------------------------------
+
+def test_skipped_new_customer_gets_popular_tab_only(setup):
+    client, deps = setup()
+    with client:
+        r = send(client, headers=B, location_skipped=True)
+        assert r["status"] == "recommend" and r["tabs"]["personal"] == []
+        assert r["default_tab"] == "popular" and len(r["tabs"]["popular"]) == 3
+        assert r["text"].endswith(HINT_NO_DATA)
+        assert deps.weather.calls == [] and deps.purchases.calls == ["uid-B"]
+        assert all("trời" not in i["reason"] for i in r["tabs"]["popular"])
+
+
+def test_popular_question_opens_popular_tab(setup):
+    client, _ = setup()
+    with client:
+        r = send(client, "món nào bán chạy nhất", location=LOC)
+        assert r["status"] == "recommend" and r["default_tab"] == "popular"
+        assert names(r["tabs"]["popular"])[0] == "Cà phê sữa"
+
+
+def test_customer_said_temp_no_location_needed(setup):
+    client, deps = setup()
+    with client:
+        r = send(client, "gợi ý món mát mát")
+        assert r["status"] == "recommend" and deps.weather.calls == []
+
+
+def test_weather_off_never_asks(setup):
+    client, _ = setup(weather=None)
+    with client:
+        r = send(client)
+        assert r["status"] == "recommend"
+
+
+def test_caffeine_is_handoff_never_ask_location(setup):
+    client, _ = setup()
+    with client:
+        for message in ("bạc xỉu có caffeine không", "món nào không có cafein"):
+            assert send(client, message)["status"] == "handoff"
+
+
+def test_cheaper_without_previous_asks_budget_not_location(setup):
+    client, _ = setup()
+    with client:
+        r = send(client, "rẻ hơn chút")
+        assert r["status"] == "clarify" and "bao nhiêu" in r["text"]
+
+
+# ---- nối tiếp, chống trùng, lỗi nguồn, cách ly uid -------------------------------------
+
+def test_cheaper_follow_up_uses_saved_constraints(setup):
+    client, _ = setup()
+    with client:
+        first = send(client, "gợi ý món không cà phê", location=LOC)
+        shown = names(first["tabs"]["personal"] + first["tabs"]["popular"])
+        cheapest = min(i["price"] for i in first["tabs"]["personal"] + first["tabs"]["popular"])
+        again = send(client, "rẻ hơn chút", location=LOC)
+        assert again["status"] == "recommend"
+        cards = again["tabs"]["personal"] + again["tabs"]["popular"]
+        assert cards and all(i["price"] < cheapest for i in cards)
+        assert not set(names(cards)) & set(shown)
+        assert again["text"].startswith(f"Dạ, món không cà phê dưới {money(cheapest)}")
+
+
+def test_same_request_id_returns_same_cards(setup):
+    client, deps = setup()
+    with client:
+        first = send(client, location=LOC, request_id="req-rec-00001")
+        again = send(client, location=LOC, request_id="req-rec-00001")
+        assert again == first and deps.llm.calls == 1
+
+
+def test_source_failure_still_recommends(setup, ids):
+    client, _ = setup(purchases=FakePurchases(fail=True), weather=FakeWeather(None))
+    with client:
+        r = send(client, location=LOC)
+        assert r["status"] == "recommend" and r["tabs"]["personal"] == []
+        assert len(r["tabs"]["popular"]) == 3
+
+
+def test_purchases_read_for_token_uid_only(setup, ids):
+    client, deps = setup(weather=FakeWeather(Weather(26)))  # 26 °C: chỉ lịch sử mua quyết định tab cá nhân
+    with client:
+        a = send(client, location=LOC)
+        b = send(client, headers=B, location=LOC)
+        assert deps.purchases.calls == ["uid-A", "uid-B"]
+        assert names(a["tabs"]["personal"])[0] == "Trà mãng cầu"
+        assert a["tabs"]["personal"][0]["reason"] == "bạn hay gọi món này"
+        assert b["tabs"]["personal"] == []
+
+
+def test_phase1_responses_unchanged(setup):
+    client, _ = setup()
+    with client:
+        r = send(client, "bạc xỉu giá bao nhiêu")
+        assert set(r) == {"status", "text", "created_at", "id"}
+        assert set(items(client)[0]) == {"id", "user", "assistant", "status", "created_at"}

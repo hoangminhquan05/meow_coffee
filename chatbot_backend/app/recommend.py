@@ -1,0 +1,328 @@
+"""Gợi ý món (giai đoạn 2). Hàm thuần: không gọi mạng, không đọc Firestore.
+
+Bước 1: nhận biết món có cà phê theo THÀNH PHẦN (không theo danh mục: "Cacao dầm flan" nằm trong
+nhóm "Cà phê" nhưng không có cà phê). Chỉ dùng cho điều kiện "không cà phê"; KHÔNG dùng để trả lời
+câu hỏi caffeine (caffeine là một chất, menu không lưu → luôn chuyển nhân viên).
+"""
+
+import re
+
+from app.catalog import normalize
+
+# So khớp sau khi bỏ dấu, theo nguyên từ (để "cafe" không khớp nhầm giữa một từ khác).
+COFFEE_WORDS = ("ca phe", "cafe", "coffee", "espresso", "cold brew", "cot ca phe")
+_COFFEE_RE = re.compile(r"(?<!\w)(" + "|".join(re.escape(w) for w in COFFEE_WORDS) + r")(?!\w)")
+
+
+MAX_BUDGET = 1_000_000
+
+# số (có thể có dấu chấm/phẩy) + đơn vị tùy chọn + 1 chữ số lẻ kiểu "25k5"
+_BUDGET_RE = re.compile(
+    r"(\d+(?:[.,]\d+)*)\s*"
+    r"(k|nghin|ngan|ngin|canh|chuc|tram|trieu|tr|d|dong|vnd)?"
+    r"(?:\s*(?:nghin|ngan|ngin|k))?"  # "3 chục nghìn", "1 trăm k" → đơn vị thứ hai chỉ để đọc
+    r"(\d)?(?!\d)")
+_UNIT = {"k": 1_000, "nghin": 1_000, "ngan": 1_000, "ngin": 1_000, "canh": 1_000,
+         "chuc": 10_000, "tram": 100_000, "trieu": 1_000_000, "tr": 1_000_000}
+
+
+def _number(raw: str) -> float | None:
+    parts = re.split(r"[.,]", raw)
+    if len(parts) > 1 and all(len(p) == 3 for p in parts[1:]):
+        return float("".join(parts))  # 30.000 / 30,000 → dấu ngăn hàng nghìn
+    if len(parts) == 2:
+        return float(f"{parts[0]}.{parts[1]}")  # 25.5k → số thập phân
+    if len(parts) == 1:
+        return float(raw)
+    return None
+
+
+def parse_budget(text: str | None) -> int | None:
+    """Chữ khách gõ → số tiền (VND). None = không đọc được → backend hỏi lại, không đoán.
+
+    "30k" "30K" "30 nghìn" "30 ngàn" "30 cành" "30.000" "30.000đ" "30,000" "30000 đồng"
+    → 30000; "3 chục" → 30000; "25k5" → 25500; "1 trăm" → 100000; số < 1000 không đơn vị → nghìn.
+    """
+    if not text:
+        return None
+    found = _BUDGET_RE.search(normalize(text))
+    if not found:
+        return None
+    raw, unit, extra = found.groups()
+    value = _number(raw)
+    if value is None:
+        return None
+    if unit in _UNIT:
+        value *= _UNIT[unit]
+        if extra and unit in ("k", "nghin", "ngan", "ngin", "canh"):
+            value += int(extra) * 100  # 25k5 = 25.500
+    elif extra:
+        return None
+    elif value < 1000:
+        value *= 1000  # "dưới 30" ở quán cà phê = 30 nghìn
+    value = int(round(value))
+    return value if 1000 <= value <= MAX_BUDGET else None
+
+
+def has_coffee(product: dict) -> bool | None:
+    """True/False theo thành phần; None khi món chưa nhập thành phần (không được coi là 'không cà phê')."""
+    ingredients = [i for i in product.get("ingredients") or [] if isinstance(i, str) and i.strip()]
+    if not ingredients:
+        return None
+    return any(_COFFEE_RE.search(normalize(i)) for i in ingredients)
+
+
+# ---- Bước 3: lọc ràng buộc cứng + xếp hạng 2 tab ------------------------------------------
+# Hàm thuần: menu, ý định, thời tiết, lịch sử mua, số ly bán chạy đều truyền vào → test dễ, không mạng.
+
+from dataclasses import asdict, dataclass, field, replace  # noqa: E402
+
+from app.answers import money  # noqa: E402
+
+PER_TAB = 3
+PRICE_SIZES = ("S", "M", "L", "default")
+ASK_BUDGET = "Dạ, bạn muốn món dưới bao nhiêu tiền ạ? (ví dụ: dưới 30k)"
+ASK_CHEAPER = "Dạ, bạn muốn rẻ hơn khoảng bao nhiêu ạ? Bạn nói giúp mình ngân sách nhé (ví dụ: dưới 25k)."
+HINT_NO_DATA = ("Cho mình xem thời tiết chỗ bạn hoặc đặt thử đơn đầu tiên để mình gợi ý hợp bạn "
+                "hơn nhé.")
+HINT_NO_ORDERS = "Bạn đặt thử đơn đầu tiên để lần sau mình gợi ý hợp bạn hơn nhé."
+
+
+@dataclass(frozen=True)
+class Weather:
+    temp_c: float
+    rainy: bool = False
+    description: str | None = None  # "mưa nhẹ" (OpenWeatherMap lang=vi)
+
+
+@dataclass(frozen=True)
+class Thresholds:
+    """Q6: ≥ cold_min → ưu tiên món lạnh; ≤ hot_max hoặc mưa → ưu tiên món nóng (để trong .env)."""
+    cold_min: float = 30.0
+    hot_max: float = 22.0
+
+
+@dataclass(frozen=True)
+class Constraints:
+    budget: int | None = None
+    budget_op: str | None = None  # "lt" | "lte"
+    temp: str | None = None  # "hot" | "cold"
+    no_coffee: bool = False
+    size: str | None = None
+    like: str | None = None
+    exclude: tuple[str, ...] = ()  # món đã gợi ý ở lượt trước ("rẻ hơn chút")
+
+
+@dataclass
+class Result:
+    status: str  # "recommend" | "clarify"
+    text: str
+    personal: list[dict] = field(default_factory=list)  # tab "Dành cho bạn"
+    popular: list[dict] = field(default_factory=list)  # tab "Bán chạy"
+    default_tab: str | None = None  # "personal" | "popular"
+    constraints: dict | None = None  # lưu vào lịch sử cho câu nối tiếp
+
+
+def weather_pref(weather: Weather | None, th: Thresholds) -> str | None:
+    """Nóng ≥ 30 °C thắng cả khi có mưa rào mùa hè; còn lại ≤ 22 °C hoặc mưa → nóng."""
+    if weather is None:
+        return None
+    if weather.temp_c >= th.cold_min:
+        return "cold"
+    if weather.temp_c <= th.hot_max or weather.rainy:
+        return "hot"
+    return None
+
+
+def constraints_from(intent, previous: dict | None) -> tuple[Constraints | None, str | None]:
+    """Ý định (+ ràng buộc lượt gợi ý trước) → (ràng buộc, câu hỏi lại nếu thiếu)."""
+    budget = None
+    if intent.budget_text:
+        budget = parse_budget(intent.budget_text)
+        if budget is None:
+            return None, ASK_BUDGET
+    c = Constraints(budget=budget, budget_op=(intent.budget_op or "lt") if budget else None,
+                    temp=intent.temp, no_coffee=bool(intent.no_coffee),
+                    size=intent.size if intent.size in ("S", "M", "L") else None,
+                    like=(intent.like or "").strip() or None)
+    if not intent.cheaper:
+        return c, None
+    if not previous or not previous.get("min_price"):
+        return None, ASK_CHEAPER
+    # Giữ điều kiện cũ khách chưa nói lại; ngân sách = món rẻ nhất vừa gợi ý, bỏ các món đã gợi ý.
+    return Constraints(budget=int(previous["min_price"]), budget_op="lt",
+                       temp=c.temp or previous.get("temp"),
+                       no_coffee=c.no_coffee or bool(previous.get("no_coffee")),
+                       size=c.size or previous.get("size"), like=c.like or previous.get("like"),
+                       exclude=tuple(previous.get("shown") or ())), None
+
+
+def fit(p: dict, c: Constraints) -> tuple[str, int] | None:
+    """(size, giá) rẻ nhất thỏa mọi ràng buộc cứng; None nếu món bị loại."""
+    if p.get("is_available") is False or p.get("id") in c.exclude:
+        return None
+    if c.temp and p.get("temperature") not in (c.temp, "both"):  # thiếu nóng/đá → loại
+        return None
+    if c.no_coffee and has_coffee(p) is not False:  # thiếu thành phần → không coi là "không cà phê"
+        return None
+    prices = [(s, v) for s, v in (p.get("price") or {}).items()
+              if s in PRICE_SIZES and isinstance(v, int) and not isinstance(v, bool) and v > 0]
+    if c.size:
+        prices = [(s, v) for s, v in prices if s == c.size]
+    if c.budget is not None:
+        prices = [(s, v) for s, v in prices
+                  if (v < c.budget if c.budget_op == "lt" else v <= c.budget)]
+    if not prices:
+        return None
+    return min(prices, key=lambda sv: (sv[1], PRICE_SIZES.index(sv[0])))
+
+
+def _likes(p: dict, like: str | None) -> bool:
+    if not like:
+        return False
+    hay = normalize(" ".join([p.get("name", ""), p.get("category", "")]
+                             + [str(i) for i in p.get("ingredients") or []]))
+    words = normalize(like).removeprefix("mon ").removeprefix("co ").strip()
+    return bool(words) and re.search(rf"(?<!\w){re.escape(words)}(?!\w)", hay) is not None
+
+
+def describe(c: Constraints) -> str:
+    """Ràng buộc bằng chữ ("món đá không cà phê dưới 30.000đ") — ghi vào câu trả lời để model
+    đọc lịch sử là chép lại được ở câu nối tiếp."""
+    temp = {"hot": "nóng", "cold": "đá"}.get(c.temp or "")
+    like = c.like.removeprefix("món ").strip() if c.like else None
+    parts = ["món"]
+    if like and not like.startswith("có "):
+        parts.append(like)
+    if temp:
+        parts.append(temp)
+    if like and like.startswith("có "):
+        parts.append(like)
+    if c.size:
+        parts.append(f"size {c.size}")
+    if c.no_coffee:
+        parts.append("không cà phê")
+    if c.budget is not None:
+        parts.append(("dưới " if c.budget_op == "lt" else "tối đa ") + money(c.budget))
+    return " ".join(parts)
+
+
+def _item(p: dict, size_price: tuple[str, int], reasons: list[str]) -> dict:
+    size, price = size_price
+    return {"product_id": p.get("id"), "name": p.get("name", ""), "size": size, "price": price,
+            "image_url": p.get("image_url") or "", "reason": ", ".join(reasons[:2])}
+
+
+def _extra_reasons(p: dict, c: Constraints) -> list[str]:
+    out = []
+    if _likes(p, c.like):
+        out.append(f"đúng món {c.like.removeprefix('món ').strip()} bạn muốn")
+    if c.no_coffee:
+        out.append("không có cà phê")
+    return out
+
+
+def _relax(products: list[dict], c: Constraints) -> str:
+    """Không có món nào: gợi ý nới ĐÚNG 1 ràng buộc (ngân sách → nóng/đá → không cà phê)."""
+    head = f"Dạ, hiện quán không có {describe(c)}."
+    if c.budget is not None:
+        loose = replace(c, budget=None, budget_op=None)
+        found = [(fp, p) for p in products if (fp := fit(p, loose))]
+        if found:
+            (size, price), p = min(found, key=lambda x: (x[0][1], normalize(x[1].get("name", ""))))
+            size_text = "" if size == "default" else f" size {size}"
+            return (f"{head} {describe(loose).capitalize()} rẻ nhất là {p.get('name')}{size_text} "
+                    f"{money(price)}. Bạn muốn xem các món tối đa {money(price)} không?")
+    for name, word in (("temp", {"hot": "nóng", "cold": "đá"}.get(c.temp or "")),
+                       ("no_coffee", "không cà phê" if c.no_coffee else "")):
+        if not word:
+            continue
+        loose = replace(c, **{name: None if name == "temp" else False})
+        n = sum(1 for p in products if fit(p, loose))
+        if n:
+            return f"{head} Nếu bỏ điều kiện \"{word}\" thì có {n} món. Bạn muốn xem không?"
+    return f"{head} Bạn thử đổi điều kiện giúp mình nhé."
+
+
+def recommend(products: list[dict], intent, *, weather: Weather | None = None,
+              purchases: dict[str, int] | None = None, popular: dict[str, int] | None = None,
+              previous: dict | None = None, thresholds: Thresholds = Thresholds()) -> Result:
+    """Ý định recommend → 2 tab × tối đa 3 món, không trùng.
+
+    purchases: {product_id: số ly khách đã mua (đơn hoàn tất)}; popular: {product_id: số ly 30 ngày}.
+    previous: `constraints` của lượt gợi ý trước (cho "rẻ hơn chút").
+    """
+    c, ask = constraints_from(intent, previous)
+    if c is None:
+        return Result("clarify", ask)
+    purchases, popular = purchases or {}, popular or {}
+    cands = [(p, fp) for p in products if (fp := fit(p, c))]
+    if not cands:
+        return Result("clarify", _relax(products, c))
+
+    # Khách đã nói rõ nóng/đá thì thời tiết không đổi thứ tự (đã lọc đúng ý khách).
+    pref = None if c.temp else weather_pref(weather, thresholds)
+    bought = any(purchases.get(p.get("id"), 0) > 0 for p, _ in cands)
+
+    def w_score(p):
+        kind = p.get("temperature")
+        return 2 if kind == pref else 1 if kind == "both" else 0
+
+    def personal_tab(pool):
+        if not (pref or bought):
+            return []
+        ranked = sorted(pool, key=lambda x: (-(w_score(x[0]) if pref else 0),
+                                             -purchases.get(x[0].get("id"), 0),
+                                             -_likes(x[0], c.like), normalize(x[0].get("name", ""))))
+        out = []
+        for p, fp in ranked[:PER_TAB]:
+            reasons = []
+            if pref and w_score(p) > 0:
+                if pref == "cold":
+                    reasons.append(f"trời đang {round(weather.temp_c)}°C, món đá cho mát")
+                elif weather.rainy and weather.temp_c > thresholds.hot_max:
+                    reasons.append("trời đang mưa, uống nóng cho ấm")
+                else:
+                    reasons.append(f"trời đang {round(weather.temp_c)}°C, uống nóng cho ấm")
+            n = purchases.get(p.get("id"), 0)
+            if n:
+                reasons.append("bạn hay gọi món này" if n >= 2 else "bạn từng gọi món này")
+            out.append(_item(p, fp, reasons + _extra_reasons(p, c)))
+        return out
+
+    def popular_tab(pool):
+        ranked = sorted(pool, key=lambda x: (-popular.get(x[0].get("id"), 0), -_likes(x[0], c.like),
+                                             normalize(x[0].get("name", ""))))
+        out = []
+        for p, fp in ranked[:PER_TAB]:
+            n = popular.get(p.get("id"), 0)
+            reasons = [f"bán {n} ly trong 30 ngày qua"] if n > 0 else []
+            out.append(_item(p, fp, reasons + _extra_reasons(p, c)))
+        return out
+
+    def without(items):
+        taken = {i["product_id"] for i in items}
+        return [x for x in cands if x[0].get("id") not in taken]
+
+    # Tab khách hỏi tới được chọn trước: "món nào bán chạy nhất" → tab Bán chạy giữ đúng món bán chạy thật,
+    # tab Dành cho bạn lấy phần còn lại; câu gợi ý thường → ngược lại.
+    if intent.popular:
+        popular_items = popular_tab(cands)
+        personal = personal_tab(without(popular_items))
+    else:
+        personal = personal_tab(cands)
+        popular_items = popular_tab(without(personal))
+
+    default_tab = "popular" if intent.popular or not personal else "personal"
+    has_rule = c != Constraints(exclude=c.exclude)
+    text = f"Dạ, {describe(c)} cho bạn:" if has_rule else "Dạ, mình gợi ý cho bạn nhé:"
+    if intent.popular:
+        text = f"Dạ, {describe(c)} bán chạy của quán:" if has_rule else "Dạ, món bán chạy của quán:"
+    has_orders = any(n > 0 for n in purchases.values())
+    if not personal and not has_orders:  # khách đã có đơn (chỉ là không hợp điều kiện) → không nhắc
+        text += " " + (HINT_NO_DATA if weather is None else HINT_NO_ORDERS)
+
+    shown = [i["product_id"] for i in personal + popular_items]
+    saved = {k: v for k, v in asdict(c).items() if k != "exclude" and v not in (None, False)}
+    saved.update(shown=shown, min_price=min(i["price"] for i in personal + popular_items))
+    return Result("recommend", text, personal, popular_items, default_tab, saved)

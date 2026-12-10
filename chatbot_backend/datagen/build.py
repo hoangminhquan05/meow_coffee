@@ -16,6 +16,7 @@ from app import answers
 from app.catalog import match
 from app.llm import SYSTEM_PROMPT, user_prompt
 from app.menu import Menu
+from app.recommend import Weather, parse_budget, recommend
 from app.schemas import Intent, checked
 
 from . import seeds
@@ -29,16 +30,25 @@ SEED = 20261209
 DEMO_SHOP = {"address": "123 Nguyễn Văn Cừ, Quận 5, TP.HCM", "phone": "0901234567",
              "open_time": "07:00", "close_time": "22:00", "online_paused": False}
 
-# Số mẫu (train, val) mỗi nhóm — tổng train 2 100, val 210.
+# Số mẫu (train, val) mỗi nhóm — tổng train 2 660, val 270 (v3: + 500 / 51 mẫu gợi ý món).
 TARGETS = {
     "price_size": (220, 22), "price": (140, 14), "sizes": (100, 10),
     "availability": (160, 16), "ingredients": (240, 24), "temperature": (160, 16),
     "faq_address": (70, 7), "faq_phone": (60, 6), "faq_hours": (70, 7),
     "not_menu": (80, 8), "greet": (90, 9), "clarify": (160, 16), "handoff": (250, 25),
+    # 10/12/2026: caffeine → handoff (trước đây gán nhầm thành hỏi thành phần)
+    "caffeine": (60, 8),
     # hội thoại nhiều lượt (300 / 30)
     "mt_same": (130, 13), "mt_pick": (50, 5), "mt_switch": (60, 6), "mt_long": (30, 3),
     "mt_dangling": (15, 2), "mt_ignore": (15, 2),
+    # 11/12/2026 (v3): gợi ý món — 480 câu nhãn recommend + 20 câu hỏi món ngay sau lượt gợi ý
+    "rec_basic": (330, 33), "rec_popular": (50, 6),
+    "rec_cheaper": (50, 5), "rec_more": (50, 5), "rec_after": (20, 2),
 }
+REC_SINGLE = ("rec_basic", "rec_popular")
+REC_MULTI = ("rec_cheaper", "rec_more", "rec_after")
+# Điều kiện được giữ ở câu nối tiếp (popular / cheaper chỉ thuộc về câu nói ra nó).
+REC_CARRY = ("size", "temp", "budget_text", "budget_op", "no_coffee", "like")
 MENU_GROUPS = ["price_size", "price", "sizes", "availability", "ingredients", "temperature"]
 TEMP_GROUPS = ("price_size", "price", "sizes", "availability")  # nhóm được kèm temp
 NON_DISH_GROUPS = ["faq_address", "faq_phone", "faq_hours", "greet", "handoff"]
@@ -84,6 +94,67 @@ class Builder:
         temp = self.rng.choice(["hot", "cold"])
         return self.rng.choice(seeds.TEMP_PHRASES[temp]), temp
 
+    def money_phrase(self):
+        n = self.rng.choice(seeds.MONEY_AMOUNTS)
+        fmt = self.rng.choice(seeds.MONEY_FORMATS)
+        if "{tens}" in fmt and n % 10:
+            fmt = "{n}k"
+        text = fmt.format(n=n, tens=n // 10)
+        assert parse_budget(text) is not None, text
+        return text
+
+    def rec_fill(self, tpl: str) -> tuple[dict, dict]:
+        """Điền chỗ trống của câu gợi ý → (fill, nhãn suy ra từ chỗ trống, chưa có budget_text/like)."""
+        fill, label = {}, {}
+        for slot in ("want", "want_cold", "want_hot"):
+            if f"{{{slot}}}" in tpl:
+                kind = self.rng.choice(["hot", "cold"]) if slot == "want" else slot[5:]
+                fill[slot] = self.rng.choice(seeds.WANT_PHRASES[kind])
+                label["temp"] = kind
+        for slot, op in (("money", "lt"), ("money_le", "lte")):
+            if f"{{{slot}}}" in tpl:
+                fill[slot] = self.money_phrase()
+                label["budget_op"] = op
+        if "{nocf}" in tpl:
+            fill["nocf"] = self.rng.choice(seeds.NOCF_PHRASES)
+            label["no_coffee"] = True
+        if "{like}" in tpl:
+            fill["like"] = self.rng.choice(seeds.LIKE_PHRASES)
+        if "{size}" in tpl:
+            fill["size"], label["size"] = self.size_phrase()
+        return fill, label
+
+    def rec_single(self, group: str, split: str, template: str | None = None):
+        pool = seeds.REC_TEMPLATES if group == "rec_basic" else seeds.REC_POPULAR
+        tpl = template or self.rng.choice(pool[split])
+        fill, label = self.rec_fill(tpl)
+        msg, roles = self.make_message(tpl, fill)
+        label = self._rec_label(label, roles, popular=group == "rec_popular")
+        return msg, label, tpl
+
+    @staticmethod
+    def _rec_label(label: dict, roles: dict, **flags) -> Intent:
+        label = dict(label, action="recommend")
+        if "money" in roles:
+            label["budget_text"] = roles["money"]
+        if "like" in roles:
+            label["like"] = roles["like"]
+        label.update({k: True for k, v in flags.items() if v})
+        intent = Intent(**label)
+        assert checked(intent) == intent, label
+        if intent.budget_text:
+            assert parse_budget(intent.budget_text) is not None, intent.budget_text
+        return intent
+
+    def rec_text(self, intent: Intent) -> tuple[str, str]:
+        """Câu trả lời gợi ý THẬT của backend (app/recommend.py) — thời tiết / lịch sử mua ngẫu nhiên
+        để có đủ dạng câu ("…cho bạn:", "…bán chạy của quán:", câu mời chia sẻ vị trí, câu nới điều kiện)."""
+        weather = self.rng.choice([None, Weather(18), Weather(26), Weather(33), Weather(24, True)])
+        bought = {p["id"]: 2 for p in self.rng.sample(self.products, self.rng.choice([0, 0, 2]))}
+        popular = {p["id"]: n for p, n in zip(self.rng.sample(self.products, 4), (40, 25, 12, 5))}
+        r = recommend(self.products, intent, weather=weather, purchases=bought, popular=popular)
+        return r.status, r.text
+
     def make_message(self, template, fill, real_name=None, generic=False, fillers=True):
         """Thêm lỗi gõ; tên món thật sau lỗi gõ phải vẫn khớp đúng món (không thì gõ lại)."""
         for attempt in range(12):
@@ -107,7 +178,7 @@ class Builder:
                 pool = seeds.FOODS + (seeds.INVENTED_TRAIN if split == "train"
                                       else seeds.INVENTED_VAL)
                 fill["dish"] = self.rng.choice(pool)
-            elif group == "handoff":
+            elif group in ("handoff", "caffeine"):
                 fill["dish"] = self.pick_dish(split, invented_share=0.2)[0]
             else:
                 fill["dish"], real, generic = self.pick_dish(split)
@@ -137,12 +208,46 @@ class Builder:
         return msg, intent, tpl, real
 
     def pair(self, msg, intent):
+        if intent.action == "recommend":
+            return {"user": msg, "assistant": self.rec_text(intent)[1]}
         return {"user": msg, "assistant": answers.answer(intent, self.menu)[1]}
 
+    def rec_multi(self, group, split):
+        """Lượt gợi ý có thật trước (có món để gợi ý), rồi câu nối tiếp."""
+        while True:
+            msg1, first, _ = self.rec_single("rec_basic", split)
+            status, text = self.rec_text(first)
+            if status == "recommend":
+                break
+        history = [{"user": msg1, "assistant": text}]
+        if self.rng.random() < 0.3:  # đôi khi có lượt cũ hơn không liên quan
+            history = self.random_history(split, self.rng.randint(1, 2)) + history
+        if group == "rec_after":  # hỏi một món cụ thể → search_menu như thường
+            msg, intent, _, _ = self.single_turn(self.rng.choice(MENU_GROUPS), split)
+            return history, msg, intent
+        carry = {k: v for k, v in first.model_dump(exclude_none=True).items() if k in REC_CARRY}
+        if group == "rec_cheaper":
+            msg, _ = self.make_message(self.rng.choice(seeds.REC_CHEAPER[split]), {})
+            return history, msg, self._rec_label(carry, {}, cheaper=True)
+        tpl = self.rng.choice(seeds.REC_MORE[split])
+        fill, label = self.rec_fill(tpl)
+        msg, roles = self.make_message(tpl, fill)
+        if "money" in roles:  # số tiền mới thay số cũ
+            carry.pop("budget_text", None)
+        return history, msg, self._rec_label({**carry, **label}, roles)
+
     def random_history(self, split, n, groups=None):
+        """groups=NON_DISH_GROUPS → lịch sử KHÔNG được nhắc món nào, kể cả câu khách gõ
+        (vd "dị ứng sữa uống bạc xỉu được không" → bỏ, không thì câu hỏi lại hết mơ hồ)."""
+        no_dish = groups is NON_DISH_GROUPS
         groups = groups or MENU_GROUPS + NON_DISH_GROUPS
-        return [self.pair(*self.single_turn(self.rng.choice(groups), split)[:2])
-                for _ in range(n)]
+        out = []
+        while len(out) < n:
+            msg, intent, tpl, _ = self.single_turn(self.rng.choice(groups), split)
+            if no_dish and "{dish" in tpl:
+                continue
+            out.append(self.pair(msg, intent))
+        return out
 
     def dish_turn(self, split, single=True):
         """Lượt hỏi về 1 món thật (khớp đúng 1 món) → (pair, intent, tên chuẩn, group)."""
@@ -238,8 +343,14 @@ class Builder:
         if group.startswith("mt_"):
             history, msg, intent = self.multi_turn(group, split)
             tpl = group
+        elif group in REC_MULTI:
+            history, msg, intent = self.rec_multi(group, split)
+            tpl = group
         else:
-            msg, intent, tpl, _ = self.single_turn(group, split)
+            if group in REC_SINGLE:
+                msg, intent, tpl = self.rec_single(group, split)
+            else:
+                msg, intent, tpl, _ = self.single_turn(group, split)
             history = []
             if self.rng.random() < P_HISTORY:
                 # clarify chỉ được kèm lịch sử KHÔNG nhắc món (không thì câu hết mơ hồ)
@@ -311,6 +422,34 @@ def write(splits, builder: Builder):
                             lab["temp"] = "hot"
                     ex = tpl.format(**fill)
                     w.writerow([split, group, tpl, ex, json.dumps(lab, ensure_ascii=False)])
+        demo = {"want": "mát", "want_cold": "mát", "want_hot": "ấm", "money": "30k",
+                "money_le": "30k", "nocf": "không cà phê", "like": "trà", "size": "size L"}
+        for group, pool in (("rec_basic", seeds.REC_TEMPLATES), ("rec_popular", seeds.REC_POPULAR),
+                            ("rec_cheaper", seeds.REC_CHEAPER), ("rec_more", seeds.REC_MORE)):
+            for split in ("train", "val"):
+                for tpl in pool[split]:
+                    lab = {"action": "recommend"}
+                    if "{want_hot}" in tpl:
+                        lab["temp"] = "hot"
+                    elif "{want" in tpl:
+                        lab["temp"] = "cold"
+                    if "{money}" in tpl:
+                        lab.update(budget_text="30k", budget_op="lt")
+                    if "{money_le}" in tpl:
+                        lab.update(budget_text="30k", budget_op="lte")
+                    if "{nocf}" in tpl:
+                        lab["no_coffee"] = True
+                    if "{like}" in tpl:
+                        lab["like"] = "trà"
+                    if "{size}" in tpl:
+                        lab["size"] = "L"
+                    if group == "rec_popular":
+                        lab["popular"] = True
+                    if group == "rec_cheaper":
+                        lab["cheaper"] = True
+                    note = " (+ điều kiện lượt trước)" if group in ("rec_cheaper", "rec_more") else ""
+                    w.writerow([split, group, tpl, tpl.format(**demo),
+                                json.dumps(lab, ensure_ascii=False) + note])
     with (OUT / "review_sample.csv").open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(["nhóm", "lịch sử (lượt cuối)", "khách hỏi", "nhãn"])

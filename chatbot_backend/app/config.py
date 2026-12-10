@@ -7,6 +7,10 @@ Backend dùng khóa service account (Admin SDK bỏ qua firestore.rules), nên m
 - không có biến *_EMULATOR_HOST (tránh nửa thật nửa giả);
 - file URL+token của model trên Kaggle (KAGGLE_LLM_FILE) cũng phải nằm ngoài repo.
 Phạm vi đọc/ghi Firestore được giới hạn riêng trong `firebase.py`.
+
+Giai đoạn 2: key OpenWeatherMap, ngưỡng thời tiết, thời hạn cache món bán chạy đọc từ `chatbot_backend/.env` (đã gitignore;
+mẫu ở `.env.example`). Biến môi trường thật (vd. từ env.ps1) luôn được ưu tiên hơn `.env`.
+Thiếu key → backend vẫn chạy, chỉ bỏ yếu tố thời tiết.
 """
 
 import json
@@ -14,8 +18,11 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 PROJECT_ID = "meowcoffee-cb07b"
 REPO_ROOT = Path(__file__).resolve().parents[2]
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 EMULATOR_VARS = ("FIRESTORE_EMULATOR_HOST", "FIREBASE_AUTH_EMULATOR_HOST")
 
 
@@ -27,11 +34,21 @@ DEFAULT_LLM_FILE = r"D:\mq\DACN2\secrets\kaggle_llm.json"
 
 
 @dataclass(frozen=True)
+class WeatherConfig:
+    api_key: str | None  # OWM_API_KEY; None → không gọi thời tiết
+    cold_min: float = 30.0  # WEATHER_COLD_MIN: ≥ → ưu tiên món lạnh (Q6)
+    hot_max: float = 22.0  # WEATHER_HOT_MAX: ≤ (hoặc mưa) → ưu tiên món nóng
+    cache_seconds: int = 600  # WEATHER_CACHE_SECONDS
+
+
+@dataclass(frozen=True)
 class Config:
     project_id: str
     credentials_path: Path
     llm_file: Path  # JSON {url, token, model} chép từ notebook Kaggle (xem llm_endpoint.py)
     use_mock_llm: bool
+    weather: WeatherConfig = WeatherConfig(api_key=None)
+    popular_cache_seconds: int = 3600  # POPULAR_CACHE_SECONDS: giữ "món bán chạy 30 ngày" bao lâu
 
 
 def _require(name: str) -> str:
@@ -75,7 +92,34 @@ def _llm_file() -> Path:
     return path
 
 
-def load() -> Config:
+def _number(name: str, default: float, low: float, high: float) -> float:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        raise ConfigError(f"{name}={raw!r} không phải số") from None
+    if not low <= value <= high:
+        raise ConfigError(f"{name}={value} phải trong khoảng {low}–{high}")
+    return value
+
+
+def _weather() -> WeatherConfig:
+    cfg = WeatherConfig(
+        api_key=os.environ.get("OWM_API_KEY", "").strip() or None,
+        cold_min=_number("WEATHER_COLD_MIN", 30.0, -20, 50),
+        hot_max=_number("WEATHER_HOT_MAX", 22.0, -20, 50),
+        cache_seconds=int(_number("WEATHER_CACHE_SECONDS", 600, 0, 86400)),
+    )
+    if cfg.hot_max >= cfg.cold_min:
+        raise ConfigError("WEATHER_HOT_MAX phải nhỏ hơn WEATHER_COLD_MIN")
+    return cfg
+
+
+def load(env_file: Path | None = None) -> Config:
+    # override=False: biến đã có trong môi trường (env.ps1, test) không bị .env ghi đè
+    load_dotenv(env_file or ENV_FILE, override=False)
     for name in EMULATOR_VARS:
         if os.environ.get(name):
             raise ConfigError(
@@ -90,4 +134,6 @@ def load() -> Config:
         llm_file=_llm_file(),
         # Mặc định gọi model thật trên Kaggle; MockLLM chỉ khi ghi rõ USE_MOCK_LLM=1.
         use_mock_llm=os.environ.get("USE_MOCK_LLM", "0") == "1",
+        weather=_weather(),
+        popular_cache_seconds=int(_number("POPULAR_CACHE_SECONDS", 3600, 0, 86400)),
     )

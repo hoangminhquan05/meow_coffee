@@ -1,6 +1,15 @@
 import 'package:flutter/foundation.dart';
 
 import '../services/assistant_service.dart';
+import '../widgets/map_location_picker.dart' show LocationError, getCurrentPosition;
+
+/// Lấy vị trí hiện tại (GPS); lỗi / từ chối quyền → ném [LocationError]. Test thay bằng bản giả.
+typedef Locate = Future<AssistantLocation> Function();
+
+Future<AssistantLocation> _gps() async {
+  final pos = await getCurrentPosition();
+  return AssistantLocation(pos.latitude, pos.longitude);
+}
 
 /// Một bong bóng trong màn trợ lý.
 class AssistantMessage {
@@ -14,20 +23,42 @@ class AssistantMessage {
   /// Tin của khách gửi lỗi → hiện "Gửi lại".
   final String? error;
 
+  /// Tin của khách: gửi lại sau câu hỏi vị trí (backend dùng ý định đã đọc, không gọi model lần 2).
+  /// Tin trợ lý `askLocation`: mã để trả lời.
+  final String? pendingId;
+
+  /// Tin trợ lý `recommend`: thẻ món 2 tab.
+  final RecommendTabs? tabs;
+
+  /// Hiện dòng chú thích "Gợi ý dựa trên…" (lần đầu trong phiên, dưới tab "Dành cho bạn").
+  final bool showNote;
+
   const AssistantMessage({
     required this.fromUser,
     required this.text,
     this.status = AssistantStatus.reply,
     this.requestId,
     this.error,
+    this.pendingId,
+    this.tabs,
+    this.showNote = false,
   });
 
-  AssistantMessage copyWith({String? error, bool clearError = false}) => AssistantMessage(
+  AssistantMessage copyWith({
+    String? error,
+    bool clearError = false,
+    String? requestId,
+    String? pendingId,
+  }) =>
+      AssistantMessage(
         fromUser: fromUser,
         text: text,
         status: status,
-        requestId: requestId,
+        requestId: requestId ?? this.requestId,
         error: clearError ? null : (error ?? this.error),
+        pendingId: pendingId ?? this.pendingId,
+        tabs: tabs,
+        showNote: showNote,
       );
 }
 
@@ -35,8 +66,16 @@ class AssistantMessage {
 class AssistantController extends ChangeNotifier {
   final AssistantApi api;
   final String uid;
+  final Locate locate;
 
-  AssistantController(this.api, {required this.uid});
+  AssistantController(this.api, {required this.uid, Locate? locate}) : locate = locate ?? _gps;
+
+  /// Vị trí / lựa chọn "Bỏ qua" chỉ nhớ trong phiên chat này (controller tạo mới khi vào lại màn
+  /// hoặc đổi tài khoản → quên). Đã có thì gửi kèm mọi câu → không bao giờ bị hỏi vị trí lần 2.
+  AssistantLocation? location;
+  bool locationSkipped = false;
+  bool locating = false; // đang lấy GPS
+  bool _noteShown = false;
 
   /// Cũ → mới (tin đầu danh sách là tin cũ nhất).
   final List<AssistantMessage> messages = [];
@@ -62,7 +101,7 @@ class AssistantController extends ChangeNotifier {
   static List<AssistantMessage> _fromPairs(List<AssistantPair> newestFirst) => [
         for (final p in newestFirst.reversed) ...[
           AssistantMessage(fromUser: true, text: p.user),
-          AssistantMessage(fromUser: false, text: p.assistant, status: p.status),
+          AssistantMessage(fromUser: false, text: p.assistant, status: p.status, tabs: p.tabs),
         ],
       ];
 
@@ -109,9 +148,65 @@ class AssistantController extends ChangeNotifier {
   Future<void> send(String text) async {
     final message = text.trim();
     if (message.isEmpty || sending) return;
+    // Câu hỏi vị trí chưa trả lời không còn ý nghĩa khi khách hỏi câu khác.
+    messages.removeWhere((m) => m.status == AssistantStatus.askLocation);
     final mine = AssistantMessage(fromUser: true, text: message, requestId: newRequestId());
     messages.add(mine);
     await _deliver(mine);
+  }
+
+  /// Câu hỏi của khách ngay trước tin hỏi vị trí [ask].
+  AssistantMessage? _questionOf(AssistantMessage ask) {
+    final i = messages.indexOf(ask);
+    if (i <= 0 || !messages[i - 1].fromUser) return null;
+    return messages[i - 1];
+  }
+
+  /// Trả lời câu hỏi vị trí: [location] null = "Bỏ qua". Gửi lại câu hỏi với request_id MỚI
+  /// (request_id cũ sẽ trả lại đúng câu hỏi vị trí) + pending_id.
+  Future<void> answerLocation(AssistantMessage ask, {AssistantLocation? location}) async {
+    final question = _questionOf(ask);
+    if (question == null || sending) return;
+    if (location != null) {
+      this.location = location;
+      locationSkipped = false;
+    } else {
+      locationSkipped = true;
+    }
+    messages.remove(ask);
+    final again = question.copyWith(
+        clearError: true, requestId: newRequestId(), pendingId: ask.pendingId);
+    messages[messages.indexOf(question)] = again;
+    await _deliver(again);
+  }
+
+  /// "Dùng vị trí hiện tại". Trả về lỗi tiếng Việt (từ chối quyền, tắt GPS…) để màn hình mở bản đồ;
+  /// null = đã gửi.
+  Future<String?> useCurrentLocation(AssistantMessage ask) async {
+    if (locating || sending) return null;
+    locating = true;
+    _notify();
+    final AssistantLocation here;
+    try {
+      here = await locate();
+    } on LocationError catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Không lấy được vị trí hiện tại';
+    } finally {
+      locating = false;
+      _notify();
+    }
+    if (_disposed || !messages.contains(ask)) return null;
+    await answerLocation(ask, location: here);
+    return null;
+  }
+
+  /// Nút "Cập nhật vị trí" trên thanh tiêu đề: đổi vị trí cho các câu gợi ý sau.
+  void setLocation(AssistantLocation value) {
+    location = value;
+    locationSkipped = false;
+    _notify();
   }
 
   /// Gửi lại tin lỗi với cùng request_id.
@@ -128,9 +223,24 @@ class AssistantController extends ChangeNotifier {
     sending = true;
     _notify();
     try {
-      final turn = await api.send(mine.text, mine.requestId!);
+      final turn = await api.send(
+        mine.text,
+        mine.requestId!,
+        pendingId: mine.pendingId,
+        location: location,
+        locationSkipped: locationSkipped,
+      );
       if (gen != _generation || _disposed) return; // lịch sử đã bị xóa trong lúc chờ
-      messages.add(AssistantMessage(fromUser: false, text: turn.text, status: turn.status));
+      final note = !_noteShown && (turn.tabs?.personal.isNotEmpty ?? false);
+      if (note) _noteShown = true;
+      messages.add(AssistantMessage(
+        fromUser: false,
+        text: turn.text,
+        status: turn.status,
+        tabs: turn.tabs,
+        pendingId: turn.pendingId,
+        showNote: note,
+      ));
     } catch (e) {
       if (gen != _generation || _disposed) return;
       final i = messages.indexOf(mine);

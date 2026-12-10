@@ -58,6 +58,17 @@ def test_clarify_history_never_mentions_a_dish(builder):
             assert not any(name in h["assistant"] for name in builder.names)
 
 
+def test_clarify_history_user_turns_never_name_a_dish(builder):
+    """Khách cũng không được tự gõ tên món trong lịch sử (vd hỏi dị ứng kèm tên món)."""
+    from app.catalog import match
+    for group in ("clarify", "mt_dangling"):
+        for _ in range(80):
+            row = builder.sample(group, "train")
+            history, _ = parse_user(row["prompt"][1]["content"])
+            for h in history:
+                assert not match(h["user"], builder.products), (group, h["user"])
+
+
 def _make_test_module():
     import importlib.util
     from pathlib import Path
@@ -104,6 +115,35 @@ def test_query_not_copied_is_reported(tmp_path):
     assert errors and "không chép" in errors[0]
 
 
+CAFFEINE = ("cafein", "caffein", "cafêin", "decaf", "ca phe in", "cà phê in")
+
+
+def _has_caffeine(text):
+    from app.catalog import normalize
+    t = text.lower()
+    return any(w in t for w in CAFFEINE) or "cafein" in normalize(text).replace(" ", "")
+
+
+def test_caffeine_questions_are_handoff_never_ingredients(builder):
+    """Caffeine là một chất, menu không lưu → không trả bằng thành phần (10/12/2026)."""
+    for split in ("train", "val"):
+        for _ in range(40):
+            row = builder.sample("caffeine", split)
+            assert json.loads(row["completion"][0]["content"]) == {"action": "handoff"}
+    for group in ("ingredients", "mt_same", "mt_switch"):
+        for _ in range(150):
+            row = builder.sample(group, "train")
+            _, message = parse_user(row["prompt"][1]["content"])
+            if _has_caffeine(message):
+                assert json.loads(row["completion"][0]["content"])["action"] == "handoff", message
+
+
+def test_mock_llm_hands_off_caffeine():
+    from app.llm import MockLLM
+    for q in ("Trà vải có cafein không", "matcha co caffeine ko", "quán có decaf không"):
+        assert MockLLM().intent([], q).action == "handoff", q
+
+
 def test_temp_label_only_for_price_sizes_availability(builder):
     seen = set()
     for group in ("price_size", "price", "sizes", "availability", "temperature"):
@@ -114,3 +154,63 @@ def test_temp_label_only_for_price_sizes_availability(builder):
                 seen.add(group)
                 assert intent["field"] != "temperature"
     assert seen == {"price_size", "price", "sizes", "availability"}
+
+
+# ---- dataset v3: gợi ý món ------------------------------------------------------------
+
+from app.llm import SYSTEM_PROMPT  # noqa: E402
+from app.recommend import parse_budget  # noqa: E402
+
+REC_GROUPS = ("rec_basic", "rec_popular", "rec_cheaper", "rec_more")
+
+
+def _rows(builder, group, split="train", n=40):
+    return [builder.sample(group, split) for _ in range(n)]
+
+
+def test_prompt_has_recommend_and_keeps_caffeine_handoff():
+    assert "- recommend:" in SYSTEM_PROMPT
+    handoff = SYSTEM_PROMPT.split("- handoff:", 1)[1]
+    assert "caffeine" in handoff and "xin gợi ý" not in handoff
+
+
+@pytest.mark.parametrize("group", REC_GROUPS)
+def test_recommend_labels_copy_customer_words(builder, group):
+    for row in _rows(builder, group):
+        assert check_row(row) == []
+        history, message = parse_user(row["prompt"][1]["content"])
+        label = json.loads(row["completion"][0]["content"])
+        assert label["action"] == "recommend"
+        said = [message] + [h["user"] for h in history]
+        for key in ("budget_text", "like"):
+            if key in label:
+                assert any(label[key] in s for s in said), (key, label, message)
+        if "budget_text" in label:
+            assert label["budget_op"] in ("lt", "lte") and parse_budget(label["budget_text"])
+        assert ("popular" in label) == (group == "rec_popular")
+        assert ("cheaper" in label) == (group == "rec_cheaper")
+
+
+def test_followups_keep_previous_constraints(builder):
+    for row in _rows(builder, "rec_cheaper", n=60):
+        history, _ = parse_user(row["prompt"][1]["content"])
+        label = json.loads(row["completion"][0]["content"])
+        first = history[-1]["user"]
+        if "budget_text" in label:  # điều kiện cũ chép từ câu gợi ý trước của khách
+            assert label["budget_text"] in first
+
+
+def test_money_phrases_all_parse(builder):
+    for _ in range(300):
+        assert parse_budget(builder.money_phrase()) is not None
+
+
+def test_unsupported_preferences_stay_handoff():
+    handoff = seeds.TEMPLATES["handoff"]["train"]
+    for text in ("gợi ý món ít ngọt", "món nào tốt cho sức khỏe", "uống gì cho tỉnh"):
+        assert text in handoff
+    for moved in ("nên uống gì", "món bán chạy nhất là gì", "có món nào dưới 30k không"):
+        assert moved not in handoff
+    # "không caffeine" vẫn chuyển nhân viên; "không cà phê" là gợi ý (phân biệt bằng chữ, không bằng nghĩa)
+    assert "món nào không có caffeine" in seeds.TEMPLATES["caffeine"]["train"]
+    assert not any("caffein" in p or "cafein" in p for p in seeds.NOCF_PHRASES)

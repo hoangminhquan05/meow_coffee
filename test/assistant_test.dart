@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -8,16 +9,35 @@ import 'package:meow_coffee/core/enums.dart';
 import 'package:meow_coffee/core/route_guard.dart';
 import 'package:meow_coffee/providers/assistant_controller.dart';
 import 'package:meow_coffee/services/assistant_service.dart';
+import 'package:meow_coffee/widgets/assistant_recommend.dart';
+import 'package:meow_coffee/widgets/map_location_picker.dart' show LocationError;
 
 AssistantPair _pair(int i, {AssistantStatus status = AssistantStatus.reply}) =>
     AssistantPair(id: 't$i', user: 'hỏi $i', assistant: 'đáp $i', status: status);
 
+/// Một lần gọi send của app (để kiểm tra pending_id / vị trí gửi kèm).
+typedef Sent = ({
+  String message,
+  String requestId,
+  String? pendingId,
+  AssistantLocation? location,
+  bool skipped,
+});
+
+const _item = RecommendItem(productId: 'p1', name: 'Trà mãng cầu', size: 'S', price: 17000,
+    reason: 'bạn hay gọi món này');
+const _hot = RecommendItem(productId: 'p2', name: 'Cà phê sữa', size: 'M', price: 22000,
+    reason: 'bán 120 ly trong 30 ngày qua');
+const _one = RecommendItem(productId: 'p3', name: 'Bánh flan', size: 'default', price: 15000);
+
 /// Backend giả: lịch sử mới → cũ, phân trang 2 cặp, gửi có thể chặn để giả lập chờ model.
+/// Câu có chữ "gợi ý": chưa có vị trí/bỏ qua/pending → ask_location; có → recommend.
 class FakeApi implements AssistantApi {
   List<AssistantPair> store; // mới → cũ
   Completer<AssistantTurn>? gate;
   Object? sendError;
-  final sent = <(String, String)>[];
+  final calls = <Sent>[];
+  List<(String, String)> get sent => [for (final c in calls) (c.message, c.requestId)];
   int clears = 0;
 
   FakeApi([List<AssistantPair>? items]) : store = items ?? [];
@@ -31,10 +51,33 @@ class FakeApi implements AssistantApi {
   }
 
   @override
-  Future<AssistantTurn> send(String message, String requestId) async {
-    sent.add((message, requestId));
+  Future<AssistantTurn> send(
+    String message,
+    String requestId, {
+    String? pendingId,
+    AssistantLocation? location,
+    bool locationSkipped = false,
+  }) async {
+    calls.add((message: message, requestId: requestId, pendingId: pendingId,
+        location: location, skipped: locationSkipped));
     if (sendError != null) throw sendError!;
     if (gate != null) return gate!.future;
+    if (message.contains('gợi ý')) {
+      if (location == null && !locationSkipped && pendingId == null) {
+        return const AssistantTurn(
+            status: AssistantStatus.askLocation, text: 'xem thời tiết?', pendingId: 'pend-1');
+      }
+      return AssistantTurn(
+        status: AssistantStatus.recommend,
+        text: 'Dạ, mình gợi ý cho bạn nhé:',
+        id: 'r1',
+        tabs: RecommendTabs(
+          personal: location == null ? const [] : const [_item],
+          popular: const [_hot],
+          defaultTab: location == null ? RecommendTab.popular : RecommendTab.personal,
+        ),
+      );
+    }
     return AssistantTurn(status: AssistantStatus.reply, text: 'Dạ, $message');
   }
 
@@ -112,6 +155,153 @@ void main() {
     });
   });
 
+  group('Gợi ý món + hỏi vị trí', () {
+    const here = AssistantLocation(21.0285, 105.8542);
+
+    Future<(AssistantController, FakeApi)> asked({Locate? locate}) async {
+      final api = FakeApi();
+      final c = AssistantController(api, uid: 'A', locate: locate ?? () async => here);
+      await c.send('gợi ý món cho mình');
+      expect(c.messages.last.status, AssistantStatus.askLocation);
+      expect(c.messages.last.pendingId, 'pend-1');
+      return (c, api);
+    }
+
+    test('Dùng vị trí hiện tại → gửi lại có tọa độ + pending_id + request_id mới', () async {
+      final (c, api) = await asked();
+      await c.useCurrentLocation(c.messages.last);
+      expect(api.calls.length, 2);
+      final again = api.calls.last;
+      expect(again.pendingId, 'pend-1');
+      expect(again.location, same(here));
+      expect(again.requestId, isNot(api.calls.first.requestId));
+      // câu hỏi vị trí biến mất; còn câu của khách + câu gợi ý (giống lịch sử trên server)
+      expect(c.messages.map((m) => m.status),
+          [AssistantStatus.reply, AssistantStatus.recommend]);
+      expect(c.messages.first.text, 'gợi ý món cho mình');
+      final tabs = c.messages.last.tabs!;
+      expect(tabs.personal.single.name, 'Trà mãng cầu');
+      expect(tabs.defaultTab, RecommendTab.personal);
+      expect(c.messages.last.showNote, isTrue);
+    });
+
+    test('từ chối quyền vị trí → trả lỗi để mở bản đồ, chưa gửi gì', () async {
+      final (c, api) = await asked(
+          locate: () async => throw const LocationError('Bạn chưa cho phép app dùng vị trí'));
+      final ask = c.messages.last;
+      expect(await c.useCurrentLocation(ask), 'Bạn chưa cho phép app dùng vị trí');
+      expect(api.calls.length, 1);
+      expect(c.messages.last, same(ask));
+      expect(c.locating, isFalse);
+      // chọn trên bản đồ
+      await c.answerLocation(ask, location: const AssistantLocation(10.77, 106.7));
+      expect(api.calls.last.location!.lat, 10.77);
+      expect(c.location!.lng, 106.7);
+    });
+
+    test('Bỏ qua → gửi location_skipped; chỉ còn tab Bán chạy, không chú thích', () async {
+      final (c, api) = await asked();
+      await c.answerLocation(c.messages.last);
+      expect(api.calls.last.skipped, isTrue);
+      expect(api.calls.last.location, isNull);
+      expect(api.calls.last.pendingId, 'pend-1');
+      expect(c.messages.last.tabs!.personal, isEmpty);
+      expect(c.messages.last.showNote, isFalse);
+    });
+
+    test('câu gợi ý thứ 2 trong phiên gửi kèm vị trí ngay, không hỏi lại', () async {
+      final (c, api) = await asked();
+      await c.useCurrentLocation(c.messages.last);
+      await c.send('gợi ý món khác đi');
+      expect(api.calls.length, 3);
+      expect(api.calls.last.location, same(here));
+      expect(api.calls.last.pendingId, isNull);
+      expect(c.messages.last.status, AssistantStatus.recommend);
+      expect(c.messages.last.showNote, isFalse); // chú thích chỉ lần đầu trong phiên
+    });
+
+    test('hỏi câu khác khi chưa trả lời vị trí → bỏ câu hỏi vị trí', () async {
+      final (c, _) = await asked();
+      await c.send('bạc xỉu bao nhiêu');
+      expect(c.messages.where((m) => m.status == AssistantStatus.askLocation), isEmpty);
+    });
+
+    test('phiên mới (vào lại màn / đăng xuất) → quên vị trí', () async {
+      final (c, _) = await asked();
+      await c.useCurrentLocation(c.messages.last);
+      expect(c.location, isNotNull);
+      final fresh = AssistantController(FakeApi(), uid: 'A');
+      expect(fresh.location, isNull);
+      expect(fresh.locationSkipped, isFalse);
+    });
+
+    test('lịch sử có lượt gợi ý → vẽ lại thẻ món', () async {
+      final api = FakeApi([
+        const AssistantPair(id: 't1', user: 'gợi ý món', assistant: 'Dạ', status:
+            AssistantStatus.recommend, tabs: RecommendTabs(popular: [_hot])),
+      ]);
+      final c = AssistantController(api, uid: 'A');
+      await c.loadInitial();
+      expect(c.messages.last.tabs!.popular.single.productId, 'p2');
+    });
+  });
+
+  group('RecommendCards', () {
+    Future<void> pump(WidgetTester t, RecommendTabs tabs,
+        {bool note = false, void Function(RecommendItem)? onOpen}) =>
+        t.pumpWidget(MaterialApp(
+            home: Scaffold(body: RecommendCards(tabs: tabs, showNote: note, onOpen: onOpen))));
+
+    testWidgets('mở đúng default_tab, chuyển tab được, thẻ hiện đủ thông tin', (t) async {
+      await pump(t, const RecommendTabs(personal: [_item], popular: [_hot, _one],
+          defaultTab: RecommendTab.popular), note: true);
+      expect(find.text('Cà phê sữa'), findsOneWidget);
+      expect(find.text('Size M · 22.000đ'), findsOneWidget);
+      expect(find.text('Bánh flan'), findsOneWidget);
+      expect(find.text('15.000đ'), findsOneWidget); // món 1 cỡ: không ghi size
+      expect(find.text('bán 120 ly trong 30 ngày qua'), findsOneWidget);
+      expect(find.text('Trà mãng cầu'), findsNothing);
+      expect(find.text(RecommendCards.note), findsNothing); // chú thích chỉ ở tab cá nhân
+
+      await t.tap(find.byKey(const Key('tab-personal')));
+      await t.pump();
+      expect(find.text('Trà mãng cầu'), findsOneWidget);
+      expect(find.text('Cà phê sữa'), findsNothing);
+      expect(find.text(RecommendCards.note), findsOneWidget);
+    });
+
+    testWidgets('personal rỗng → chỉ 1 tab, không có nút chuyển', (t) async {
+      await pump(t, const RecommendTabs(popular: [_hot], defaultTab: RecommendTab.personal));
+      expect(find.byKey(const Key('tab-personal')), findsNothing);
+      expect(find.byKey(const Key('tab-popular')), findsNothing);
+      expect(find.text('Bán chạy'), findsOneWidget);
+      expect(find.text('Cà phê sữa'), findsOneWidget);
+    });
+
+    testWidgets('bấm thẻ → mở món đúng product_id', (t) async {
+      RecommendItem? opened;
+      await pump(t, const RecommendTabs(personal: [_item], popular: [_hot],
+          defaultTab: RecommendTab.personal), onOpen: (i) => opened = i);
+      await t.tap(find.byKey(const Key('recommend-item-p1')));
+      expect(opened?.productId, 'p1');
+    });
+
+    testWidgets('3 nút vị trí gọi đúng hàm; đang bận thì khóa', (t) async {
+      final taps = <String>[];
+      Widget buttons(bool busy) => MaterialApp(home: Scaffold(body: AskLocationButtons(
+          busy: busy, onCurrent: () => taps.add('gps'), onMap: () => taps.add('map'),
+          onSkip: () => taps.add('skip'))));
+      await t.pumpWidget(buttons(false));
+      for (final k in ['location-current', 'location-map', 'location-skip']) {
+        await t.tap(find.byKey(Key(k)));
+      }
+      expect(taps, ['gps', 'map', 'skip']);
+      await t.pumpWidget(buttons(true));
+      await t.tap(find.byKey(const Key('location-skip')));
+      expect(taps.length, 3);
+    });
+  });
+
   group('AssistantService', () {
     test('gửi kèm token, request_id; đọc JSON tiếng Việt', () async {
       late http.Request seen;
@@ -134,6 +324,48 @@ void main() {
       expect(seen.headers['authorization'], 'Bearer tok');
       expect(jsonDecode(seen.body), {'message': 'bạc xỉu L', 'request_id': 'abcdef123456'});
       expect(turn.text, 'Dạ, Bạc Xỉu size L giá 35.000đ ạ.');
+    });
+
+    test('gửi pending_id + vị trí / bỏ qua; đọc ask_location và thẻ món', () async {
+      final bodies = <Map<String, dynamic>>[];
+      var reply = <String, dynamic>{
+        'status': 'ask_location', 'text': 'xem thời tiết?', 'created_at': 'x', 'id': null,
+        'pending_id': 'pend-xyz-1234567890',
+      };
+      final client = MockClient((req) async {
+        bodies.add(jsonDecode(req.body) as Map<String, dynamic>);
+        return http.Response.bytes(utf8.encode(jsonEncode(reply)), 200);
+      });
+      final s = AssistantService(baseUrl: 'http://h', client: client, token: () async => 't');
+      final ask = await s.send('gợi ý món', 'req00001');
+      expect(bodies.last, {'message': 'gợi ý món', 'request_id': 'req00001'});
+      expect(ask.status, AssistantStatus.askLocation);
+      expect(ask.pendingId, 'pend-xyz-1234567890');
+
+      reply = {
+        'status': 'recommend', 'text': 'Dạ', 'created_at': 'x', 'id': 'r1',
+        'default_tab': 'personal',
+        'tabs': {
+          'personal': [
+            {'product_id': 'p1', 'name': 'Trà', 'size': 'S', 'price': 17000,
+              'image_url': '', 'reason': 'bạn hay gọi món này'},
+          ],
+          'popular': [],
+        },
+      };
+      final rec = await s.send('gợi ý món', 'req00002',
+          pendingId: ask.pendingId, location: const AssistantLocation(21.03, 105.85));
+      expect(bodies.last['pending_id'], 'pend-xyz-1234567890');
+      expect(bodies.last['location'], {'lat': 21.03, 'lng': 105.85});
+      expect(bodies.last.containsKey('location_skipped'), isFalse);
+      expect(rec.status, AssistantStatus.recommend);
+      expect(rec.tabs!.defaultTab, RecommendTab.personal);
+      expect(rec.tabs!.personal.single.price, 17000);
+      expect(rec.tabs!.popular, isEmpty);
+
+      await s.send('gợi ý món', 'req00003', locationSkipped: true);
+      expect(bodies.last['location_skipped'], isTrue);
+      expect(bodies.last.containsKey('location'), isFalse);
     });
 
     test('lịch sử có cursor; lỗi 401 / mất kết nối thành câu tiếng Việt', () async {

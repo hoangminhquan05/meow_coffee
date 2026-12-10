@@ -4,7 +4,13 @@
     GET    /assistant/history?limit=&cursor=     xem lịch sử, mới → cũ
     DELETE /assistant/history                    xóa toàn bộ lịch sử của chính mình
 
-uid luôn lấy từ Firebase ID token, không nhận uid từ client. Chạy:
+uid luôn lấy từ Firebase ID token, không nhận uid từ client.
+
+Gợi ý món (giai đoạn 2): action `recommend` → 2 tab thẻ món. Nếu app chưa gửi `location` hay
+`location_skipped` → trả `ask_location` + `pending_id` (không lưu lịch sử); app gửi lại câu hỏi với
+request_id MỚI + pending_id → dùng lại ý định đã đọc, không gọi model lần 2. Tọa độ không lưu, không log.
+
+Chạy:
     . .\\scripts\\env.ps1
     .venv\\Scripts\\uvicorn.exe app.main:create_app --factory --host 127.0.0.1 --port 8000
 Mặc định gọi model thật trên Kaggle (cần notebook đang chạy); $env:USE_MOCK_LLM='1' để dùng MockLLM.
@@ -12,20 +18,25 @@ Mặc định gọi model thật trên Kaggle (cần notebook đang chạy); $en
 
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable
 
 from fastapi import FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import answers, history
+from . import answers, history, recommend
 from .menu import Menu
+from .pending import PendingIntents
 from .schemas import ChatRequest, HistoryPage, Turn, checked
 
 log = logging.getLogger("chatbot")
 READY_TIMEOUT = 20  # giây chờ listener nạp menu khi khởi động
+ASK_LOCATION = "Dạ, mình xem thời tiết chỗ bạn để gợi ý món hợp hơn nhé?"
+SOURCE_TIMEOUT = 5  # giây chờ tối đa thời tiết / đơn hàng; quá → bỏ yếu tố đó
+_POOL = ThreadPoolExecutor(max_workers=16, thread_name_prefix="recommend")
 
 
 @dataclass
@@ -36,6 +47,12 @@ class Deps:
     history: object  # FirestoreHistory | MemoryHistory
     on_startup: Callable[[], None] = lambda: None
     on_shutdown: Callable[[], None] = lambda: None
+    # ---- gợi ý món (giai đoạn 2); None = bỏ yếu tố đó ----
+    weather: object | None = None  # WeatherClient (.get(lat, lng)); None khi chưa có OWM_API_KEY
+    purchases: object | None = None  # PurchaseHistory (.counts(uid))
+    popular: object | None = None  # PopularItems (.counts())
+    thresholds: recommend.Thresholds = recommend.Thresholds()
+    pending: PendingIntents = field(default_factory=PendingIntents)
 
 
 def _production_deps() -> Deps:
@@ -43,6 +60,9 @@ def _production_deps() -> Deps:
     from .llm import MockLLM, OllamaLLM
     from .llm_endpoint import EndpointFile
     from .menu import watch
+    from .popular import PopularItems
+    from .purchases import PurchaseHistory
+    from .weather import WeatherClient
 
     # Log của chatbot (không bao giờ ghi nội dung câu hỏi hay token)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s %(message)s")
@@ -51,9 +71,14 @@ def _production_deps() -> Deps:
     menu = Menu()
     llm = MockLLM() if cfg.use_mock_llm else OllamaLLM(EndpointFile(cfg.llm_file))
     watches: list = []
+    w = cfg.weather
+    weather = WeatherClient(w.api_key, cache_seconds=w.cache_seconds) if w.api_key else None
+    popular = PopularItems(firebase.orders_since, cache_seconds=cfg.popular_cache_seconds)
 
     def start():
         watches.extend(watch(menu, firebase))
+        _POOL.submit(popular.counts)  # nạp sẵn món bán chạy → câu gợi ý đầu tiên không phải chờ
+        log.info("Thời tiết: %s", "OpenWeatherMap" if weather else "TẮT (chưa có OWM_API_KEY trong .env)")
         if not menu.wait_ready(READY_TIMEOUT):
             log.warning("Chưa nạp xong menu sau %ss — /assistant/chat trả 503 tới khi xong",
                         READY_TIMEOUT)
@@ -64,12 +89,37 @@ def _production_deps() -> Deps:
             w.unsubscribe()
 
     return Deps(menu=menu, llm=llm, verify_uid=firebase.verify_uid,
-                history=history.FirestoreHistory(firebase), on_startup=start, on_shutdown=stop)
+                history=history.FirestoreHistory(firebase), on_startup=start, on_shutdown=stop,
+                weather=weather, purchases=PurchaseHistory(firebase.customer_orders), popular=popular,
+                thresholds=recommend.Thresholds(cold_min=w.cold_min, hot_max=w.hot_max))
 
 
 def _turn(item: dict) -> Turn:
-    return Turn(status=item["status"], text=item["assistant"],
-                created_at=item["created_at"], id=item["id"])
+    return Turn(status=item["status"], text=item["assistant"], created_at=item["created_at"],
+                id=item["id"], **_cards(item))
+
+
+def _cards(data: dict) -> dict:
+    """tabs + default_tab chỉ có ở lượt gợi ý; lượt khác không gửi 2 trường này (giữ y hệt giai đoạn 1)."""
+    return {k: data[k] for k in ("tabs", "default_tab") if data.get(k) is not None}
+
+
+def _previous(recent: list[dict]) -> dict | None:
+    """Ràng buộc của lượt gợi ý gần nhất trong ngữ cảnh (cho "rẻ hơn chút")."""
+    for turn in reversed(recent):  # recent: cũ → mới
+        if turn.get("status") == "recommend" and isinstance(turn.get("constraints"), dict):
+            return turn["constraints"]
+    return None
+
+
+def _result(future, default, name: str):
+    if future is None:
+        return default
+    try:
+        return future.result(timeout=SOURCE_TIMEOUT)
+    except Exception as e:  # noqa: BLE001 — thiếu 1 yếu tố vẫn gợi ý được
+        log.warning("gợi ý: bỏ %s (%s)", name, type(e).__name__)
+        return default
 
 
 def create_app(deps: Deps | None = None) -> FastAPI:
@@ -102,7 +152,8 @@ def create_app(deps: Deps | None = None) -> FastAPI:
     def health():
         return {"ok": True, "menu_ready": deps.menu.ready}
 
-    @app.post("/assistant/chat", response_model=Turn)
+    # exclude_unset: trường giai đoạn 2 (tabs, pending_id…) chỉ xuất hiện khi có → app cũ không đổi
+    @app.post("/assistant/chat", response_model=Turn, response_model_exclude_unset=True)
     def chat(body: ChatRequest, authorization: str | None = Header(None)) -> Turn:
         uid = uid_from(authorization)
         if not deps.menu.ready:
@@ -114,32 +165,74 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             return _turn(start.existing)
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
-        # 2) Lần gọi A → Intent; lỗi/timeout → không đoán, không lưu (gửi lại được)
+        # 2) Lần gọi A → Intent; lỗi/timeout → không đoán, không lưu (gửi lại được).
+        #    Gửi lại sau ask_location (pending_id hợp lệ) → dùng ý định đã đọc, không gọi model lần 2.
         started = time.perf_counter()
-        recent = [{"user": t["user"], "assistant": t["assistant"]} for t in start.recent]
-        try:
-            intent = checked(deps.llm.intent(recent, body.message))
-        except Exception as e:
-            log.warning("Lần gọi A lỗi: %s", type(e).__name__)
-            return Turn(status="handoff", text=answers.AI_DOWN, created_at=now)
+        intent = deps.pending.take(body.pending_id, uid, body.message)
+        reused = intent is not None
+        if intent is None:
+            recent = [{"user": t["user"], "assistant": t["assistant"]} for t in start.recent]
+            try:
+                intent = checked(deps.llm.intent(recent, body.message))
+            except Exception as e:
+                log.warning("Lần gọi A lỗi: %s", type(e).__name__)
+                return Turn(status="handoff", text=answers.AI_DOWN, created_at=now, id=None)
 
         # 3) câu trả lời từ dữ liệu thật
-        status, text = answers.answer(intent, deps.menu)
+        extra: dict = {}
+        if intent.action == "recommend":
+            previous = _previous(start.recent)
+            constraints, ask = recommend.constraints_from(intent, previous)
+            if ask:  # thiếu ngân sách đọc được / "rẻ hơn" mà chưa gợi ý gì → hỏi lại, không cần vị trí
+                status, text = "clarify", ask
+            elif needs_location(body, constraints):
+                pending_id = deps.pending.put(uid, body.message, intent)
+                log.info("chat action=recommend status=ask_location %.0fms",
+                         (time.perf_counter() - started) * 1000)
+                return Turn(status="ask_location", text=ASK_LOCATION, created_at=now, id=None,
+                            pending_id=pending_id)
+            else:
+                r = suggest(uid, intent, body, previous)
+                status, text = r.status, r.text
+                if r.status == "recommend":
+                    extra = {"tabs": {"personal": r.personal, "popular": r.popular},
+                             "default_tab": r.default_tab, "constraints": r.constraints}
+        else:
+            status, text = answers.answer(intent, deps.menu)
 
         # 4) lưu bằng transaction: bỏ nếu lịch sử vừa bị xóa trong lúc chờ model
         turn_id = history.new_turn_id(body.request_id)
         data = {"user": body.message, "assistant": text, "status": status,
-                "request_id": body.request_id, "created_at": now}
+                "request_id": body.request_id, "created_at": now, **extra}
         saved = deps.history.save(uid, start, turn_id, data)
-        log.info("chat action=%s status=%s save=%s %.0fms", intent.action, status,
-                 saved if isinstance(saved, str) else "dup",
+        log.info("chat action=%s status=%s save=%s%s %.0fms", intent.action, status,
+                 saved if isinstance(saved, str) else "dup", " pending" if reused else "",
                  (time.perf_counter() - started) * 1000)
         if isinstance(saved, dict):  # 2 request cùng request_id chạy song song
             return _turn(saved)
         return Turn(status=status, text=text, created_at=now,
-                    id=turn_id if saved == history.SAVED else None)
+                    id=turn_id if saved == history.SAVED else None, **_cards(extra))
 
-    @app.get("/assistant/history", response_model=HistoryPage)
+    def needs_location(body: ChatRequest, constraints) -> bool:
+        """Chỉ hỏi vị trí khi thời tiết thật sự đổi được gợi ý: đã bật thời tiết, app chưa gửi
+        vị trí / chưa bỏ qua, và khách CHƯA tự nói nóng/đá (nói rồi thì thời tiết không đổi thứ tự)."""
+        return (deps.weather is not None and body.location is None and not body.location_skipped
+                and not constraints.temp)
+
+    def suggest(uid: str, intent, body: ChatRequest, previous) -> recommend.Result:
+        """Thời tiết, đơn của khách, món bán chạy đọc SONG SONG (≈ chậm nhất trong ba)."""
+        loc = body.location
+        f_weather = (_POOL.submit(deps.weather.get, loc.lat, loc.lng)
+                     if deps.weather is not None and loc is not None else None)
+        f_bought = _POOL.submit(deps.purchases.counts, uid) if deps.purchases else None
+        f_popular = _POOL.submit(deps.popular.counts) if deps.popular else None
+        return recommend.recommend(
+            deps.menu.products(), intent, weather=_result(f_weather, None, "thời tiết"),
+            purchases=_result(f_bought, {}, "lịch sử mua"),
+            popular=_result(f_popular, {}, "món bán chạy"), previous=previous,
+            thresholds=deps.thresholds)
+
+    @app.get("/assistant/history", response_model=HistoryPage, response_model_exclude_unset=True)
     def get_history(authorization: str | None = Header(None),
                     limit: int = Query(20, ge=1, le=history.MAX_PAGE),
                     cursor: str | None = Query(None, pattern=history.TURN_ID.pattern)):

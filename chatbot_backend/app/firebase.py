@@ -2,20 +2,27 @@
 
 Admin SDK bỏ qua firestore.rules nên backend tự giới hạn phạm vi:
 - CHỈ ĐỌC: `products`, `settings/shop`;
+- CHỈ ĐỌC, đúng 2 truy vấn cố định (giai đoạn 2, gợi ý món): `orders` của chính khách (lịch sử mua)
+  và `orders` 30 ngày gần nhất (món bán chạy) — chỉ lấy trường `status` + `items`;
 - ĐỌC/GHI/XÓA: `assistant_chats/{uid}` (và các subcollection bên dưới).
 Mọi truy cập Firestore trong backend phải đi qua các hàm ở đây; không dùng `db()`
 trực tiếp ở module khác và không nhận đường dẫn Firestore từ client hay model.
 """
 
+from datetime import datetime
+
 import firebase_admin
 from firebase_admin import auth, credentials, firestore
-from google.cloud.firestore import Client, CollectionReference, DocumentReference
+from google.cloud.firestore import Client, CollectionReference, DocumentReference, Query
+from google.cloud.firestore_v1.base_query import FieldFilter
 
 from .config import Config
 
 PRODUCTS = "products"
 SETTINGS_SHOP = ("settings", "shop")
 ASSISTANT_CHATS = "assistant_chats"
+ORDERS = "orders"
+ORDER_FIELDS = ["status", "items"]  # không đọc tên, số điện thoại, địa chỉ của khách
 
 _app: firebase_admin.App | None = None
 _db: Client | None = None
@@ -47,6 +54,28 @@ def products() -> CollectionReference:
 def shop_settings() -> DocumentReference:
     """`settings/shop` — CHỈ được đọc."""
     return _client().collection(SETTINGS_SHOP[0]).document(SETTINGS_SHOP[1])
+
+
+def customer_orders(uid: str, limit: int) -> list[dict]:
+    """Đơn ONLINE gần nhất của khách `uid` (uid lấy từ `verify_uid`). Dùng index có sẵn
+    `channel + customer.id + created_at desc`. Đơn tại quầy chưa gắn khách nên không có ở đây."""
+    if not uid or "/" in uid:
+        raise ValueError("uid không hợp lệ")
+    q = (_client().collection(ORDERS)
+         .where(filter=FieldFilter("channel", "==", "online"))
+         .where(filter=FieldFilter("customer.id", "==", uid))
+         .order_by("created_at", direction=Query.DESCENDING)
+         .limit(limit)
+         .select(ORDER_FIELDS))
+    return [d.to_dict() or {} for d in q.stream()]
+
+
+def orders_since(start: datetime) -> list[dict]:
+    """Mọi đơn (online + tại quầy) tạo từ `start` — giống màn Thống kê admin (index 1 trường tự có)."""
+    q = (_client().collection(ORDERS)
+         .where(filter=FieldFilter("created_at", ">=", start))
+         .select(ORDER_FIELDS))
+    return [d.to_dict() or {} for d in q.stream()]
 
 
 # ---- Đọc/ghi lịch sử chat AI ----------------------------------------------

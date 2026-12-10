@@ -1,9 +1,10 @@
-# Backend chatbot giai đoạn 1 (Firebase thật meowcoffee-cb07b; model chạy trên Kaggle).
+# Backend chatbot (Firebase thật meowcoffee-cb07b; model chạy trên Kaggle; giai đoạn 2: OpenWeatherMap).
 fastapi
 uvicorn[standard]
 firebase-admin
 google-cloud-firestore
 httpx
+python-dotenv  # đọc .env (key OpenWeatherMap, giai đoạn 2)
 pydantic
 rapidfuzz
 pytest

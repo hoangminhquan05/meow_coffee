@@ -69,6 +69,9 @@ Thử tay trên app (Chrome, 09/12/2026): mỗi lượt 1,1–2,2 s tính cả F
 - **Không tư vấn dị ứng/sức khỏe**: luôn chuyển nhân viên. Trên tập test vẫn có 1 câu không dấu lọt
   ("ba bau uong ca phe muoi co sao ko a" → trả danh sách thành phần thay vì chuyển nhân viên). Nếu train lại:
   thêm mẫu sức khỏe/dị ứng viết không dấu.
+- **Caffeine (lỗi nhãn của bản này)**: dataset v1 gán "{món} có cafein không" là hỏi thành phần, nên model v1
+  trả danh sách thành phần. Caffeine là một chất, menu không lưu. Dataset v2 (10/12/2026) đổi thành chuyển nhân viên;
+  cần train lại. Chi tiết: `notes/dataset_review.md`.
 - **Không xem/đặt đơn hàng, thanh toán, khuyến mãi**: chuyển nhân viên.
 - **Câu ngoài phạm vi** (thời tiết, chuyện phiếm…): chuyển nhân viên, không trò chuyện tự do.
 - **Nóng/đá viết dính vào tên món** ("cafe sữa đá", "bac xiu da"): hay chép "đá" vào tên món thay vì `temp = cold`.
