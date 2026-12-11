@@ -1,4 +1,4 @@
-"""API /assistant/chat — gợi ý món (giai đoạn 2, bước 7): hỏi vị trí, pending_id, 2 tab.
+"""API /assistant/chat — gợi ý món (giai đoạn 2, bước 7): hỏi vị trí, pending_id, 1 tab.
 
 Menu chụp sẵn + FakeLLM đếm số lần gọi + thời tiết / đơn hàng / bán chạy giả (không đụng mạng, Firebase).
 """
@@ -15,7 +15,7 @@ from app.history import MemoryHistory
 from fake_llm import FakeLLM
 from app.main import ASK_LOCATION, Deps, create_app
 from app.pending import PendingIntents
-from app.recommend import HINT_NO_DATA, Weather
+from app.recommend import Weather
 
 TOKENS = {"token-A": "uid-A", "token-B": "uid-B"}
 
@@ -28,7 +28,8 @@ def fake_verify(token: str) -> str:
 A = {"Authorization": "Bearer token-A"}
 B = {"Authorization": "Bearer token-B"}
 LOC = {"lat": 21.028511, "lng": 105.804817}
-ASK = "gợi ý món cho mình với"
+ASK = "gợi ý món trà cho mình với"  # có điều kiện (loại thích) → tab Dành cho bạn → hỏi vị trí
+GENERAL = "gợi ý món cho mình với"  # hỏi chung chung → chỉ tab Bán chạy, không hỏi vị trí
 
 
 class CountingLLM(FakeLLM):
@@ -124,9 +125,8 @@ def test_resend_with_pending_id_skips_model(setup):
         assert deps.llm.calls == 1  # không gọi model lần 2
         assert r["status"] == "recommend" and r["id"]
         assert deps.weather.calls == [(LOC["lat"], LOC["lng"])]
-        personal, popular = r["tabs"]["personal"], r["tabs"]["popular"]
-        assert 0 < len(personal) <= 3 and 0 < len(popular) <= 3
-        assert not set(names(personal)) & set(names(popular))
+        personal = r["tabs"]["personal"]
+        assert 0 < len(personal) <= 3 and r["tabs"]["popular"] == []
         assert personal[0]["name"] == "Trà mãng cầu" and r["default_tab"] == "personal"
         assert set(personal[0]) == {"product_id", "name", "size", "price", "image_url", "reason"}
         # dùng 1 lần: gửi lại cùng pending_id → gọi model như thường
@@ -189,23 +189,34 @@ def test_bad_pending_id_or_location_rejected(setup):
 
 # ---- khi nào KHÔNG hỏi vị trí ---------------------------------------------------------
 
-def test_skipped_new_customer_gets_popular_tab_only(setup):
+def test_general_question_popular_tab_without_location(setup):
     client, deps = setup()
     with client:
-        r = send(client, headers=B, location_skipped=True)
+        r = send(client, GENERAL)
         assert r["status"] == "recommend" and r["tabs"]["personal"] == []
         assert r["default_tab"] == "popular" and len(r["tabs"]["popular"]) == 3
-        assert r["text"].endswith(HINT_NO_DATA)
-        assert deps.weather.calls == [] and deps.purchases.calls == ["uid-B"]
+        assert r["text"] == "Dạ, món bán chạy của quán:"
+        assert deps.weather.calls == [] and deps.purchases.calls == []  # tab Bán chạy không cần
         assert all("trời" not in i["reason"] for i in r["tabs"]["popular"])
 
 
+def test_skipped_new_customer_still_gets_personal_tab(setup):
+    client, deps = setup()
+    with client:
+        r = send(client, headers=B, location_skipped=True)
+        assert r["status"] == "recommend" and r["default_tab"] == "personal"
+        assert len(r["tabs"]["personal"]) == 3 and r["tabs"]["popular"] == []
+        assert "đặt thử đơn" not in r["text"] and "thời tiết" not in r["text"]
+        assert deps.weather.calls == [] and deps.purchases.calls == ["uid-B"]
+
+
 def test_popular_question_opens_popular_tab(setup):
-    client, _ = setup()
+    client, deps = setup()
     with client:
         r = send(client, "món nào bán chạy nhất", location=LOC)
         assert r["status"] == "recommend" and r["default_tab"] == "popular"
-        assert names(r["tabs"]["popular"])[0] == "Cà phê sữa"
+        assert names(r["tabs"]["popular"])[0] == "Cà phê sữa" and r["tabs"]["personal"] == []
+        assert deps.weather.calls == []  # có vị trí nhưng tab Bán chạy không dùng thời tiết
 
 
 def test_customer_said_temp_no_location_needed(setup):
@@ -250,6 +261,19 @@ def test_cheaper_follow_up_uses_saved_constraints(setup):
         assert cards and all(i["price"] < cheapest for i in cards)
         assert not set(names(cards)) & set(shown)
         assert again["text"].startswith(f"Dạ, món không cà phê dưới {money(cheapest)}")
+        assert again["default_tab"] == "personal"
+
+
+def test_cheaper_after_popular_tab_stays_popular_no_location(setup):
+    client, deps = setup()
+    with client:
+        first = send(client, GENERAL)
+        cheapest = min(i["price"] for i in first["tabs"]["popular"])
+        again = send(client, "rẻ hơn chút")  # không gửi vị trí: tab Bán chạy không cần
+        assert again["status"] == "recommend" and again["default_tab"] == "popular"
+        assert again["tabs"]["personal"] == []
+        assert all(i["price"] < cheapest for i in again["tabs"]["popular"])
+        assert deps.weather.calls == []
 
 
 def test_same_request_id_returns_same_cards(setup):
@@ -264,19 +288,22 @@ def test_source_failure_still_recommends(setup, ids):
     client, _ = setup(purchases=FakePurchases(fail=True), weather=FakeWeather(None))
     with client:
         r = send(client, location=LOC)
-        assert r["status"] == "recommend" and r["tabs"]["personal"] == []
-        assert len(r["tabs"]["popular"]) == 3
+        assert r["status"] == "recommend" and r["tabs"]["popular"] == []
+        assert len(r["tabs"]["personal"]) == 3  # vẫn gợi ý đúng điều kiện, chỉ thiếu lý do
+        assert all("trời" not in i["reason"] and "bạn hay gọi" not in i["reason"]
+                   for i in r["tabs"]["personal"])
 
 
 def test_purchases_read_for_token_uid_only(setup, ids):
-    client, deps = setup(weather=FakeWeather(Weather(26)))  # 26 °C: chỉ lịch sử mua quyết định tab cá nhân
+    client, deps = setup(weather=FakeWeather(Weather(26)))  # 26 °C trung lập: chỉ lịch sử mua đổi thứ tự
     with client:
         a = send(client, location=LOC)
         b = send(client, headers=B, location=LOC)
         assert deps.purchases.calls == ["uid-A", "uid-B"]
         assert names(a["tabs"]["personal"])[0] == "Trà mãng cầu"
-        assert a["tabs"]["personal"][0]["reason"] == "bạn hay gọi món này"
-        assert b["tabs"]["personal"] == []
+        assert a["tabs"]["personal"][0]["reason"].startswith("bạn hay gọi món này")
+        assert names(b["tabs"]["personal"])[0] == "Trà sữa hạt dẻ"  # B chưa mua → theo số ly bán
+        assert all("bạn hay gọi" not in i["reason"] for i in b["tabs"]["personal"])
 
 
 def test_phase1_responses_unchanged(setup):

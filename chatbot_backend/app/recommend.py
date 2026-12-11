@@ -72,7 +72,7 @@ def has_coffee(product: dict) -> bool | None:
     return any(_COFFEE_RE.search(normalize(i)) for i in ingredients)
 
 
-# ---- Bước 3: lọc ràng buộc cứng + xếp hạng 2 tab ------------------------------------------
+# ---- Bước 3: lọc ràng buộc cứng + xếp hạng 1 tab ------------------------------------------
 # Hàm thuần: menu, ý định, thời tiết, lịch sử mua, số ly bán chạy đều truyền vào → test dễ, không mạng.
 
 from dataclasses import asdict, dataclass, field, replace  # noqa: E402
@@ -83,9 +83,6 @@ PER_TAB = 3
 PRICE_SIZES = ("S", "M", "L", "default")
 ASK_BUDGET = "Dạ, bạn muốn món dưới bao nhiêu tiền ạ? (ví dụ: dưới 30k)"
 ASK_CHEAPER = "Dạ, bạn muốn rẻ hơn khoảng bao nhiêu ạ? Bạn nói giúp mình ngân sách nhé (ví dụ: dưới 25k)."
-HINT_NO_DATA = ("Cho mình xem thời tiết chỗ bạn hoặc đặt thử đơn đầu tiên để mình gợi ý hợp bạn "
-                "hơn nhé.")
-HINT_NO_ORDERS = "Bạn đặt thử đơn đầu tiên để lần sau mình gợi ý hợp bạn hơn nhé."
 
 
 @dataclass(frozen=True)
@@ -244,10 +241,29 @@ def _relax(products: list[dict], c: Constraints) -> str:
     return f"{head} Bạn thử đổi điều kiện giúp mình nhé."
 
 
+_RULE_KEYS = ("budget", "temp", "no_coffee", "size", "like")
+
+
+def is_personal(intent, c: Constraints, previous: dict | None = None) -> bool:
+    """Chỉ MỘT tab mỗi câu gợi ý (11/12/2026):
+    - khách nói rõ điều kiện (ngân sách, nóng/đá, không cà phê, loại thích, size) → "Dành cho bạn",
+      đúng điều kiện đó; loại thích → thời tiết → lịch sử mua chỉ dùng để XẾP THỨ TỰ trong tab;
+    - hỏi chung chung ("nên uống gì") hoặc hỏi món bán chạy → chỉ "Bán chạy" (có điều kiện thì vẫn lọc);
+    - "rẻ hơn chút" → GIỮ tab của lượt gợi ý trước (lượt trước là Bán chạy thì vẫn Bán chạy).
+    """
+    if intent.popular:
+        return False
+    if intent.cheaper and previous:
+        if "tab" in previous:
+            return previous["tab"] == "personal"
+        return any(previous.get(k) for k in _RULE_KEYS)  # lịch sử trước khi lưu "tab"
+    return c != Constraints(exclude=c.exclude)
+
+
 def recommend(products: list[dict], intent, *, weather: Weather | None = None,
               purchases: dict[str, int] | None = None, popular: dict[str, int] | None = None,
               previous: dict | None = None, thresholds: Thresholds = Thresholds()) -> Result:
-    """Ý định recommend → 2 tab × tối đa 3 món, không trùng.
+    """Ý định recommend → MỘT tab × tối đa 3 món (xem is_personal()).
 
     purchases: {product_id: số ly khách đã mua (đơn hoàn tất)}; popular: {product_id: số ly 30 ngày}.
     previous: `constraints` của lượt gợi ý trước (cho "rẻ hơn chút").
@@ -260,21 +276,22 @@ def recommend(products: list[dict], intent, *, weather: Weather | None = None,
     if not cands:
         return Result("clarify", _relax(products, c))
 
-    # Khách đã nói rõ nóng/đá thì thời tiết không đổi thứ tự (đã lọc đúng ý khách).
-    pref = None if c.temp else weather_pref(weather, thresholds)
-    bought = any(purchases.get(p.get("id"), 0) > 0 for p, _ in cands)
+    def name_key(p):
+        return normalize(p.get("name", ""))
 
-    def w_score(p):
-        kind = p.get("temperature")
-        return 2 if kind == pref else 1 if kind == "both" else 0
+    if is_personal(intent, c, previous):
+        # Khách đã nói rõ nóng/đá thì thời tiết không đổi thứ tự (đã lọc đúng ý khách).
+        pref = None if c.temp else weather_pref(weather, thresholds)
 
-    def personal_tab(pool):
-        if not (pref or bought):
-            return []
-        ranked = sorted(pool, key=lambda x: (-(w_score(x[0]) if pref else 0),
-                                             -purchases.get(x[0].get("id"), 0),
-                                             -_likes(x[0], c.like), normalize(x[0].get("name", ""))))
-        out = []
+        def w_score(p):
+            kind = p.get("temperature")
+            return 2 if kind == pref else 1 if kind == "both" else 0
+
+        # Loại khách nói ("món trà") lên đầu: thời tiết / lịch sử mua không được đẩy món khác loại lên trên.
+        ranked = sorted(cands, key=lambda x: (-_likes(x[0], c.like), -(w_score(x[0]) if pref else 0),
+                                              -purchases.get(x[0].get("id"), 0),
+                                              -popular.get(x[0].get("id"), 0), name_key(x[0])))
+        items = []
         for p, fp in ranked[:PER_TAB]:
             reasons = []
             if pref and w_score(p) > 0:
@@ -287,42 +304,25 @@ def recommend(products: list[dict], intent, *, weather: Weather | None = None,
             n = purchases.get(p.get("id"), 0)
             if n:
                 reasons.append("bạn hay gọi món này" if n >= 2 else "bạn từng gọi món này")
-            out.append(_item(p, fp, reasons + _extra_reasons(p, c)))
-        return out
-
-    def popular_tab(pool):
-        ranked = sorted(pool, key=lambda x: (-popular.get(x[0].get("id"), 0), -_likes(x[0], c.like),
-                                             normalize(x[0].get("name", ""))))
-        out = []
+            items.append(_item(p, fp, reasons + _extra_reasons(p, c)))
+        personal, best, tab = items, [], "personal"
+        text = f"Dạ, {describe(c)} cho bạn:"
+    else:
+        ranked = sorted(cands, key=lambda x: (-popular.get(x[0].get("id"), 0), -_likes(x[0], c.like),
+                                              name_key(x[0])))
+        items = []
         for p, fp in ranked[:PER_TAB]:
             n = popular.get(p.get("id"), 0)
             reasons = [f"bán {n} ly trong 30 ngày qua"] if n > 0 else []
-            out.append(_item(p, fp, reasons + _extra_reasons(p, c)))
-        return out
+            items.append(_item(p, fp, reasons + _extra_reasons(p, c)))
+        personal, best, tab = [], items, "popular"
+        has_rule = c != Constraints(exclude=c.exclude)
+        if any(popular.get(i["product_id"], 0) > 0 for i in items):
+            text = f"Dạ, {describe(c)} bán chạy của quán:" if has_rule else "Dạ, món bán chạy của quán:"
+        else:  # quán chưa có số ly bán / đọc lỗi → xếp theo tên, không nói là "bán chạy"
+            text = f"Dạ, {describe(c)} cho bạn:" if has_rule else "Dạ, mình gợi ý cho bạn nhé:"
 
-    def without(items):
-        taken = {i["product_id"] for i in items}
-        return [x for x in cands if x[0].get("id") not in taken]
-
-    # Tab khách hỏi tới được chọn trước: "món nào bán chạy nhất" → tab Bán chạy giữ đúng món bán chạy thật,
-    # tab Dành cho bạn lấy phần còn lại; câu gợi ý thường → ngược lại.
-    if intent.popular:
-        popular_items = popular_tab(cands)
-        personal = personal_tab(without(popular_items))
-    else:
-        personal = personal_tab(cands)
-        popular_items = popular_tab(without(personal))
-
-    default_tab = "popular" if intent.popular or not personal else "personal"
-    has_rule = c != Constraints(exclude=c.exclude)
-    text = f"Dạ, {describe(c)} cho bạn:" if has_rule else "Dạ, mình gợi ý cho bạn nhé:"
-    if intent.popular:
-        text = f"Dạ, {describe(c)} bán chạy của quán:" if has_rule else "Dạ, món bán chạy của quán:"
-    has_orders = any(n > 0 for n in purchases.values())
-    if not personal and not has_orders:  # khách đã có đơn (chỉ là không hợp điều kiện) → không nhắc
-        text += " " + (HINT_NO_DATA if weather is None else HINT_NO_ORDERS)
-
-    shown = [i["product_id"] for i in personal + popular_items]
     saved = {k: v for k, v in asdict(c).items() if k != "exclude" and v not in (None, False)}
-    saved.update(shown=shown, min_price=min(i["price"] for i in personal + popular_items))
-    return Result("recommend", text, personal, popular_items, default_tab, saved)
+    saved.update(shown=[i["product_id"] for i in items], min_price=min(i["price"] for i in items),
+                 tab=tab)  # "rẻ hơn chút" giữ đúng tab này
+    return Result("recommend", text, personal, best, tab, saved)

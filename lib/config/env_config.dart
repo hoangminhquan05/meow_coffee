@@ -89,6 +89,23 @@ class EnvConfig {
         fallback: const String.fromEnvironment('ASSISTANT_API'),
       ).replaceAll(RegExp(r'/+$'), '');
 
+  /// Số giây app chờ trợ lý trả lời một câu. Mặc định 7 = model trên Kaggle GPU (LLM_TIMEOUT 5 s)
+  /// + 2 s mạng/Firestore. Model chạy CPU trên máy local (LLM_MODE=local, LLM_TIMEOUT=20) → đặt
+  /// lớn hơn LLM_TIMEOUT của backend, ví dụ 25. Ngoài khoảng 3–120 hoặc không phải số → dùng 7.
+  static Duration get assistantTimeout => parseAssistantTimeout(_get(
+        'ASSISTANT_TIMEOUT_SECONDS',
+        fallback: const String.fromEnvironment('ASSISTANT_TIMEOUT_SECONDS'),
+      ));
+
+  static const defaultAssistantTimeout = Duration(seconds: 7);
+
+  @visibleForTesting
+  static Duration parseAssistantTimeout(String raw) {
+    final seconds = int.tryParse(raw.trim());
+    if (seconds == null || seconds < 3 || seconds > 120) return defaultAssistantTimeout;
+    return Duration(seconds: seconds);
+  }
+
   /// Bản demo chatbot: chỉ hiện "Hỏi trợ lý AI" khi đã cấu hình ASSISTANT_API.
   static bool get chatbotDemo => assistantApi.isNotEmpty;
 

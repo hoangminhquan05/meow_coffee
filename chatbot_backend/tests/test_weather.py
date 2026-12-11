@@ -128,7 +128,9 @@ def test_httpx_info_logging_silenced():
 # ---- Kiểm tra bước 4 trong kế hoạch: thời tiết → thứ tự gợi ý ----------------------------
 
 def _suggest(products, weather):
-    return recommend(products, Intent(action="recommend"), weather=weather)
+    # có điều kiện (ngân sách bao hết menu) → tab "Dành cho bạn", nơi thời tiết xếp thứ tự;
+    # hỏi chung chung chỉ ra tab Bán chạy, không dùng thời tiết
+    return recommend(products, Intent(action="recommend", budget_text="100k"), weather=weather)
 
 
 def test_hot_day_puts_cold_drinks_first(products):
@@ -150,5 +152,5 @@ def test_rainy_cool_day_puts_hot_drinks_first(products):
 def test_weather_failure_still_recommends(products, reply):
     wc, _ = client(reply)
     r = _suggest(products, wc.get(21.03, 105.8))
-    assert r.status == "recommend" and len(r.popular) == 3
+    assert r.status == "recommend" and len(r.personal) == 3
     assert all("trời" not in i["reason"] for i in r.personal + r.popular)

@@ -122,9 +122,9 @@ def test_parse_budget_unreadable_is_none(text):
     assert parse_budget(text) is None
 
 
-# ---- Bước 3: lọc ràng buộc cứng + xếp hạng 2 tab ------------------------------------------
+# ---- Bước 3: lọc ràng buộc cứng + xếp hạng 1 tab ------------------------------------------
 
-from app.recommend import HINT_NO_DATA, Thresholds, Weather, describe, recommend  # noqa: E402
+from app.recommend import Thresholds, Weather, _likes, describe, recommend  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -195,55 +195,86 @@ def test_size_constraint_and_cheapest_fitting_size(products):
     assert all(i["size"] == "S" or i["name"] == "Trà sữa olong kem nhãn" for i in all_items(r))
 
 
-def test_two_tabs_three_each_no_overlap(products, ids):
-    r = rec(products, weather=Weather(33), purchases={ids["Trà mãng cầu"]: 3},
-            counts={ids["Trà mãng cầu"]: 60, ids["Cà phê sữa"]: 120, ids["Bạc Xỉu"]: 50,
-                     ids["Trà sữa hạt dẻ"]: 40})
-    assert len(r.personal) == 3 and len(r.popular) == 3
-    assert not set(names(r.personal)) & set(names(r.popular))
-    assert "Trà mãng cầu" in names(r.personal) and "Trà mãng cầu" not in names(r.popular)
-    # tab Bán chạy: đúng thứ tự số ly sau khi bỏ món đã ở tab kia
-    counts = [120, 50, 40]
-    assert names(r.popular) == ["Cà phê sữa", "Bạc Xỉu", "Trà sữa hạt dẻ"]
-    assert [i["reason"].split(" ly")[0] for i in r.popular] == [f"bán {n}" for n in counts]
-    assert r.default_tab == "personal"
+ANY = "100k"  # ngân sách bao hết menu: một điều kiện "không lọc gì" để ra tab Dành cho bạn
+
+
+def test_one_tab_per_answer(products, ids):
+    kw = dict(weather=Weather(33), purchases={ids["Trà mãng cầu"]: 3},
+              counts={ids["Trà mãng cầu"]: 60, ids["Cà phê sữa"]: 120, ids["Bạc Xỉu"]: 50,
+                      ids["Trà sữa hạt dẻ"]: 40})
+    # hỏi chung chung → chỉ tab Bán chạy, đúng thứ tự số ly; thời tiết / lịch sử mua không dùng
+    general = rec(products, **kw)
+    assert general.personal == [] and general.default_tab == "popular"
+    assert names(general.popular) == ["Cà phê sữa", "Trà mãng cầu", "Bạc Xỉu"]
+    assert [i["reason"] for i in general.popular] == [f"bán {n} ly trong 30 ngày qua"
+                                                      for n in (120, 60, 50)]
+    assert general.text == "Dạ, món bán chạy của quán:"
+    # nói rõ điều kiện → chỉ tab Dành cho bạn
+    personal = rec(products, budget_text=ANY, **kw)
+    assert personal.popular == [] and personal.default_tab == "personal" and len(personal.personal) == 3
+    assert personal.personal[0]["name"] == "Trà mãng cầu"
+    assert personal.text == "Dạ, món dưới 100.000đ cho bạn:"
+    assert general.constraints["tab"] == "popular" and personal.constraints["tab"] == "personal"
 
 
 def test_weather_first_then_purchases(products, ids):
-    hot = rec(products, weather=Weather(18), purchases={ids["Trà mãng cầu"]: 5})
+    hot = rec(products, budget_text=ANY, weather=Weather(18), purchases={ids["Trà mãng cầu"]: 5})
     assert hot.personal[0]["name"] == "Trà gừng mật ong"  # chỉ nóng → lên đầu dù khách hay mua món đá
     assert "Trà mãng cầu" not in names(hot.personal)
-    cold = rec(products, weather=Weather(33), purchases={ids["Trà mãng cầu"]: 5})
+    cold = rec(products, budget_text=ANY, weather=Weather(33), purchases={ids["Trà mãng cầu"]: 5})
     assert cold.personal[0]["name"] == "Trà mãng cầu"
     assert cold.personal[0]["reason"] == "trời đang 33°C, món đá cho mát, bạn hay gọi món này"
-    rain = rec(products, weather=Weather(25, rainy=True))
+    rain = rec(products, budget_text=ANY, weather=Weather(25, rainy=True))
     assert rain.personal[0]["reason"] == "trời đang mưa, uống nóng cho ấm"
+
+
+def test_like_ranks_before_weather_and_purchases(products, menu, ids):
+    # trời lạnh + khách hay mua Bạc Xỉu, nhưng hỏi "món trà" → món trà lên trước
+    r = rec(products, like="trà", weather=Weather(18), purchases={ids["Bạc Xỉu"]: 5})
+    assert names(r.personal) == ["Trà gừng mật ong", "Trà Atiso", "Trà Đào Cam Sả"]
+    assert all(_likes(menu[n], "trà") for n in names(r.personal))
+    # like chỉ ưu tiên, không lọc: hết món đúng loại thì vẫn ra món khác
+    few = rec([menu["Trà Atiso"], menu["Bạc Xỉu"], menu["Cà phê sữa"]], like="trà",
+              purchases={ids["Bạc Xỉu"]: 5})
+    assert names(few.personal) == ["Trà Atiso", "Bạc Xỉu", "Cà phê sữa"]
 
 
 def test_customer_temp_beats_weather(products):
     r = rec(products, temp="cold", weather=Weather(15), purchases={})
-    assert r.personal == []  # thời tiết không đổi ý khách; chưa có đơn → không có tab cá nhân
+    assert r.default_tab == "personal" and len(r.personal) == 3  # nói "đá" là điều kiện → tab cá nhân
     assert all("ấm" not in i["reason"] for i in all_items(r))
 
 
 def test_thresholds_configurable(products):
-    r = rec(products, weather=Weather(28), thresholds=Thresholds(cold_min=27, hot_max=20))
+    r = rec(products, budget_text=ANY, weather=Weather(28), thresholds=Thresholds(cold_min=27, hot_max=20))
     assert "món đá cho mát" in r.personal[0]["reason"]
-    assert rec(products, weather=Weather(26)).personal == []  # 26 °C trung lập, chưa có đơn
+    neutral = rec(products, budget_text=ANY, weather=Weather(26))  # 26 °C trung lập
+    assert neutral.personal and all("trời" not in i["reason"] for i in neutral.personal)
 
 
-def test_no_personal_data_hides_tab_and_hints(products, ids):
-    r = rec(products, counts={ids["Cà phê sữa"]: 3})
-    assert r.personal == [] and r.default_tab == "popular" and len(r.popular) == 3
-    assert r.text.endswith(HINT_NO_DATA)
-    with_orders = rec(products, purchases={ids["Cà phê sữa"]: 2}, temp="hot", budget_text="16k")
-    assert "đặt thử đơn" not in with_orders.text and "thời tiết" not in with_orders.text
+def test_no_hints_about_weather_or_first_order(products, ids):
+    new = rec(products, counts={ids["Cà phê sữa"]: 3})
+    assert new.personal == [] and new.default_tab == "popular" and len(new.popular) == 3
+    with_rule = rec(products, budget_text=ANY)  # khách mới, không thời tiết → vẫn có tab cá nhân
+    assert with_rule.default_tab == "personal" and len(with_rule.personal) == 3
+    for r in (new, with_rule):
+        assert "đặt thử đơn" not in r.text and "thời tiết" not in r.text
+
+
+def test_popular_tab_without_sales_data_does_not_claim_best_seller(products):
+    plain = rec(products, counts={})  # quán chưa có số ly / đọc lỗi → xếp theo tên
+    assert plain.default_tab == "popular" and plain.text == "Dạ, mình gợi ý cho bạn nhé:"
+    assert all(i["reason"] == "" for i in plain.popular)
+    asked = rec(products, popular=True, temp="cold", counts={})
+    assert asked.default_tab == "popular" and asked.text == "Dạ, món đá cho bạn:"
 
 
 def test_popular_flag_opens_popular_tab(products, ids):
-    r = rec(products, popular=True, temp="cold", weather=Weather(33), purchases={ids["Trà ổi hồng"]: 1})
-    assert r.default_tab == "popular" and r.personal
+    r = rec(products, popular=True, temp="cold", weather=Weather(33), purchases={ids["Trà ổi hồng"]: 1},
+            counts={ids["Trà mãng cầu"]: 5})
+    assert r.default_tab == "popular" and r.personal == [] and len(r.popular) == 3
     assert r.text == "Dạ, món đá bán chạy của quán:"
+    assert all("trời" not in i["reason"] and "bạn" not in i["reason"] for i in r.popular)
 
 
 def test_text_states_constraints_for_followups(products):
@@ -251,6 +282,7 @@ def test_text_states_constraints_for_followups(products):
     assert r.text.startswith("Dạ, món đá không cà phê dưới 30.000đ cho bạn:")
     assert r.constraints["budget"] == 30000 and r.constraints["temp"] == "cold"
     assert r.constraints["min_price"] == min(i["price"] for i in all_items(r))
+    assert r.constraints["tab"] == "personal"
 
 
 def test_cheaper_uses_previous_and_excludes_shown(products, ids):
@@ -260,7 +292,29 @@ def test_cheaper_uses_previous_and_excludes_shown(products, ids):
     assert all(i["price"] < first.constraints["min_price"] for i in all_items(again))
     assert not set(names(all_items(again))) & set(names(all_items(first)))
     assert all(n not in COFFEE for n in names(all_items(again)))  # giữ "không cà phê"
+    assert again.default_tab == "personal" and again.popular == []  # giữ tab lượt trước
     assert rec(products, cheaper=True).status == "clarify"  # không có lượt gợi ý trước
+
+
+def test_cheaper_keeps_popular_tab_of_previous_turn(products, ids):
+    counts = {ids["Cà phê sữa"]: 120, ids["Bạc Xỉu"]: 50, ids["Trà sữa hạt dẻ"]: 40,
+              ids["Trà mãng cầu"]: 30, ids["Cà phê đen"]: 10}
+    first = rec(products, counts=counts)  # hỏi chung chung → Bán chạy
+    again = rec(products, cheaper=True, previous=first.constraints, counts=counts,
+                weather=Weather(33), purchases={ids["Trà ổi hồng"]: 4})
+    assert again.default_tab == "popular" and again.personal == []
+    # dưới 17.000đ (món rẻ nhất vừa gợi ý = Cà phê sữa S) chỉ còn 2 món; xếp theo số ly, không theo thời tiết
+    assert names(again.popular) == ["Cà phê đen", "Trà gừng mật ong"]
+    assert all(i["price"] < first.constraints["min_price"] for i in again.popular)
+    assert again.text == "Dạ, món dưới 17.000đ bán chạy của quán:"
+    assert again.constraints["tab"] == "popular"
+
+
+def test_cheaper_with_old_history_without_tab(products):
+    old_rule = {"no_coffee": True, "shown": [], "min_price": 30000}  # lưu trước khi có "tab"
+    assert rec(products, cheaper=True, previous=old_rule).default_tab == "personal"
+    old_plain = {"shown": [], "min_price": 30000}
+    assert rec(products, cheaper=True, previous=old_plain).default_tab == "popular"
 
 
 def test_no_candidates_relaxes_one_constraint(products):
@@ -298,14 +352,11 @@ def test_stable(products, ids):
     assert rec(products, **kw) == rec(products, **kw)
 
 
-def test_popular_question_keeps_real_best_sellers_in_popular_tab(products, ids):
-    # khách hay mua đúng món bán chạy nhất: câu thường → món đó ở tab cá nhân; hỏi "bán chạy" → ở tab Bán chạy
+def test_popular_question_shows_real_best_sellers_only(products, ids):
+    # khách hay mua đúng món bán chạy nhất, trời lạnh: hỏi "bán chạy" vẫn chỉ xếp theo số ly
     kw = dict(weather=Weather(19), purchases={ids["Bạc Xỉu"]: 3, ids["Trà Đào Cam Sả"]: 2},
               counts={ids["Bạc Xỉu"]: 7, ids["Trà Đào Cam Sả"]: 6, ids["Cà phê sữa"]: 2})
-    usual = rec(products, **kw)
-    assert "Bạc Xỉu" in names(usual.personal) and "Bạc Xỉu" not in names(usual.popular)
     best = rec(products, popular=True, **kw)
     assert names(best.popular) == ["Bạc Xỉu", "Trà Đào Cam Sả", "Cà phê sữa"]
     assert best.popular[0]["reason"] == "bán 7 ly trong 30 ngày qua"
-    assert best.personal and not set(names(best.personal)) & set(names(best.popular))
-    assert best.default_tab == "popular"
+    assert best.personal == [] and best.default_tab == "popular"

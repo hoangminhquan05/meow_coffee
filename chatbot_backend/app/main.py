@@ -6,7 +6,7 @@
 
 uid luôn lấy từ Firebase ID token, không nhận uid từ client.
 
-Gợi ý món (giai đoạn 2): action `recommend` → 2 tab thẻ món. Nếu app chưa gửi `location` hay
+Gợi ý món (giai đoạn 2): action `recommend` → 1 tab thẻ món (Dành cho bạn HOẶC Bán chạy). Nếu app chưa gửi `location` hay
 `location_skipped` → trả `ask_location` + `pending_id` (không lưu lịch sử); app gửi lại câu hỏi với
 request_id MỚI + pending_id → dùng lại ý định đã đọc, không gọi model lần 2. Tọa độ không lưu, không log.
 
@@ -186,14 +186,15 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             constraints, ask = recommend.constraints_from(intent, previous)
             if ask:  # thiếu ngân sách đọc được / "rẻ hơn" mà chưa gợi ý gì → hỏi lại, không cần vị trí
                 status, text = "clarify", ask
-            elif needs_location(body, constraints):
+            elif needs_location(body, intent, constraints, previous):
                 pending_id = deps.pending.put(uid, body.message, intent)
                 log.info("chat action=recommend status=ask_location %.0fms",
                          (time.perf_counter() - started) * 1000)
                 return Turn(status="ask_location", text=ASK_LOCATION, created_at=now, id=None,
                             pending_id=pending_id)
             else:
-                r = suggest(uid, intent, body, previous)
+                r = suggest(uid, intent, body, previous,
+                            recommend.is_personal(intent, constraints, previous))
                 status, text = r.status, r.text
                 if r.status == "recommend":
                     extra = {"tabs": {"personal": r.personal, "popular": r.popular},
@@ -214,18 +215,21 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         return Turn(status=status, text=text, created_at=now,
                     id=turn_id if saved == history.SAVED else None, **_cards(extra))
 
-    def needs_location(body: ChatRequest, constraints) -> bool:
+    def needs_location(body: ChatRequest, intent, constraints, previous) -> bool:
         """Chỉ hỏi vị trí khi thời tiết thật sự đổi được gợi ý: đã bật thời tiết, app chưa gửi
-        vị trí / chưa bỏ qua, và khách CHƯA tự nói nóng/đá (nói rồi thì thời tiết không đổi thứ tự)."""
+        vị trí / chưa bỏ qua, câu này ra tab "Dành cho bạn" (hỏi chung chung / món bán chạy → chỉ tab
+        Bán chạy, thời tiết không dùng; "rẻ hơn" giữ tab lượt trước) và khách CHƯA tự nói nóng/đá (nói rồi thì thời tiết không đổi
+        thứ tự)."""
         return (deps.weather is not None and body.location is None and not body.location_skipped
-                and not constraints.temp)
+                and recommend.is_personal(intent, constraints, previous) and not constraints.temp)
 
-    def suggest(uid: str, intent, body: ChatRequest, previous) -> recommend.Result:
-        """Thời tiết, đơn của khách, món bán chạy đọc SONG SONG (≈ chậm nhất trong ba)."""
+    def suggest(uid: str, intent, body: ChatRequest, previous, personal: bool) -> recommend.Result:
+        """Thời tiết, đơn của khách, món bán chạy đọc SONG SONG (≈ chậm nhất trong ba).
+        Tab "Bán chạy" (personal=False) không dùng thời tiết / đơn của khách → không đọc hai thứ đó."""
         loc = body.location
         f_weather = (_POOL.submit(deps.weather.get, loc.lat, loc.lng)
-                     if deps.weather is not None and loc is not None else None)
-        f_bought = _POOL.submit(deps.purchases.counts, uid) if deps.purchases else None
+                     if personal and deps.weather is not None and loc is not None else None)
+        f_bought = _POOL.submit(deps.purchases.counts, uid) if personal and deps.purchases else None
         f_popular = _POOL.submit(deps.popular.counts) if deps.popular else None
         return recommend.recommend(
             deps.menu.products(), intent, weather=_result(f_weather, None, "thời tiết"),

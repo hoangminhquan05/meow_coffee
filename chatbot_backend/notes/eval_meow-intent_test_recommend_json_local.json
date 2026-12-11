@@ -1,0 +1,237 @@
+{
+ "summary": {
+  "model": "meow-intent",
+  "where": "local",
+  "split": "test_recommend",
+  "format": "json",
+  "n": 49,
+  "date": "2026-12-11 18:39",
+  "json_ok": 1.0,
+  "schema_ok": 1.0,
+  "action_ok": 0.9796,
+  "exact": 0.7959,
+  "same_reply": 0.9796,
+  "rec_fields": 0.7632,
+  "latency_s": {
+   "p50": 2.357,
+   "p95": 4.301
+  },
+  "by_action": {
+   "greet": {
+    "n": 1,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "handoff": {
+    "n": 6,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "recommend": {
+    "n": 38,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 0.974,
+    "exact": 0.763,
+    "same_reply": 0.974
+   },
+   "search_menu": {
+    "n": 4,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 0.75,
+    "same_reply": 1.0
+   }
+  }
+ },
+ "errors": [
+  {
+   "message": "chiều nay 35 độ, cho mình 1 món mát lạnh giải khát",
+   "expected": {
+    "action": "recommend",
+    "temp": "cold"
+   },
+   "pred": {
+    "action": "recommend",
+    "temp": "cold",
+    "like": "máy",
+    "popular": true
+   },
+   "raw": "{\"action\":\"recommend\",\"temp\":\"cold\",\"like\":\"máy\",\"popular\":true}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "món gì nóng nóng uống cho ấm người vậy shop",
+   "expected": {
+    "action": "recommend",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "recommend",
+    "temp": "hot",
+    "like": "coffee"
+   },
+   "raw": "{\"action\":\"recommend\",\"temp\":\"hot\",\"like\":\"coffee\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "có 40 cành thì uống được gì",
+   "expected": {
+    "action": "recommend",
+    "budget_text": "40 cành",
+    "budget_op": "lte"
+   },
+   "pred": {
+    "action": "handoff"
+   },
+   "raw": "{\"action\":\"handoff\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "15k thì có gì uống không ạ",
+   "expected": {
+    "action": "recommend",
+    "budget_text": "15k",
+    "budget_op": "lt"
+   },
+   "pred": {
+    "action": "recommend",
+    "budget_text": "15k",
+    "budget_op": "lte"
+   },
+   "raw": "{\"action\":\"recommend\",\"budget_text\":\"15k\",\"budget_op\":\"lte\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "mình thích vị trái cây chua chua, có gì gợi ý không",
+   "expected": {
+    "action": "recommend",
+    "like": "trái cây"
+   },
+   "pred": {
+    "action": "recommend",
+    "like": "trái cây chua chua"
+   },
+   "raw": "{\"action\":\"recommend\",\"like\":\"trái cây chua chua\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "chọn hộ mình 1 món trà trái cây đá nhé",
+   "expected": {
+    "action": "recommend",
+    "temp": "cold",
+    "like": "trà trái cây"
+   },
+   "pred": {
+    "action": "recommend",
+    "temp": "cold",
+    "like": "trà"
+   },
+   "raw": "{\"action\":\"recommend\",\"temp\":\"cold\",\"like\":\"trà\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "có món nào rẻ rẻ không shop",
+   "expected": {
+    "action": "recommend"
+   },
+   "pred": {
+    "action": "recommend",
+    "cheaper": true
+   },
+   "raw": "{\"action\":\"recommend\",\"cheaper\":true}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "top 3 món hot của shop",
+   "expected": {
+    "action": "recommend",
+    "popular": true
+   },
+   "pred": {
+    "action": "recommend",
+    "temp": "hot",
+    "popular": true
+   },
+   "raw": "{\"action\":\"recommend\",\"temp\":\"hot\",\"popular\":true}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "tăng lên 35k được không",
+   "expected": {
+    "action": "recommend",
+    "budget_text": "35k",
+    "budget_op": "lt"
+   },
+   "pred": {
+    "action": "recommend",
+    "budget_text": "35k",
+    "budget_op": "lte"
+   },
+   "raw": "{\"action\":\"recommend\",\"budget_text\":\"35k\",\"budget_op\":\"lte\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  },
+  {
+   "message": "trong bạc xỉu có cà phê ko vậy",
+   "expected": {
+    "action": "search_menu",
+    "query": "bạc xỉu",
+    "field": "ingredients"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "trong bạc xỉu",
+    "field": "ingredients"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trong bạc xỉu\",\"field\":\"ingredients\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  }
+ ]
+}

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:meow_coffee/config/env_config.dart';
 import 'package:meow_coffee/core/enums.dart';
 import 'package:meow_coffee/core/route_guard.dart';
 import 'package:meow_coffee/providers/assistant_controller.dart';
@@ -385,6 +386,26 @@ void main() {
           client: MockClient((_) async => throw http.ClientException('refused')),
           token: () async => 't');
       expect(down.clear(), throwsA(isA<AssistantError>()));
+    });
+
+    test('chờ quá ASSISTANT_TIMEOUT_SECONDS → báo "quá lâu"; giá trị lạ → 7 s', () async {
+      final slow = AssistantService(
+          baseUrl: 'http://h',
+          client: MockClient((_) async {
+            await Future<void>.delayed(const Duration(milliseconds: 200));
+            return http.Response('{}', 200);
+          }),
+          token: () async => 't',
+          sendTimeout: const Duration(milliseconds: 50));
+      expect(
+          slow.send('chào', 'r1'),
+          throwsA(isA<AssistantError>()
+              .having((e) => e.message, 'message', contains('quá lâu'))));
+
+      expect(EnvConfig.parseAssistantTimeout('25'), const Duration(seconds: 25));
+      for (final raw in ['', 'abc', '0', '2', '500']) {
+        expect(EnvConfig.parseAssistantTimeout(raw), const Duration(seconds: 7), reason: raw);
+      }
     });
 
     test('chưa đăng nhập / chưa cấu hình → báo lỗi, không gọi mạng', () async {

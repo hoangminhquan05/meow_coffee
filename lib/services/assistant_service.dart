@@ -203,16 +203,24 @@ abstract class AssistantApi {
 
 /// Gọi FastAPI trợ lý AI kèm Firebase ID token (uid lấy từ token, không gửi uid).
 class AssistantService implements AssistantApi {
-  /// Thời gian chờ model đã chốt ở bước 9 (5 s) + 2 s cho mạng / Firestore.
-  static const sendTimeout = Duration(seconds: 7);
+  /// Lịch sử / xóa lịch sử không gọi model → giữ cố định.
   static const readTimeout = Duration(seconds: 15);
 
   final String baseUrl;
+
+  /// Chờ một câu trả lời: ASSISTANT_TIMEOUT_SECONDS trong .env (mặc định 7 s = model Kaggle 5 s
+  /// + 2 s mạng). Model local chạy CPU cần lâu hơn — xem EnvConfig.assistantTimeout.
+  final Duration sendTimeout;
   final http.Client _client;
   final Future<String?> Function() _token;
 
-  AssistantService({String? baseUrl, http.Client? client, Future<String?> Function()? token})
+  AssistantService(
+      {String? baseUrl,
+      http.Client? client,
+      Future<String?> Function()? token,
+      Duration? sendTimeout})
       : baseUrl = baseUrl ?? EnvConfig.assistantApi,
+        sendTimeout = sendTimeout ?? EnvConfig.assistantTimeout,
         _client = client ?? http.Client(),
         _token = token ?? (() async => FirebaseAuth.instance.currentUser?.getIdToken());
 

@@ -107,7 +107,7 @@ def test_bought_item_leads_personal_tab(products):
     ids = {p["name"]: p["id"] for p in products}
     fake = FakeOrders([order("u1", item(ids["Trà mãng cầu"])), order("u1", item(ids["Trà mãng cầu"])),
                        order("u1", item(ids["Cà phê sữa"], 4), status="cancelled")])
-    r = recommend(products, Intent(action="recommend"),
+    r = recommend(products, Intent(action="recommend", budget_text="100k"),  # có điều kiện → tab cá nhân
                   purchases=PurchaseHistory(fake.customer_orders).counts("u1"))
     assert r.personal[0]["name"] == "Trà mãng cầu"
     assert r.personal[0]["reason"] == "bạn hay gọi món này"

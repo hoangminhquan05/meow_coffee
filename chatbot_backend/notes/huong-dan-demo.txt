@@ -1,0 +1,97 @@
+HƯỚNG DẪN CHẠY DEMO — TRỢ LÝ AI MEOW COFFEE
+Cập nhật 11/12/2026. Mọi lệnh chạy trong PowerShell, tại D:\mq\DACN2\meow_coffee
+Thứ tự: (1) bật model -> (2) bật backend -> (3) bật máy ảo -> (4) flutter run
+
+==========================================================================
+CHỌN NƠI CHẠY MODEL
+==========================================================================
+Trong file chatbot_backend\.env ghi MỘT trong hai dòng:
+    LLM_MODE=local     -> Ollama trên chính máy này (đang dùng)
+    LLM_MODE=kaggle    -> model trên Kaggle (GPU T4)
+Đổi xong phải tắt backend (Ctrl+C) rồi bật lại.
+Máy chạy CPU thì giữ thêm dòng: LLM_TIMEOUT=20
+
+==========================================================================
+BƯỚC 1 — BẬT MODEL
+==========================================================================
+--- Nếu LLM_MODE=local ---
+1. Mở ứng dụng Ollama (biểu tượng ở khay hệ thống, góc dưới phải).
+   Không cần Kaggle, không cần kaggle_llm.json.
+2. Kiểm tra:
+   chatbot_backend\.venv\Scripts\python.exe chatbot_backend\scripts\llm_ping.py
+   Mong đợi: [OK] Ollama ... trên máy này, có model meow-intent
+
+--- Nếu LLM_MODE=kaggle ---
+1. Mở notebook phục vụ trên Kaggle (notebook3b2003d568).
+   Settings: Accelerator = GPU T4 x2, Internet = On -> bấm Run All.
+2. Ô 5 in ra một dòng JSON:
+   {"url": "https://....trycloudflare.com", "token": "...", "model": "meow-intent"}
+   Chép NGUYÊN DÒNG, ghi đè vào: D:\mq\DACN2\secrets\kaggle_llm.json
+3. Kiểm tra (cùng lệnh llm_ping.py ở trên).
+   Mong đợi: [OK] Không token -> 401; có token -> 200
+4. Giữ tab Kaggle mở suốt buổi. Tunnel rớt -> chạy lại ô 5, dán JSON mới
+   (KHÔNG cần khởi động lại backend, backend tự đọc lại file).
+
+==========================================================================
+BƯỚC 2 — BẬT BACKEND (giống nhau cho cả hai chế độ)
+==========================================================================
+. chatbot_backend\scripts\env.ps1; cd chatbot_backend; .venv\Scripts\uvicorn.exe app.main:create_app --factory --host 0.0.0.0 --port 8000
+
+Log phải có:
+   Model: LOCAL Ollama http://127.0.0.1:11434 (meow-intent), timeout 20s
+   (hoặc Model: KAGGLE (...) nếu dùng Kaggle)
+   products cập nhật: ... món
+Giữ cửa sổ này mở.
+
+==========================================================================
+BƯỚC 3 — BẬT MÁY ẢO ANDROID
+==========================================================================
+Android Studio -> Device Manager -> bấm nút chạy (▶)
+hoặc:
+   flutter emulators
+   flutter emulators --launch <tên_máy_ảo>
+
+==========================================================================
+BƯỚC 4 — CHẠY APP (mở cửa sổ PowerShell MỚI)
+==========================================================================
+   flutter run
+
+(Địa chỉ backend đã ghi sẵn trong file .env của app (thư mục gốc meow_coffee):
+    ASSISTANT_API=http://10.0.2.2:8000     <- 10.0.2.2 = máy Windows nhìn từ máy ảo
+ Chạy trên Chrome thì đổi thành http://localhost:8000. Sửa .env xong phải
+ flutter run lại (Hot reload không đọc lại .env).
+ Nếu flutter run hỏi chọn thiết bị: gõ số của máy ảo, hoặc chạy
+    flutter run -d emulator-5554)
+Trong app: đăng nhập tài khoản KHÁCH -> Tài khoản -> Hỏi trợ lý AI
+
+==========================================================================
+LƯU Ý
+==========================================================================
+- Máy chạy CPU: câu đầu tiên chậm (5–10 giây, nạp model) -> hỏi thử 1 câu
+  trước khi demo. Câu có lịch sử ~9 giây.
+- Biến $env:LLM_MODE đặt trong cửa sổ PowerShell được ưu tiên hơn .env
+  -> nếu nghi ngờ, mở cửa sổ mới.
+- Mọi câu đều "trợ lý AI đang tạm nghỉ":
+    local : Ollama chưa chạy, hoặc LLM_TIMEOUT quá nhỏ.
+    kaggle: notebook đã tắt / chưa dán JSON mới.
+- Backend dừng ngay "LLM_MODE ... không hợp lệ": gõ sai, chỉ nhận local hoặc kaggle.
+
+==========================================================================
+THAY MODEL MỚI (khi train xong v3)
+==========================================================================
+Local:
+   1. Tải meow-intent-q4_k_m.gguf (Google Drive MyDrive/meow-intent-v3/gguf_final/)
+      về D:\mq\DACN2\models\v3\
+   2. chatbot_backend\scripts\setup_local_model.ps1 -Gguf D:\mq\DACN2\models\v3\meow-intent-q4_k_m.gguf
+   3. Khởi động lại backend. Quay về v1: chạy lại lệnh 2 với đường dẫn models\v1\...
+Kaggle:
+   Tạo phiên bản mới của dataset meow-intent-gguf, ghim vào notebook phục vụ,
+   Run All, dán JSON mới vào kaggle_llm.json.
+
+==========================================================================
+KẾT THÚC BUỔI
+==========================================================================
+- Tắt backend: Ctrl+C trong cửa sổ uvicorn.
+- Kaggle: Stop session (tiết kiệm quota GPU). Local: có thể thoát Ollama ở khay hệ thống.
+
+Chi tiết + bảng xử lý sự cố: chatbot_backend\notes\demo_runbook.md
