@@ -46,8 +46,11 @@ def parse_budget(text: str | None) -> int | None:
     if not text:
         return None
     found = _BUDGET_RE.search(normalize(text))
-    if not found:
-        return None
+    return _amount(found) if found else None
+
+
+def _amount(found: re.Match) -> int | None:
+    """Một cụm số tiền đã khớp _BUDGET_RE (chữ đã bỏ dấu) → VND, hoặc None nếu không đọc được."""
     raw, unit, extra = found.groups()
     value = _number(raw)
     if value is None:
@@ -83,6 +86,85 @@ PER_TAB = 3
 PRICE_SIZES = ("S", "M", "L", "default")
 ASK_BUDGET = "Dạ, bạn muốn món dưới bao nhiêu tiền ạ? (ví dụ: dưới 30k)"
 ASK_CHEAPER = "Dạ, bạn muốn rẻ hơn khoảng bao nhiêu ạ? Bạn nói giúp mình ngân sách nhé (ví dụ: dưới 25k)."
+ASK_PRICIER = "Dạ, bạn muốn món khoảng bao nhiêu tiền ạ? Bạn nói giúp mình nhé (ví dụ: trên 30k)."
+
+
+@dataclass(frozen=True)
+class Ask:
+    """Điều kiện khách nói trong câu xin gợi ý (từ công cụ `goi_y`, cách D).
+
+    gia: cụm giá CHÉP ĐÚNG chữ khách ("dưới 30k", "trên 30 nghìn", "từ 20 tới 30k") → parse_price_range().
+    compare: câu nối tiếp lượt gợi ý trước — "cheaper" (rẻ hơn) | "pricier" (đắt hơn).
+    """
+    gia: str | None = None
+    temp: str | None = None  # "hot" | "cold"
+    no_coffee: bool = False
+    like: str | None = None
+    size: str | None = None
+    compare: str | None = None
+    popular: bool = False
+
+
+def ask_from_intent(intent) -> Ask:
+    """Nhãn cách A (schemas.Intent, action=recommend) → Ask. Chỉ cho dataset / bộ test cách A (D5: so sánh)."""
+    gia = None
+    if intent.budget_text:
+        gia = ("tối đa " if intent.budget_op == "lte" else "dưới ") + intent.budget_text
+    return Ask(gia=gia, temp=intent.temp, no_coffee=bool(intent.no_coffee), like=intent.like,
+               size=intent.size, popular=bool(intent.popular),
+               compare="cheaper" if intent.cheaper else None)
+
+
+@dataclass(frozen=True)
+class PriceRange:
+    lo: int | None = None
+    lo_op: str | None = None  # "gt" | "gte"
+    hi: int | None = None
+    hi_op: str | None = None  # "lt" | "lte"
+
+
+# Thứ tự kiểm tra quan trọng: "rẻ hơn 30k" là cận trên dù có chữ "hơn".
+_LT_WORDS = ("duoi", "it hon", "re hon", "nho hon", "thap hon", "chua toi", "chua den", "khong toi",
+             "khong den")
+_LTE_WORDS = ("toi da", "khong qua", "do lai", "tro xuong", "nhieu nhat")
+_GTE_WORDS = ("tro len", "toi thieu", "it nhat")
+_GT_WORDS = ("tren", "hon", "lon hon", "cao hon", "vuot")
+_ABOUT_WORDS = ("tam", "khoang", "quanh", "co")  # "tầm 30k" = tối đa (như giai đoạn 2, Q3)
+
+
+def _has(text: str, words: tuple[str, ...]) -> bool:
+    return any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text) for w in words)
+
+
+def parse_price_range(text: str | None) -> PriceRange | None:
+    """Cụm giá khách nói → khoảng giá. None = không đọc được → hỏi lại, không đoán.
+
+    "dưới 30k" → < 30.000 · "tối đa 30k" / "tầm 30k" → ≤ · "trên 30k" / "hơn 30k" → > ·
+    "từ 30k" / "30k trở lên" / "ít nhất 30k" → ≥ · "từ 20 đến 30k" / "20-30k" → 20.000 ≤ giá ≤ 30.000 ·
+    chỉ có số ("30k") → < (chặt hơn, như Q3).
+    """
+    if not text or not text.strip():
+        return None
+    t = normalize(text)
+    found = list(_BUDGET_RE.finditer(t))
+    amounts = [_amount(m) for m in found]
+    if not amounts or None in amounts:
+        return None
+    if len(amounts) >= 2:
+        lo, hi = sorted(amounts[:2])
+        return PriceRange(lo=lo, lo_op="gte", hi=hi, hi_op="lte")
+    value = amounts[0]
+    if _has(t, _LT_WORDS):
+        return PriceRange(hi=value, hi_op="lt")
+    if _has(t, _LTE_WORDS):
+        return PriceRange(hi=value, hi_op="lte")
+    if _has(t, _GTE_WORDS) or re.match(r"tu(?!\w)", t):
+        return PriceRange(lo=value, lo_op="gte")
+    if _has(t, _GT_WORDS):
+        return PriceRange(lo=value, lo_op="gt")
+    if _has(t, _ABOUT_WORDS):
+        return PriceRange(hi=value, hi_op="lte")
+    return PriceRange(hi=value, hi_op="lt")
 
 
 @dataclass(frozen=True)
@@ -101,8 +183,10 @@ class Thresholds:
 
 @dataclass(frozen=True)
 class Constraints:
-    budget: int | None = None
+    budget: int | None = None  # cận TRÊN của giá
     budget_op: str | None = None  # "lt" | "lte"
+    min_budget: int | None = None  # cận DƯỚI ("trên 30k", "từ 30k trở lên", "đắt hơn")
+    min_op: str | None = None  # "gt" | "gte"
     temp: str | None = None  # "hot" | "cold"
     no_coffee: bool = False
     size: str | None = None
@@ -131,37 +215,51 @@ def weather_pref(weather: Weather | None, th: Thresholds) -> str | None:
     return None
 
 
-def constraints_from(intent, previous: dict | None) -> tuple[Constraints | None, str | None]:
-    """Ý định (+ ràng buộc lượt gợi ý trước) → (ràng buộc, câu hỏi lại nếu thiếu)."""
-    budget = None
-    if intent.budget_text:
-        budget = parse_budget(intent.budget_text)
-        if budget is None:
+def constraints_from(ask: Ask, previous: dict | None) -> tuple[Constraints | None, str | None]:
+    """Điều kiện khách nói (+ ràng buộc lượt gợi ý trước) → (ràng buộc, câu hỏi lại nếu thiếu)."""
+    r = PriceRange()
+    if ask.gia:
+        r = parse_price_range(ask.gia)
+        if r is None:
             return None, ASK_BUDGET
-    c = Constraints(budget=budget, budget_op=(intent.budget_op or "lt") if budget else None,
-                    temp=intent.temp, no_coffee=bool(intent.no_coffee),
-                    size=intent.size if intent.size in ("S", "M", "L") else None,
-                    like=(intent.like or "").strip() or None)
-    if not intent.cheaper:
+    c = Constraints(budget=r.hi, budget_op=r.hi_op, min_budget=r.lo, min_op=r.lo_op,
+                    temp=ask.temp, no_coffee=bool(ask.no_coffee),
+                    size=ask.size if ask.size in ("S", "M", "L") else None,
+                    like=(ask.like or "").strip() or None)
+    if ask.compare not in ("cheaper", "pricier"):
         return c, None
+    ask_again = ASK_CHEAPER if ask.compare == "cheaper" else ASK_PRICIER
     if not previous or not previous.get("min_price"):
-        return None, ASK_CHEAPER
-    # Giữ điều kiện cũ khách chưa nói lại; ngân sách = món rẻ nhất vừa gợi ý, bỏ các món đã gợi ý.
-    return Constraints(budget=int(previous["min_price"]), budget_op="lt",
-                       temp=c.temp or previous.get("temp"),
-                       no_coffee=c.no_coffee or bool(previous.get("no_coffee")),
-                       size=c.size or previous.get("size"), like=c.like or previous.get("like"),
-                       exclude=tuple(previous.get("shown") or ())), None
+        return None, ask_again
+    # Giữ điều kiện cũ khách chưa nói lại, bỏ các món đã gợi ý; giá mới thay khoảng giá cũ.
+    keep = dict(temp=c.temp or previous.get("temp"),
+                no_coffee=c.no_coffee or bool(previous.get("no_coffee")),
+                size=c.size or previous.get("size"), like=c.like or previous.get("like"),
+                exclude=tuple(previous.get("shown") or ()))
+    if ask.compare == "cheaper":  # rẻ hơn món rẻ nhất vừa gợi ý
+        return Constraints(budget=int(previous["min_price"]), budget_op="lt", **keep), None
+    if not previous.get("max_price"):  # lịch sử trước khi lưu max_price
+        return None, ask_again
+    # D2 (11/12/2026): đắt hơn món ĐẮT NHẤT vừa gợi ý
+    return Constraints(min_budget=int(previous["max_price"]), min_op="gt", **keep), None
 
 
 def fit(p: dict, c: Constraints) -> tuple[str, int] | None:
     """(size, giá) rẻ nhất thỏa mọi ràng buộc cứng; None nếu món bị loại."""
+    prices = _fitting_prices(p, c)
+    if not prices:
+        return None
+    return min(prices, key=lambda sv: (sv[1], PRICE_SIZES.index(sv[0])))
+
+
+def _fitting_prices(p: dict, c: Constraints) -> list[tuple[str, int]]:
+    """Mọi (size, giá) của món thỏa ràng buộc cứng; [] nếu món bị loại."""
     if p.get("is_available") is False or p.get("id") in c.exclude:
-        return None
+        return []
     if c.temp and p.get("temperature") not in (c.temp, "both"):  # thiếu nóng/đá → loại
-        return None
+        return []
     if c.no_coffee and has_coffee(p) is not False:  # thiếu thành phần → không coi là "không cà phê"
-        return None
+        return []
     prices = [(s, v) for s, v in (p.get("price") or {}).items()
               if s in PRICE_SIZES and isinstance(v, int) and not isinstance(v, bool) and v > 0]
     if c.size:
@@ -169,9 +267,10 @@ def fit(p: dict, c: Constraints) -> tuple[str, int] | None:
     if c.budget is not None:
         prices = [(s, v) for s, v in prices
                   if (v < c.budget if c.budget_op == "lt" else v <= c.budget)]
-    if not prices:
-        return None
-    return min(prices, key=lambda sv: (sv[1], PRICE_SIZES.index(sv[0])))
+    if c.min_budget is not None:
+        prices = [(s, v) for s, v in prices
+                  if (v > c.min_budget if c.min_op == "gt" else v >= c.min_budget)]
+    return prices
 
 
 def _likes(p: dict, like: str | None) -> bool:
@@ -199,8 +298,14 @@ def describe(c: Constraints) -> str:
         parts.append(f"size {c.size}")
     if c.no_coffee:
         parts.append("không cà phê")
-    if c.budget is not None:
-        parts.append(("dưới " if c.budget_op == "lt" else "tối đa ") + money(c.budget))
+    lo, hi = c.min_budget, c.budget
+    if lo is not None and hi is not None:
+        parts.append(("trên " if c.min_op == "gt" else "từ ") + money(lo)
+                     + (" dưới " if c.budget_op == "lt" else " đến ") + money(hi))
+    elif lo is not None:
+        parts.append(f"trên {money(lo)}" if c.min_op == "gt" else f"từ {money(lo)} trở lên")
+    elif hi is not None:
+        parts.append(("dưới " if c.budget_op == "lt" else "tối đa ") + money(hi))
     return " ".join(parts)
 
 
@@ -230,6 +335,14 @@ def _relax(products: list[dict], c: Constraints) -> str:
             size_text = "" if size == "default" else f" size {size}"
             return (f"{head} {describe(loose).capitalize()} rẻ nhất là {p.get('name')}{size_text} "
                     f"{money(price)}. Bạn muốn xem các món tối đa {money(price)} không?")
+    if c.min_budget is not None:
+        loose = replace(c, min_budget=None, min_op=None)
+        found = [(max(ps, key=lambda sv: sv[1]), p) for p in products if (ps := _fitting_prices(p, loose))]
+        if found:
+            (size, price), p = max(found, key=lambda x: (x[0][1], normalize(x[1].get("name", ""))))
+            size_text = "" if size == "default" else f" size {size}"
+            return (f"{head} {describe(loose).capitalize()} đắt nhất là {p.get('name')}{size_text} "
+                    f"{money(price)}. Bạn muốn xem các món từ {money(price)} trở xuống không?")
     for name, word in (("temp", {"hot": "nóng", "cold": "đá"}.get(c.temp or "")),
                        ("no_coffee", "không cà phê" if c.no_coffee else "")):
         if not word:
@@ -241,36 +354,36 @@ def _relax(products: list[dict], c: Constraints) -> str:
     return f"{head} Bạn thử đổi điều kiện giúp mình nhé."
 
 
-_RULE_KEYS = ("budget", "temp", "no_coffee", "size", "like")
+_RULE_KEYS = ("budget", "min_budget", "temp", "no_coffee", "size", "like")
 
 
-def is_personal(intent, c: Constraints, previous: dict | None = None) -> bool:
+def is_personal(ask: Ask, c: Constraints, previous: dict | None = None) -> bool:
     """Chỉ MỘT tab mỗi câu gợi ý (11/12/2026):
     - khách nói rõ điều kiện (ngân sách, nóng/đá, không cà phê, loại thích, size) → "Dành cho bạn",
       đúng điều kiện đó; loại thích → thời tiết → lịch sử mua chỉ dùng để XẾP THỨ TỰ trong tab;
     - hỏi chung chung ("nên uống gì") hoặc hỏi món bán chạy → chỉ "Bán chạy" (có điều kiện thì vẫn lọc);
-    - "rẻ hơn chút" → GIỮ tab của lượt gợi ý trước (lượt trước là Bán chạy thì vẫn Bán chạy).
+    - "rẻ hơn" / "đắt hơn" → GIỮ tab của lượt gợi ý trước (lượt trước là Bán chạy thì vẫn Bán chạy).
     """
-    if intent.popular:
+    if ask.popular:
         return False
-    if intent.cheaper and previous:
+    if ask.compare and previous:
         if "tab" in previous:
             return previous["tab"] == "personal"
         return any(previous.get(k) for k in _RULE_KEYS)  # lịch sử trước khi lưu "tab"
     return c != Constraints(exclude=c.exclude)
 
 
-def recommend(products: list[dict], intent, *, weather: Weather | None = None,
+def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
               purchases: dict[str, int] | None = None, popular: dict[str, int] | None = None,
               previous: dict | None = None, thresholds: Thresholds = Thresholds()) -> Result:
     """Ý định recommend → MỘT tab × tối đa 3 món (xem is_personal()).
 
     purchases: {product_id: số ly khách đã mua (đơn hoàn tất)}; popular: {product_id: số ly 30 ngày}.
-    previous: `constraints` của lượt gợi ý trước (cho "rẻ hơn chút").
+    previous: `constraints` của lượt gợi ý trước (cho "rẻ hơn" / "đắt hơn").
     """
-    c, ask = constraints_from(intent, previous)
+    c, ask_again = constraints_from(ask, previous)
     if c is None:
-        return Result("clarify", ask)
+        return Result("clarify", ask_again)
     purchases, popular = purchases or {}, popular or {}
     cands = [(p, fp) for p in products if (fp := fit(p, c))]
     if not cands:
@@ -279,7 +392,7 @@ def recommend(products: list[dict], intent, *, weather: Weather | None = None,
     def name_key(p):
         return normalize(p.get("name", ""))
 
-    if is_personal(intent, c, previous):
+    if is_personal(ask, c, previous):
         # Khách đã nói rõ nóng/đá thì thời tiết không đổi thứ tự (đã lọc đúng ý khách).
         pref = None if c.temp else weather_pref(weather, thresholds)
 
@@ -323,6 +436,7 @@ def recommend(products: list[dict], intent, *, weather: Weather | None = None,
             text = f"Dạ, {describe(c)} cho bạn:" if has_rule else "Dạ, mình gợi ý cho bạn nhé:"
 
     saved = {k: v for k, v in asdict(c).items() if k != "exclude" and v not in (None, False)}
-    saved.update(shown=[i["product_id"] for i in items], min_price=min(i["price"] for i in items),
-                 tab=tab)  # "rẻ hơn chút" giữ đúng tab này
+    prices = [i["price"] for i in items]
+    saved.update(shown=[i["product_id"] for i in items], min_price=min(prices), max_price=max(prices),
+                 tab=tab)  # "rẻ hơn" / "đắt hơn" dùng giá + giữ đúng tab này
     return Result("recommend", text, personal, best, tab, saved)

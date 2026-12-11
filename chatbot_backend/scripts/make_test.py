@@ -23,7 +23,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 from app import answers  # noqa: E402
 from app.llm import SYSTEM_PROMPT, user_prompt  # noqa: E402
 from app.menu import Menu  # noqa: E402
-from app.recommend import recommend  # noqa: E402
+from app.recommend import ask_from_intent, recommend  # noqa: E402
 from app.schemas import Intent  # noqa: E402
 from datagen.build import DEMO_SHOP, SNAPSHOT  # noqa: E402
 from datagen.check import check_row  # noqa: E402
@@ -35,7 +35,7 @@ OUT = ROOT / "dataset" / "test.jsonl"
 def reply(intent: Intent, menu: Menu) -> str:
     """Câu quán trả lời "câu trước". Gợi ý món: khách mới, không có thời tiết → cố định, tái lập được."""
     if intent.action == "recommend":
-        return recommend(menu.products(), intent).text
+        return recommend(menu.products(), ask_from_intent(intent)).text
     return answers.answer(intent, menu)[1]
 
 

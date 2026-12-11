@@ -1,0 +1,251 @@
+"""Công cụ model được gọi (cách D, 11/12/2026).
+
+Model KHÔNG biết giá / size / thành phần / món còn bán — nó chọn 1 trong 4 công cụ và điền tham số;
+code chạy công cụ trên dữ liệu thật (menu Firestore, recommend.py) rồi trả lời.
+
+    tra_mon            hỏi về 1 món                     → câu mẫu (answers.py)
+    goi_y              xin gợi ý / món bán chạy         → recommend.py (chạy trong main.chat: cần thời tiết, đơn hàng)
+    thong_tin_quan     địa chỉ / số điện thoại / giờ    → câu mẫu
+    chuyen_nhan_vien   dị ứng, caffeine, sức khỏe, …    → câu mẫu + nút "Chat với nhân viên"
+
+Tham số model gửi được kiểm tra bằng Pydantic; sai khuôn → BadCall → hỏi lại khách (KHÔNG báo "AI tạm nghỉ").
+"""
+
+import json
+import re
+from dataclasses import dataclass
+from typing import Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+from . import answers
+from .catalog import normalize
+from .menu import Menu
+from .recommend import Ask
+from .schemas import Intent
+
+
+class BadCall(ValueError):
+    """Model gọi công cụ không có / tham số sai khuôn."""
+
+
+class _Args(BaseModel):
+    model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _tidy(cls, data):
+        """Model nhỏ hay gửi "" / "null" / "S" viết thường / true dạng chuỗi → dọn trước khi kiểm tra."""
+        if not isinstance(data, dict):
+            return data
+        out = {}
+        for k, v in data.items():
+            if isinstance(v, str):
+                v = v.strip()
+                if v.lower() in ("", "null", "none"):
+                    continue
+                if k == "size":
+                    v = v.upper()
+                elif v.lower() in ("true", "false"):
+                    v = v.lower() == "true"
+                elif k in ("hoi", "nong_da", "so_voi_truoc", "chu_de", "ly_do"):
+                    v = v.lower()
+            if v is None:
+                continue
+            out[k] = v
+        return out
+
+
+class TraMon(_Args):
+    ten: str = Field(min_length=1, max_length=60)
+
+    @model_validator(mode="after")
+    def _spaces(self):
+        # model hay bắt chước kiểu tên công cụ: "ca_phe_den" → "ca phe den" (đo 11/12/2026)
+        self.ten = " ".join(self.ten.replace("_", " ").split())
+        return self
+    hoi: Literal["gia", "size", "thanh_phan", "nong_da", "con_ban", "tat_ca"] = "tat_ca"
+    size: Optional[Literal["S", "M", "L"]] = None
+    nong_da: Optional[Literal["nong", "da"]] = None
+
+
+class GoiY(_Args):
+    gia: Optional[str] = Field(None, max_length=40)
+    nong_da: Optional[Literal["nong", "da"]] = None
+    khong_ca_phe: bool = False
+    loai: Optional[str] = Field(None, max_length=40)
+    size: Optional[Literal["S", "M", "L"]] = None
+    so_voi_truoc: Optional[Literal["re_hon", "dat_hon"]] = None
+    ban_chay: bool = False
+
+    def ask(self) -> Ask:
+        return Ask(gia=self.gia, temp=_TEMP.get(self.nong_da), no_coffee=self.khong_ca_phe,
+                   like=self.loai, size=self.size, popular=self.ban_chay,
+                   compare={"re_hon": "cheaper", "dat_hon": "pricier"}.get(self.so_voi_truoc or ""))
+
+
+class ThongTinQuan(_Args):
+    chu_de: Literal["dia_chi", "so_dien_thoai", "gio_mo_cua"]
+
+
+class ChuyenNhanVien(_Args):
+    ly_do: Literal["di_ung", "caffeine", "suc_khoe", "don_hang", "khieu_nai",
+                   "ngoai_pham_vi"] = "ngoai_pham_vi"
+
+
+ARGS: dict[str, type[_Args]] = {"tra_mon": TraMon, "goi_y": GoiY, "thong_tin_quan": ThongTinQuan,
+                                "chuyen_nhan_vien": ChuyenNhanVien}
+_TEMP = {"nong": "hot", "da": "cold"}
+_FIELD = {"gia": "price", "size": "sizes", "thanh_phan": "ingredients", "nong_da": "temperature",
+          "con_ban": "availability"}
+_FAQ = {"dia_chi": "address", "so_dien_thoai": "phone", "gio_mo_cua": "online_order_hours"}
+
+
+@dataclass(frozen=True)
+class Call:
+    name: str
+    args: _Args
+
+
+def parse_call(name: str, arguments) -> Call:
+    """Một lời gọi công cụ của model → Call đã kiểm tra; sai → BadCall."""
+    model = ARGS.get(name)
+    if model is None:
+        raise BadCall(f"không có công cụ {name!r}")
+    if isinstance(arguments, str):  # vài bản Ollama/model trả arguments dạng chuỗi JSON
+        try:
+            arguments = json.loads(arguments or "{}")
+        except ValueError as e:
+            raise BadCall("arguments không phải JSON") from e
+    if not isinstance(arguments, dict):
+        raise BadCall("arguments không phải object")
+    try:
+        return Call(name, model.model_validate(arguments))
+    except ValidationError as e:
+        raise BadCall(f"{name}: {e.errors()[0]['loc']} {e.errors()[0]['type']}") from e
+
+
+# ---- công cụ trả lời bằng câu mẫu ---------------------------------------------------------
+
+def run_simple(call: Call, menu: Menu) -> tuple[str, str]:
+    """tra_mon / thong_tin_quan / chuyen_nhan_vien → (status, text). goi_y chạy ở main.chat."""
+    a = call.args
+    if isinstance(a, ChuyenNhanVien):
+        return "handoff", answers.HANDOFF
+    if isinstance(a, ThongTinQuan):
+        return answers.answer(Intent(action="faq", faq_topic=_FAQ[a.chu_de]), menu)
+    if isinstance(a, TraMon):
+        return _tra_mon(a, menu)
+    raise BadCall(f"{call.name} không trả lời bằng câu mẫu")
+
+
+def _tra_mon(a: TraMon, menu: Menu) -> tuple[str, str]:
+    temp = _TEMP.get(a.nong_da)
+    if a.hoi != "tat_ca":
+        field = _FIELD[a.hoi]
+        return answers.answer(Intent(action="search_menu", query=a.ten, field=field, size=a.size,
+                                     temp=temp if field != "temperature" else None), menu)
+    # "tat_ca": giá + nóng/đá + thành phần (tuần 2: model tự viết câu này từ dữ liệu)
+    parts, status = [], "reply"
+    for field in ("price", "temperature", "ingredients"):
+        st, text = answers.answer(Intent(action="search_menu", query=a.ten, field=field, size=a.size,
+                                         temp=temp if field == "price" else None), menu)
+        if st == "clarify" or (field == "price" and "không có món" in text):
+            return st, text  # không thấy món / nhiều món trùng tên → hỏi lại 1 lần, không lặp 3 câu
+        status = "handoff" if st == "handoff" else status
+        parts.append(text)
+    return status, join(parts)
+
+
+def join(texts: list[str]) -> str:
+    """Nối nhiều câu trả lời mẫu: chỉ câu đầu giữ "Dạ, "."""
+    out = []
+    for i, t in enumerate(texts):
+        t = t.strip()
+        if i and t.startswith("Dạ, "):
+            t = t[4:5].upper() + t[5:]
+        out.append(t)
+    return " ".join(out)
+
+
+# ---- model trả lời thẳng (không gọi công cụ): chào hỏi, hỏi lại -----------------------------
+
+MAX_REPLY = 200
+# Câu model tự viết KHÔNG được nhắc món / loại đồ uống / giá / size / giờ: model gốc bịa "trà ô long nóng",
+# "quán mở 7h00" khi không gọi công cụ (đo 11/12/2026). So sau khi bỏ dấu, theo nguyên từ.
+_MENU_WORDS = re.compile(r"(?<!\w)(tra|ca phe|cafe|coffee|cf|sua|cacao|matcha|bac xiu|latte|cappuccino|"
+                         r"espresso|flan|tran chau|dong|nghin|ngan|k|mo cua|dong cua|"
+                         r"caffeine|cafein)(?!\w)")
+BAD_CALL = ("Dạ, mình chưa hiểu ý bạn. Bạn nói rõ giúp mình nhé, ví dụ: \"bạc xỉu giá bao nhiêu\", "
+            "\"gợi ý món đá dưới 30k\".")
+_DIGIT = re.compile(r"\d")
+
+
+def safe_reply(text: str | None) -> tuple[str, str]:
+    """Câu model tự viết khi KHÔNG gọi công cụ → (status, text). Có số, nhắc món / giá / giờ, quá dài,
+    còn thẻ công cụ → không dùng (model không được tự nêu khi chưa tra) → hỏi lại bằng câu mẫu."""
+    t = (text or "").strip()
+    if (not t or len(t) > MAX_REPLY or _DIGIT.search(t) or "<" in t or "{" in t
+            or _MENU_WORDS.search(normalize(t).replace("meow coffee", " "))):  # tên quán không tính
+        return "clarify", answers.CLARIFY
+    return "reply", t
+
+
+# ---- định nghĩa công cụ gửi cho Ollama (/api/chat "tools") -----------------------------------
+
+def _fn(name: str, description: str, properties: dict, required: list[str] | None = None) -> dict:
+    return {"type": "function", "function": {
+        "name": name, "description": description,
+        "parameters": {"type": "object", "properties": properties, "required": required or []}}}
+
+
+TOOLS = [
+    _fn("tra_mon", "Tra thông tin MỘT món trong menu quán (giá, size, thành phần, nóng/đá, còn bán không).", {
+        "ten": {"type": "string", "description": "Tên món chép đúng như khách gõ. Khách nói 'món đó/nó' "
+                                                  "thì lấy tên món trong hội thoại trước."},
+        "hoi": {"type": "string", "enum": ["gia", "size", "thanh_phan", "nong_da", "con_ban", "tat_ca"],
+                "description": "Khách hỏi gì: giá, các size, thành phần, có nóng/đá không, còn bán không; "
+                               "hỏi chung về món hoặc nhiều thứ một lúc thì tat_ca."},
+        "size": {"type": "string", "enum": ["S", "M", "L"],
+                 "description": "Chỉ khi khách nói size (nhỏ=S, vừa=M, lớn=L)."},
+        "nong_da": {"type": "string", "enum": ["nong", "da"],
+                    "description": "Chỉ khi khách nói rõ uống nóng hay đá."},
+    }, ["ten", "hoi"]),
+    _fn("goi_y", "Gợi ý món: khách hỏi nên uống gì, xin gợi ý theo điều kiện, hoặc hỏi món bán chạy. "
+                 "Chỉ điền điều kiện khách nói (kể cả điều kiện đã nói ở lượt gợi ý trước).", {
+        "gia": {"type": "string", "description": "Cụm giá chép đúng chữ khách, giữ chữ dưới/trên/tối đa/từ/"
+                                                 "khoảng: 'dưới 30k', 'trên 30 nghìn', 'từ 20 tới 30k'."},
+        "nong_da": {"type": "string", "enum": ["nong", "da"],
+                    "description": "da nếu khách muốn mát/đá/lạnh, nong nếu muốn nóng/ấm."},
+        "khong_ca_phe": {"type": "boolean", "description": "true nếu khách không muốn cà phê."},
+        "loai": {"type": "string", "description": "Loại khách thích, ngắn gọn: 'trà', 'trà sữa', 'cacao', "
+                                                  "'có trân châu'."},
+        "size": {"type": "string", "enum": ["S", "M", "L"]},
+        "so_voi_truoc": {"type": "string", "enum": ["re_hon", "dat_hon"],
+                         "description": "Câu nối tiếp lượt gợi ý: muốn rẻ hơn hoặc đắt hơn các món vừa gợi ý."},
+        "ban_chay": {"type": "boolean", "description": "true nếu khách hỏi món bán chạy / best seller."},
+    }),
+    _fn("thong_tin_quan", "Địa chỉ, số điện thoại, giờ mở cửa / giờ nhận đơn của quán.", {
+        "chu_de": {"type": "string", "enum": ["dia_chi", "so_dien_thoai", "gio_mo_cua"]},
+    }, ["chu_de"]),
+    _fn("chuyen_nhan_vien", "Chuyển cho nhân viên: dị ứng, caffeine, sức khỏe, độ ngọt, đặt hàng / đơn hàng / "
+                            "thanh toán, khuyến mãi, khiếu nại, so sánh món, khách muốn gặp nhân viên, "
+                            "hoặc câu ngoài phạm vi quán.", {
+        "ly_do": {"type": "string",
+                  "enum": ["di_ung", "caffeine", "suc_khoe", "don_hang", "khieu_nai", "ngoai_pham_vi"]},
+    }, ["ly_do"]),
+]
+
+SYSTEM_PROMPT = (
+    "Bạn là trợ lý của quán cà phê Meow Coffee, trả lời bằng tiếng Việt.\n"
+    "Bạn KHÔNG biết giá, size, thành phần hay món nào còn bán: luôn gọi công cụ để lấy, không tự đoán.\n"
+    "- Hỏi về một món → tra_mon.\n"
+    "- Xin gợi ý, nên uống gì, món bán chạy → goi_y. Câu nối tiếp lượt gợi ý (\"có món nóng không\", "
+    "\"rẻ hơn chút\", \"đắt hơn xíu\") thì giữ các điều kiện khách đã nói trước đó.\n"
+    "- Địa chỉ, số điện thoại, giờ mở cửa → thong_tin_quan.\n"
+    "- Dị ứng, caffeine, sức khỏe, độ ngọt, đơn hàng, thanh toán, khuyến mãi, khiếu nại, so sánh món, "
+    "gặp nhân viên, ngoài phạm vi → chuyen_nhan_vien.\n"
+    "- Chào hỏi, cảm ơn, tạm biệt → trả lời một câu ngắn, không gọi công cụ.\n"
+    "- Không rõ khách hỏi món nào hay hỏi gì → hỏi lại một câu ngắn, không gọi công cụ.\n"
+    "Không bao giờ tự nêu giá hay tên món khi chưa gọi công cụ."
+)

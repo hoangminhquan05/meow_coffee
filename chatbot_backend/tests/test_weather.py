@@ -5,8 +5,7 @@ import logging
 import httpx
 import pytest
 
-from app.recommend import Weather, recommend
-from app.schemas import Intent
+from app.recommend import Ask, Weather, recommend
 from app.weather import URL, WeatherClient, parse, rounded
 
 KEY = "test-key-should-never-be-logged"
@@ -130,7 +129,7 @@ def test_httpx_info_logging_silenced():
 def _suggest(products, weather):
     # có điều kiện (ngân sách bao hết menu) → tab "Dành cho bạn", nơi thời tiết xếp thứ tự;
     # hỏi chung chung chỉ ra tab Bán chạy, không dùng thời tiết
-    return recommend(products, Intent(action="recommend", budget_text="100k"), weather=weather)
+    return recommend(products, Ask(gia="dưới 100k"), weather=weather)
 
 
 def test_hot_day_puts_cold_drinks_first(products):

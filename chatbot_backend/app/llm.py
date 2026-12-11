@@ -1,9 +1,16 @@
-"""Lần gọi A: câu hỏi của khách → Intent (JSON), luôn bằng model fine-tune thật (Ollama trên Kaggle hoặc máy local)."""
+"""Gọi model (Ollama trên máy local hoặc Kaggle).
+
+- ToolLLM (cách D, đang dùng): câu hỏi + lịch sử → model chọn công cụ (app/tools.py) hoặc trả lời thẳng.
+- OllamaLLM (cách A, giai đoạn 1–2): câu hỏi → Intent JSON. Chỉ còn để chấm so sánh (scripts/eval.py).
+"""
 
 import json
+import re
+from dataclasses import dataclass
 
 import httpx
 
+from . import tools
 from .llm_endpoint import EndpointFile, LocalEndpoint
 from .schemas import Intent
 
@@ -65,3 +72,67 @@ class OllamaLLM:
                              })
         r.raise_for_status()
         return Intent.model_validate_json(r.json()["message"]["content"])
+
+
+# ---- cách D: gọi công cụ -------------------------------------------------------------------
+
+MAX_CALLS = 3  # "giá bạc xỉu với trà đào" → 2 lời gọi tra_mon; hơn 3 là model lạc
+_TOOL_TAG = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.S)
+
+
+@dataclass(frozen=True)
+class Decision:
+    """Kết quả lần gọi 1: các lời gọi công cụ (đã kiểm tra), hoặc câu model tự trả lời (chào hỏi, hỏi lại)."""
+    calls: tuple = ()
+    reply: str | None = None
+
+
+def decision_from(message: dict) -> Decision:
+    """`message` trong trả lời /api/chat của Ollama → Decision. Gọi công cụ sai khuôn → tools.BadCall."""
+    raw = list(message.get("tool_calls") or [])
+    content = (message.get("content") or "").strip()
+    if not raw and "<tool_call>" in content:  # khuôn chưa tách thẻ → tự đọc
+        try:
+            raw = [{"function": json.loads(m)} for m in _TOOL_TAG.findall(content)]
+        except ValueError as e:
+            raise tools.BadCall("thẻ <tool_call> không phải JSON") from e
+        if not raw:
+            raise tools.BadCall("thẻ <tool_call> hỏng")
+    calls = []
+    for item in raw[:MAX_CALLS]:
+        fn = item.get("function") if isinstance(item, dict) else None
+        if not isinstance(fn, dict):
+            raise tools.BadCall("tool_call không có function")
+        calls.append(tools.parse_call(str(fn.get("name", "")), fn.get("arguments", {})))
+    return Decision(calls=tuple(calls), reply=None if calls else content)
+
+
+class ToolLLM:
+    """Lần gọi 1 của cách D: model + danh sách công cụ + lịch sử (6 cặp, dạng hội thoại thật)."""
+
+    def __init__(self, endpoints: EndpointFile | LocalEndpoint, timeout: float = 5,
+                 client: httpx.Client | None = None, system_prompt: str = tools.SYSTEM_PROMPT,
+                 model: str | None = None):
+        self.endpoints, self.timeout, self.system = endpoints, timeout, system_prompt
+        self.model = model  # None = model của endpoint (LOCAL_LLM_MODEL / file Kaggle)
+        self.client = client or httpx.Client()
+
+    def messages(self, history: list, message: str) -> list[dict]:
+        out = [{"role": "system", "content": self.system}]
+        for turn in history:  # cũ → mới
+            out += [{"role": "user", "content": turn["user"]},
+                    {"role": "assistant", "content": turn["assistant"]}]
+        return out + [{"role": "user", "content": message}]
+
+    def decide(self, history: list, message: str) -> Decision:
+        ep = self.endpoints.get()
+        r = self.client.post(f"{ep.url}/api/chat", headers=ep.headers(), timeout=self.timeout, json={
+            "model": self.model or ep.model,
+            "stream": False,
+            "tools": tools.TOOLS,
+            "options": {"temperature": 0, "num_predict": 200},
+            "keep_alive": -1,
+            "messages": self.messages(history, message),
+        })
+        r.raise_for_status()
+        return decision_from(r.json()["message"])

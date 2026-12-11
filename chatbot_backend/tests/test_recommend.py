@@ -124,7 +124,7 @@ def test_parse_budget_unreadable_is_none(text):
 
 # ---- Bước 3: lọc ràng buộc cứng + xếp hạng 1 tab ------------------------------------------
 
-from app.recommend import Thresholds, Weather, _likes, describe, recommend  # noqa: E402
+from app.recommend import Ask, Thresholds, Weather, _likes, describe, recommend  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -137,12 +137,22 @@ def ids(menu):
     return {name: p["id"] for name, p in menu.items()}
 
 
+def ask_from(budget_text=None, budget_op=None, temp=None, no_coffee=False, like=None, size=None,
+             cheaper=False, pricier=False, popular=False, gia=None) -> Ask:
+    """Viết test theo tên trường cũ (giai đoạn 2) → Ask của công cụ goi_y (cách D).
+    budget_text + budget_op → cụm giá như khách nói ("dưới 30k" / "tối đa 30k"); gia= truyền thẳng cụm giá."""
+    if gia is None and budget_text is not None:
+        gia = ("tối đa " if budget_op == "lte" else "dưới ") + budget_text
+    return Ask(gia=gia, temp=temp, no_coffee=no_coffee, like=like, size=size, popular=popular,
+               compare="cheaper" if cheaper else "pricier" if pricier else None)
+
+
 def rec(products, **kw):
-    """kw: trường của Intent; `counts` = số ly bán chạy (tham số `popular` của recommend())."""
+    """kw: điều kiện (xem ask_from); `counts` = số ly bán chạy (tham số `popular` của recommend())."""
     extra = {k: kw.pop(k) for k in ("weather", "purchases", "previous", "thresholds") if k in kw}
     if "counts" in kw:
         extra["popular"] = kw.pop("counts")
-    return recommend(products, checked(Intent(action="recommend", **kw)), **extra)
+    return recommend(products, ask_from(**kw), **extra)
 
 
 def names(items):
@@ -360,3 +370,104 @@ def test_popular_question_shows_real_best_sellers_only(products, ids):
     assert names(best.popular) == ["Bạc Xỉu", "Trà Đào Cam Sả", "Cà phê sữa"]
     assert best.popular[0]["reason"] == "bán 7 ly trong 30 ngày qua"
     assert best.personal == [] and best.default_tab == "popular"
+
+
+# ---- Cách D (11/12/2026): khoảng giá, "trên 30k", "đắt hơn" ------------------------------
+
+from app.recommend import Constraints, PriceRange, parse_price_range  # noqa: E402
+from app.answers import money  # noqa: E402
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("dưới 30k", PriceRange(hi=30000, hi_op="lt")),
+    ("rẻ hơn 30k", PriceRange(hi=30000, hi_op="lt")),
+    ("ít hơn 3 chục", PriceRange(hi=30000, hi_op="lt")),
+    ("tối đa 30 nghìn", PriceRange(hi=30000, hi_op="lte")),
+    ("không quá 30.000đ", PriceRange(hi=30000, hi_op="lte")),
+    ("30k đổ lại", PriceRange(hi=30000, hi_op="lte")),
+    ("tầm 30k", PriceRange(hi=30000, hi_op="lte")),
+    ("trên 30k", PriceRange(lo=30000, lo_op="gt")),
+    ("hơn 30 cành", PriceRange(lo=30000, lo_op="gt")),
+    ("tren 30k", PriceRange(lo=30000, lo_op="gt")),
+    ("từ 30k", PriceRange(lo=30000, lo_op="gte")),
+    ("30k trở lên", PriceRange(lo=30000, lo_op="gte")),
+    ("ít nhất 25k", PriceRange(lo=25000, lo_op="gte")),
+    ("từ 20 đến 30k", PriceRange(lo=20000, lo_op="gte", hi=30000, hi_op="lte")),
+    ("20k-30k", PriceRange(lo=20000, lo_op="gte", hi=30000, hi_op="lte")),
+    ("30k tới 20k", PriceRange(lo=20000, lo_op="gte", hi=30000, hi_op="lte")),
+    ("30k", PriceRange(hi=30000, hi_op="lt")),  # chỉ có số → chặt hơn (Q3)
+])
+def test_parse_price_range(text, expected):
+    assert parse_price_range(text) == expected
+
+
+@pytest.mark.parametrize("text", [None, "", "  ", "rẻ rẻ", "hai chục", "trên 2 triệu"])
+def test_parse_price_range_unreadable(text):
+    assert parse_price_range(text) is None
+
+
+def test_above_budget(products, menu):
+    r = rec(products, gia="trên 25k")
+    assert r.status == "recommend" and all(i["price"] > 25000 for i in all_items(r))
+    assert r.text == "Dạ, món trên 25.000đ cho bạn:" and r.default_tab == "personal"
+    assert r.constraints["min_budget"] == 25000 and r.constraints["min_op"] == "gt"
+    gte = rec(products, gia="từ 30k trở lên")
+    assert all(i["price"] >= 30000 for i in all_items(gte))
+    assert len(all_items(gte)) == 3
+    assert gte.text == "Dạ, món từ 30.000đ trở lên cho bạn:"
+
+
+def test_price_range_both_sides(products):
+    r = rec(products, gia="từ 20 đến 22k", temp="cold")
+    assert r.status == "recommend"
+    assert all(20000 <= i["price"] <= 22000 for i in all_items(r))
+    assert r.text == "Dạ, món đá từ 20.000đ đến 22.000đ cho bạn:"
+
+
+def test_above_budget_shows_cheapest_size_above_it(products, menu):
+    # Trà sữa olong kem nhãn: size rẻ nhất 30.000đ; "trên 30k" → size kế tiếp, không phải size 30k
+    r = rec(products, gia="trên 30k")
+    for i in all_items(r):
+        sizes = menu[i["name"]]["price"]
+        assert i["price"] == min(v for v in sizes.values() if v > 30000)
+
+
+def test_pricier_follows_most_expensive_shown(products, ids):
+    first = rec(products, temp="cold", budget_text="22k", budget_op="lte")
+    top = first.constraints["max_price"]
+    assert top == max(i["price"] for i in all_items(first))
+    again = rec(products, pricier=True, previous=first.constraints)
+    assert again.status == "recommend" and all(i["price"] > top for i in all_items(again))
+    assert not set(names(all_items(again))) & set(names(all_items(first)))  # không lặp món cũ
+    assert all(i["price"] for i in all_items(again))
+    assert again.constraints["temp"] == "cold"  # giữ "đá"
+    assert "budget" not in again.constraints  # bỏ cận trên cũ ("tối đa 22k")
+    assert again.default_tab == first.default_tab
+    assert again.text == f"Dạ, món đá trên {money(top)} cho bạn:"
+
+
+def test_pricier_needs_previous(products):
+    assert rec(products, pricier=True).status == "clarify"
+    no_max = {"shown": [], "min_price": 20000}  # lịch sử cũ chưa lưu max_price → hỏi lại
+    r = rec(products, pricier=True, previous=no_max)
+    assert r.status == "clarify" and "trên 30k" in r.text
+
+
+def test_cheaper_drops_old_lower_bound(products):
+    first = rec(products, gia="trên 25k")
+    again = rec(products, cheaper=True, previous=first.constraints)
+    assert all(i["price"] < first.constraints["min_price"] for i in all_items(again))
+    assert "min_budget" not in again.constraints
+
+
+def test_no_candidates_above_budget_offers_most_expensive(products):
+    r = rec(products, gia="trên 100k")
+    assert r.status == "clarify"
+    assert "đắt nhất là" in r.text and "trở xuống" in r.text
+
+
+def test_describe_price_ranges():
+    assert describe(Constraints(min_budget=30000, min_op="gt")) == "món trên 30.000đ"
+    assert describe(Constraints(min_budget=30000, min_op="gte")) == "món từ 30.000đ trở lên"
+    assert describe(Constraints(min_budget=20000, min_op="gte", budget=30000, budget_op="lte")) == \
+        "món từ 20.000đ đến 30.000đ"
