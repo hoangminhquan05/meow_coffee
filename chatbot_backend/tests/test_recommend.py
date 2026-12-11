@@ -277,13 +277,14 @@ def test_popular_tab_without_sales_data_does_not_claim_best_seller(products):
     assert all(i["reason"] == "" for i in plain.popular)
     asked = rec(products, popular=True, temp="cold", counts={})
     assert asked.default_tab == "popular" and asked.text == "Dạ, món đá cho bạn:"
+    assert not plain.sold and not asked.sold  # main.py dựa vào cờ này để không ghi "bán chạy"
 
 
 def test_popular_flag_opens_popular_tab(products, ids):
     r = rec(products, popular=True, temp="cold", weather=Weather(33), purchases={ids["Trà ổi hồng"]: 1},
             counts={ids["Trà mãng cầu"]: 5})
     assert r.default_tab == "popular" and r.personal == [] and len(r.popular) == 3
-    assert r.text == "Dạ, món đá bán chạy của quán:"
+    assert r.text == "Dạ, món đá bán chạy của quán:" and r.sold
     assert all("trời" not in i["reason"] and "bạn" not in i["reason"] for i in r.popular)
 
 

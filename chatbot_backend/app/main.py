@@ -218,7 +218,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                     extra = {"tabs": {"personal": r.personal, "popular": r.popular},
                              "default_tab": r.default_tab, "constraints": r.constraints}
                     cond = recommend.describe(constraints)
-                    if r.default_tab == "popular":
+                    if r.sold:  # chỉ nói "bán chạy" khi có số ly bán thật (không có → xếp theo tên)
                         cond = "món bán chạy" if cond == "món" else f"{cond} bán chạy"
                     facts = writer.recommend_facts(cond, r.personal + r.popular)
                     result = writer.short_result(facts)

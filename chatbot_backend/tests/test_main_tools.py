@@ -183,11 +183,33 @@ def test_write_error_falls_back_not_ai_down(make):
         assert r["status"] == "recommend" and r["text"] == "Dạ, món dưới 18.000đ cho bạn:"
 
 
-def test_popular_tab_condition_for_writer(make):
-    client, llm = make(call("goi_y", ban_chay=True), writes=["Dạ, mấy món này đây ạ."])
+class FakePopular:
+    def __init__(self, counts):
+        self._counts = counts
+
+    def counts(self):
+        return dict(self._counts)
+
+
+def test_popular_tab_condition_for_writer_with_sales(make, menu):
+    ids = {p["name"]: p["id"] for p in menu.products()}
+    client, llm = make(call("goi_y", ban_chay=True), writes=["Dạ, mấy món này đây ạ."],
+                       popular=FakePopular({ids["Bạc Xỉu"]: 50}))
     with client:
-        send(client, "món bán chạy")
-        assert llm.facts[0]["dieu_kien"] == "món bán chạy"
+        r = send(client, "món bán chạy")
+        assert r["default_tab"] == "popular" and llm.facts[0]["dieu_kien"] == "món bán chạy"
+
+
+@pytest.mark.parametrize("popular", [None, FakePopular({})])  # không có nguồn / quán chưa bán ly nào
+def test_popular_tab_without_sales_never_says_best_seller(make, popular):
+    client, llm = make(call("goi_y", ban_chay=True), writes=["Dạ, mấy món này bán chạy lắm ạ."],
+                       popular=popular)
+    with client:
+        r = send(client, "món bán chạy")
+        facts = llm.facts[0]
+        assert r["default_tab"] == "popular" and facts["dieu_kien"] == "món"
+        assert "bán chạy" not in str(facts)
+        assert r["text"] == "Dạ, mình gợi ý cho bạn nhé:"  # câu model nói "bán chạy" bị loại → câu mẫu
 
 
 def test_single_fact_stays_template_no_second_call(make):

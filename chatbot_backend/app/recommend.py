@@ -202,6 +202,7 @@ class Result:
     popular: list[dict] = field(default_factory=list)  # tab "Bán chạy"
     default_tab: str | None = None  # "personal" | "popular"
     constraints: dict | None = None  # lưu vào lịch sử cho câu nối tiếp
+    sold: bool = False  # tab "Bán chạy" có số ly bán thật → mới được nói "bán chạy"
 
 
 def weather_pref(weather: Weather | None, th: Thresholds) -> str | None:
@@ -418,7 +419,7 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
             if n:
                 reasons.append("bạn hay gọi món này" if n >= 2 else "bạn từng gọi món này")
             items.append(_item(p, fp, reasons + _extra_reasons(p, c)))
-        personal, best, tab = items, [], "personal"
+        personal, best, tab, sold = items, [], "personal", False
         text = f"Dạ, {describe(c)} cho bạn:"
     else:
         ranked = sorted(cands, key=lambda x: (-popular.get(x[0].get("id"), 0), -_likes(x[0], c.like),
@@ -430,7 +431,8 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
             items.append(_item(p, fp, reasons + _extra_reasons(p, c)))
         personal, best, tab = [], items, "popular"
         has_rule = c != Constraints(exclude=c.exclude)
-        if any(popular.get(i["product_id"], 0) > 0 for i in items):
+        sold = any(popular.get(i["product_id"], 0) > 0 for i in items)
+        if sold:
             text = f"Dạ, {describe(c)} bán chạy của quán:" if has_rule else "Dạ, món bán chạy của quán:"
         else:  # quán chưa có số ly bán / đọc lỗi → xếp theo tên, không nói là "bán chạy"
             text = f"Dạ, {describe(c)} cho bạn:" if has_rule else "Dạ, mình gợi ý cho bạn nhé:"
@@ -439,4 +441,4 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
     prices = [i["price"] for i in items]
     saved.update(shown=[i["product_id"] for i in items], min_price=min(prices), max_price=max(prices),
                  tab=tab)  # "rẻ hơn" / "đắt hơn" dùng giá + giữ đúng tab này
-    return Result("recommend", text, personal, best, tab, saved)
+    return Result("recommend", text, personal, best, tab, saved, sold)
