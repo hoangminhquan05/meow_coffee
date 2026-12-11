@@ -1,0 +1,123 @@
+{
+ "summary": {
+  "model": "meow-intent",
+  "where": "local",
+  "split": "val",
+  "format": "json",
+  "n": 20,
+  "date": "2026-12-11 17:55",
+  "json_ok": 1.0,
+  "schema_ok": 1.0,
+  "action_ok": 0.95,
+  "exact": 0.85,
+  "same_reply": 0.9,
+  "rec_fields": 0.0,
+  "latency_s": {
+   "p50": 3.082,
+   "p95": 4.739
+  },
+  "by_action": {
+   "faq": {
+    "n": 2,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "greet": {
+    "n": 1,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "handoff": {
+    "n": 2,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 1.0,
+    "same_reply": 1.0
+   },
+   "recommend": {
+    "n": 2,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 0.5,
+    "exact": 0.0,
+    "same_reply": 0.5
+   },
+   "search_menu": {
+    "n": 13,
+    "json_ok": 1.0,
+    "schema_ok": 1.0,
+    "action_ok": 1.0,
+    "exact": 0.923,
+    "same_reply": 0.923
+   }
+  }
+ },
+ "errors": [
+  {
+   "message": "trà atoso hot chia may co a??",
+   "expected": {
+    "action": "search_menu",
+    "query": "trà atoso",
+    "field": "sizes",
+    "temp": "hot"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "trà atoso",
+    "field": "sizes"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"trà atoso\",\"field\":\"sizes\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "thia mon uog da co khong?",
+   "expected": {
+    "action": "recommend",
+    "temp": "cold",
+    "budget_text": "45000đ",
+    "budget_op": "lte"
+   },
+   "pred": {
+    "action": "search_menu",
+    "query": "mon uog da",
+    "field": "availability"
+   },
+   "raw": "{\"action\":\"search_menu\",\"query\":\"mon uog da\",\"field\":\"availability\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": false,
+   "exact": false,
+   "same_reply": false
+  },
+  {
+   "message": "Món nào giá dưới 30 ngìn vậy??",
+   "expected": {
+    "action": "recommend",
+    "budget_text": "30 ngìn",
+    "budget_op": "lt"
+   },
+   "pred": {
+    "action": "recommend",
+    "budget_text": "30 ngìn",
+    "budget_op": "lte"
+   },
+   "raw": "{\"action\":\"recommend\",\"budget_text\":\"30 ngìn\",\"budget_op\":\"lte\"}",
+   "json_ok": true,
+   "schema_ok": true,
+   "action_ok": true,
+   "exact": false,
+   "same_reply": true
+  }
+ ]
+}

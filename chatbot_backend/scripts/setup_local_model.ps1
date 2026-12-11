@@ -33,6 +33,8 @@ $modelfile = Join-Path (Split-Path $gguf) 'Modelfile'
 [IO.File]::WriteAllText($modelfile, $text, (New-Object Text.UTF8Encoding $false))
 Write-Host "Modelfile: $modelfile"
 
+# ollama ghi tiến trình ra stderr: PowerShell 5.1 coi đó là lỗi khi bị chuyển hướng → chỉ xét mã thoát.
+$ErrorActionPreference = 'Continue'
 & ollama create $Name -f $modelfile
 if ($LASTEXITCODE -ne 0) { throw "ollama create lỗi (mã $LASTEXITCODE)" }
 & ollama list

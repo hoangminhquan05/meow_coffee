@@ -1,0 +1,28 @@
+{
+ "model": "meow-intent",
+ "measured_at": "2026-12-11T17:54:18",
+ "where": "Ollama trên máy này (LLM_MODE=local)",
+ "llm_timeout_s": 5.0,
+ "single": {
+  "n": 5,
+  "p50": 2.38,
+  "p95": 3.275,
+  "max": 3.275,
+  "mean": 2.502
+ },
+ "history6": {
+  "n": 5,
+  "p50": 8.84,
+  "p95": 10.091,
+  "max": 10.091,
+  "mean": 8.683
+ },
+ "all": {
+  "n": 10,
+  "p50": 3.275,
+  "p95": 10.091,
+  "max": 10.091,
+  "mean": 5.592
+ },
+ "suggested_timeout_s": 15.1
+}
