@@ -129,17 +129,24 @@ for i in (0, 1, 2):
 '''
 
 CELL_TRAINER = '''# 6) Trainer: checkpoint lưu trên Drive → Colab ngắt thì Run all lại là chạy tiếp
+import transformers
 from transformers import DataCollatorForSeq2Seq, Trainer, TrainingArguments
 
+import dataclasses
 CKPT = f"{OUT}/ckpt"
-args = TrainingArguments(
+kw = dict(
     output_dir=CKPT, per_device_train_batch_size=2, gradient_accumulation_steps=4, per_device_eval_batch_size=2,
     learning_rate=LR, num_train_epochs=EPOCHS, max_steps=20 if SMOKE else -1,
-    warmup_ratio=0.03, lr_scheduler_type="linear", optim="adamw_8bit", weight_decay=0.01,
-    fp16=not is_bf16_supported(), bf16=is_bf16_supported(), group_by_length=True,
+    warmup_steps=0.03,   # transformers ≥5: số thực trong [0, 1) = tỉ lệ số bước (thay warmup_ratio đã bị bỏ)
+    lr_scheduler_type="linear", optim="adamw_8bit", weight_decay=0.01,
+    fp16=not is_bf16_supported(), bf16=is_bf16_supported(),
     logging_steps=5 if SMOKE else 10, eval_strategy="steps", eval_steps=20 if SMOKE else 200,
     save_strategy="steps", save_steps=20 if SMOKE else 100, save_total_limit=2,
     seed=SEED, report_to="none", remove_unused_columns=False)
+# Báo MỘT lần mọi tham số bản transformers này không còn (thay vì lỗi từng cái một)
+gone = sorted(set(kw) - {f.name for f in dataclasses.fields(TrainingArguments)})
+assert not gone, f"TrainingArguments của transformers {transformers.__version__} không còn: {gone}"
+args = TrainingArguments(**kw)
 trainer = Trainer(model=model, args=args, train_dataset=ds["train"], eval_dataset=ds["val"],
                   data_collator=DataCollatorForSeq2Seq(tokenizer, padding=True, label_pad_token_id=-100))
 '''
