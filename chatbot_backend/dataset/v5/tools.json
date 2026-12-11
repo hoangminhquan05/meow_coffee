@@ -1,0 +1,153 @@
+[
+ {
+  "type": "function",
+  "function": {
+   "name": "tra_mon",
+   "description": "Tra thông tin MỘT món trong menu quán (giá, size, thành phần, nóng/đá, còn bán không).",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "ten": {
+      "type": "string",
+      "description": "Tên món chép đúng như khách gõ. Khách nói 'món đó/nó' thì lấy tên món trong hội thoại trước."
+     },
+     "hoi": {
+      "type": "string",
+      "enum": [
+       "gia",
+       "size",
+       "thanh_phan",
+       "nong_da",
+       "con_ban",
+       "tat_ca"
+      ],
+      "description": "Khách hỏi gì: giá, các size, thành phần, có nóng/đá không, còn bán không; hỏi chung về món hoặc nhiều thứ một lúc thì tat_ca."
+     },
+     "size": {
+      "type": "string",
+      "enum": [
+       "S",
+       "M",
+       "L"
+      ],
+      "description": "Chỉ khi khách nói size (nhỏ=S, vừa=M, lớn=L)."
+     },
+     "nong_da": {
+      "type": "string",
+      "enum": [
+       "nong",
+       "da"
+      ],
+      "description": "Chỉ khi khách nói rõ uống nóng hay đá."
+     }
+    },
+    "required": [
+     "ten",
+     "hoi"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "goi_y",
+   "description": "Gợi ý món: khách hỏi nên uống gì, xin gợi ý theo điều kiện, hoặc hỏi món bán chạy. Chỉ điền điều kiện khách nói (kể cả điều kiện đã nói ở lượt gợi ý trước).",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "gia": {
+      "type": "string",
+      "description": "Cụm giá chép đúng chữ khách, giữ chữ dưới/trên/tối đa/từ/khoảng: 'dưới 30k', 'trên 30 nghìn', 'từ 20 tới 30k'."
+     },
+     "nong_da": {
+      "type": "string",
+      "enum": [
+       "nong",
+       "da"
+      ],
+      "description": "da nếu khách muốn mát/đá/lạnh, nong nếu muốn nóng/ấm."
+     },
+     "khong_ca_phe": {
+      "type": "boolean",
+      "description": "true nếu khách không muốn cà phê."
+     },
+     "loai": {
+      "type": "string",
+      "description": "Loại khách thích, ngắn gọn: 'trà', 'trà sữa', 'cacao', 'có trân châu'."
+     },
+     "size": {
+      "type": "string",
+      "enum": [
+       "S",
+       "M",
+       "L"
+      ]
+     },
+     "so_voi_truoc": {
+      "type": "string",
+      "enum": [
+       "re_hon",
+       "dat_hon"
+      ],
+      "description": "Câu nối tiếp lượt gợi ý: muốn rẻ hơn hoặc đắt hơn các món vừa gợi ý."
+     },
+     "ban_chay": {
+      "type": "boolean",
+      "description": "true nếu khách hỏi món bán chạy / best seller."
+     }
+    },
+    "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "thong_tin_quan",
+   "description": "Địa chỉ, số điện thoại, giờ mở cửa / giờ nhận đơn của quán.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "chu_de": {
+      "type": "string",
+      "enum": [
+       "dia_chi",
+       "so_dien_thoai",
+       "gio_mo_cua"
+      ]
+     }
+    },
+    "required": [
+     "chu_de"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "chuyen_nhan_vien",
+   "description": "Chuyển cho nhân viên: dị ứng, caffeine, sức khỏe, độ ngọt, đặt hàng / đơn hàng / thanh toán, khuyến mãi, khiếu nại, so sánh món, khách muốn gặp nhân viên, hoặc câu ngoài phạm vi quán.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "ly_do": {
+      "type": "string",
+      "enum": [
+       "di_ung",
+       "caffeine",
+       "suc_khoe",
+       "don_hang",
+       "khieu_nai",
+       "ngoai_pham_vi"
+      ]
+     }
+    },
+    "required": [
+     "ly_do"
+    ]
+   }
+  }
+ }
+]

@@ -1,2 +1,5 @@
 # Modelfile: TEMPLATE của Ollama phân biệt xuống dòng — giữ LF kể cả khi core.autocrlf=true
 local/Modelfile text eol=lf
+local/qwen3_instruct_2507.jinja text eol=lf
+local/Modelfile.tools text eol=lf
+dataset/v5/*.jsonl text eol=lf
