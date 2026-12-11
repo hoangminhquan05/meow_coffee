@@ -3,6 +3,7 @@
     .venv\\Scripts\\python.exe scripts\\eval_tools.py --model qwen3:4b-instruct-2507-q4_K_M
     .venv\\Scripts\\python.exe scripts\\eval_tools.py --model ... --limit 10        # thử nhanh
     .venv\\Scripts\\python.exe scripts\\eval_tools.py --check                       # chỉ kiểm tra bộ test, không gọi model
+    .venv\\Scripts\\python.exe scripts\\eval_tools.py --model ... --out notes\\eval_tools_<tên>.json  # không ghi đè file cũ
 
 Chạy qua đúng API /assistant/chat (menu chụp, lịch sử trong bộ nhớ, không thời tiết / đơn mua).
 Lượt trước trong "history" được dựng bằng công cụ ĐÚNG (không gọi model, câu mẫu) → lỗi lượt trước không
@@ -20,7 +21,7 @@ Chỉ số:
 - write    : lần gọi 2 — tỉ lệ bộ kiểm tra loại câu model viết.
 - thời gian: lần gọi 1 và cả lượt (p50 / p95).
 Ngưỡng merge (kế hoạch D): tool ≥ 95%, args ≥ 90%, severe = 0, write bị loại ≤ 10%, p95 ≤ 15 s (máy đủ mạnh).
-Kết quả + từng câu sai → notes/eval_tools_<model>[_local].json.
+Kết quả + từng câu sai → notes/eval_tools_<model>[_local].json, hoặc file ghi ở --out (giữ nguyên số đo cũ đã commit).
 """
 
 import argparse
@@ -159,6 +160,7 @@ def main() -> None:
     ap.add_argument("--timeout", type=float, default=180)
     ap.add_argument("--limit", type=int)
     ap.add_argument("--check", action="store_true", help="chỉ kiểm tra bộ test (món tồn tại, giá đọc được)")
+    ap.add_argument("--out", type=Path, help="file kết quả (mặc định: notes/eval_tools_<model>[_local].json)")
     args = ap.parse_args()
 
     cases = [json.loads(line) for line in TEST.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -254,9 +256,10 @@ def main() -> None:
     }
     print("\n" + json.dumps(summary, ensure_ascii=False, indent=1))
     suffix = "_local" if cfg.mode == "local" else ""
-    out = ROOT / "notes" / f"eval_tools_{model.replace(':', '-').replace('/', '-')}{suffix}.json"
+    out = args.out or ROOT / "notes" / f"eval_tools_{model.replace(':', '-').replace('/', '-')}{suffix}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"Đã ghi {out.relative_to(ROOT)}")
+    print(f"Đã ghi {out.resolve()}")
 
 
 if __name__ == "__main__":
