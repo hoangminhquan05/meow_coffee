@@ -17,8 +17,21 @@ A = {"Authorization": "Bearer token-A"}
 class ScriptedLLM:
     """Trả lần lượt các Decision cho sẵn (hoặc ném lỗi) — như model thật đã chọn công cụ."""
 
-    def __init__(self, *steps):
+    def __init__(self, *steps, writes=None):
         self.steps, self.calls = list(steps), []
+        self.writes, self.facts = writes, []  # writes=None → không có lần gọi 2 (dùng câu mẫu)
+
+    def __getattr__(self, name):
+        if name == "write" and self.writes is not None:
+            return self._write
+        raise AttributeError(name)
+
+    def _write(self, message, facts):
+        self.facts.append(facts)
+        step = self.writes.pop(0)
+        if isinstance(step, Exception):
+            raise step
+        return step
 
     def decide(self, history, message):
         self.calls.append((history, message))
@@ -34,8 +47,8 @@ def call(name, **args):
 
 @pytest.fixture
 def make(menu):
-    def _make(*steps, **kw):
-        llm = ScriptedLLM(*steps)
+    def _make(*steps, writes=None, **kw):
+        llm = ScriptedLLM(*steps, writes=writes)
         deps = Deps(menu=menu, llm=llm, verify_uid=lambda t: "uid-A", history=MemoryHistory(), **kw)
         return TestClient(create_app(deps)), llm
     return _make
@@ -142,3 +155,139 @@ def test_decision_from_ollama_message(message, expected):
 def test_decision_from_bad_message(message):
     with pytest.raises(tools.BadCall):
         decision_from(message)
+
+
+# ---- lần gọi 2: model viết câu từ dữ kiện ---------------------------------------------------
+
+def test_recommend_uses_written_reply_when_it_checks_out(make):
+    client, llm = make(call("goi_y", gia="dưới 18k"), writes=["Dạ, món dưới 18.000đ đây ạ, bạn xem nhé."])
+    with client:
+        r = send(client, "món nào dưới 18k", location_skipped=True)
+        assert r["status"] == "recommend" and r["text"] == "Dạ, món dưới 18.000đ đây ạ, bạn xem nhé."
+        facts = llm.facts[0]
+        assert facts["dieu_kien"] == "món dưới 18.000đ"
+        assert [m["ten"] for m in facts["mon"]] == [i["name"] for i in r["tabs"]["personal"]]
+
+
+def test_written_reply_with_wrong_price_falls_back_to_template(make):
+    client, _ = make(call("goi_y", gia="dưới 18k"), writes=["Dạ, Cà phê đen chỉ 9.000đ thôi ạ."])
+    with client:
+        r = send(client, "món nào dưới 18k", location_skipped=True)
+        assert r["text"] == "Dạ, món dưới 18.000đ cho bạn:"
+
+
+def test_write_error_falls_back_not_ai_down(make):
+    client, _ = make(call("goi_y", gia="dưới 18k"), writes=[TimeoutError()])
+    with client:
+        r = send(client, "món nào dưới 18k", location_skipped=True)
+        assert r["status"] == "recommend" and r["text"] == "Dạ, món dưới 18.000đ cho bạn:"
+
+
+def test_popular_tab_condition_for_writer(make):
+    client, llm = make(call("goi_y", ban_chay=True), writes=["Dạ, mấy món này đây ạ."])
+    with client:
+        send(client, "món bán chạy")
+        assert llm.facts[0]["dieu_kien"] == "món bán chạy"
+
+
+def test_single_fact_stays_template_no_second_call(make):
+    client, llm = make(call("tra_mon", ten="cà phê đen", hoi="gia"), writes=[])
+    with client:
+        r = send(client, "cà phê đen giá sao")
+        assert r["text"].startswith("Dạ, Cà phê đen có giá") and llm.facts == []
+
+
+def test_not_found_and_all_facts_go_to_writer(make):
+    client, llm = make(call("tra_mon", ten="sinh tố bơ", hoi="gia"),
+                       call("tra_mon", ten="cacao dầm flan", hoi="tat_ca"),
+                       writes=["Dạ, quán chưa có sinh tố bơ ạ, quán có cà phê, trà và trà sữa nhé.",
+                               "Dạ, Cacao dầm flan có giá 99.000đ ạ."])
+    with client:
+        r = send(client, "sinh tố bơ bao nhiêu")
+        assert r["text"] == "Dạ, quán chưa có sinh tố bơ ạ, quán có cà phê, trà và trà sữa nhé."
+        assert llm.facts[0]["khong_co_mon"] == "sinh tố bơ"
+        r = send(client, "cacao dầm flan thế nào")  # model viết sai giá → câu mẫu
+        assert llm.facts[1]["ten"] == "Cacao dầm flan" and r["text"].startswith("Dạ, Cacao dầm flan có giá")
+        assert "99.000" not in r["text"]
+
+
+def test_two_dishes_one_fact_each_stay_template(make):
+    client, llm = make(Decision(calls=(parse_call("tra_mon", {"ten": "cà phê đen", "hoi": "gia"}),
+                                       parse_call("tra_mon", {"ten": "trà gừng", "hoi": "gia"}))), writes=[])
+    with client:
+        r = send(client, "giá cà phê đen với trà gừng")
+        assert "Cà phê đen có giá" in r["text"] and "Trà gừng mật ong có giá" in r["text"] and llm.facts == []
+
+
+def test_history_keeps_tool_calls_and_results(make):
+    client, llm = make(call("goi_y", gia="dưới 18k"), Decision(reply="Dạ, bạn chọn món nào ạ?"))
+    with client:
+        first = send(client, "món dưới 18k", location_skipped=True)
+        send(client, "món thứ hai thì sao")
+        history, _ = llm.calls[1]
+        dishes = "; ".join(f"{i['name']} {i['size']} {answers.money(i['price'])}"
+                           for i in first["tabs"]["personal"])
+        assert history == [{"user": "món dưới 18k", "assistant": first["text"],
+                            "tools": [{"name": "goi_y", "args": {"gia": "dưới 18k"}}],
+                            "tool_result": f"Điều kiện: món dưới 18.000đ. Thẻ món: {dishes}."}]
+        assert "tools" not in send(client, "món thứ hai thì sao")  # API không lộ trường nội bộ
+
+
+def test_tool_history_becomes_qwen_tool_messages():
+    from app.llm import ToolLLM
+    msgs = ToolLLM(endpoints=None).messages(
+        [{"user": "bạc xỉu giá sao", "assistant": "Dạ, Bạc Xỉu 25.000đ ạ.",
+          "tools": [{"name": "tra_mon", "args": {"ten": "bạc xỉu", "hoi": "gia"}}],
+          "tool_result": "Dạ, Bạc Xỉu 25.000đ ạ."},
+         {"user": "chào", "assistant": "Chào bạn!"}], "size L thì sao")
+    assert [m["role"] for m in msgs] == ["system", "user", "assistant", "tool", "assistant",
+                                          "user", "assistant", "user"]
+    assert msgs[2]["tool_calls"] == [{"function": {"name": "tra_mon",
+                                                   "arguments": {"ten": "bạc xỉu", "hoi": "gia"}}}]
+
+
+# ---- ToolLLM gọi Ollama thật sự (httpx giả) ----------------------------------------------------
+
+class _Ep:
+    url, model = "http://ollama", "m"
+
+    def headers(self):
+        return {}
+
+
+class _Endpoints:
+    def get(self):
+        return _Ep()
+
+
+def _tool_llm(reply: dict):
+    import httpx
+    from app.llm import ToolLLM
+    sent = []
+
+    def handle(request):
+        sent.append(__import__("json").loads(request.content))
+        return httpx.Response(200, json=reply)
+    return ToolLLM(_Endpoints(), client=httpx.Client(transport=httpx.MockTransport(handle))), sent
+
+
+def test_tool_llm_write_posts_facts_and_returns_text():
+    from app import writer
+    llm, sent = _tool_llm({"message": {"content": " Dạ, có Trà ổi hồng ạ. "}, "done_reason": "stop"})
+    facts = {"dieu_kien": "món đá"}
+    assert llm.write("món đá", facts) == "Dạ, có Trà ổi hồng ạ."
+    body = sent[0]
+    assert "tools" not in body and body["options"]["num_predict"] == writer.NUM_PREDICT
+    assert body["messages"][1]["content"] == writer.user_message("món đá", facts)
+
+
+def test_tool_llm_write_cut_off_returns_empty():
+    llm, _ = _tool_llm({"message": {"content": "Dạ, có Trà ổi"}, "done_reason": "length"})
+    assert llm.write("x", {}) == ""
+
+
+def test_tool_llm_decide_sends_tools():
+    llm, sent = _tool_llm({"message": {"content": "", "tool_calls": [
+        {"function": {"name": "thong_tin_quan", "arguments": {"chu_de": "dia_chi"}}}]}})
+    d = llm.decide([], "quán ở đâu")
+    assert d.calls[0].name == "thong_tin_quan" and sent[0]["tools"] == tools.TOOLS

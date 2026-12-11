@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from . import tools
+from . import tools, writer
 from .llm_endpoint import EndpointFile, LocalEndpoint
 from .schemas import Intent
 
@@ -118,10 +118,17 @@ class ToolLLM:
         self.client = client or httpx.Client()
 
     def messages(self, history: list, message: str) -> list[dict]:
+        """Lượt cũ có gọi công cụ → assistant(tool_calls) → tool(kết quả) → assistant(câu trả lời),
+        đúng dạng hội thoại công cụ của Qwen3 (và của dataset v5)."""
         out = [{"role": "system", "content": self.system}]
         for turn in history:  # cũ → mới
-            out += [{"role": "user", "content": turn["user"]},
-                    {"role": "assistant", "content": turn["assistant"]}]
+            out.append({"role": "user", "content": turn["user"]})
+            if turn.get("tools"):
+                out += [{"role": "assistant", "content": "",
+                         "tool_calls": [{"function": {"name": t["name"], "arguments": t.get("args") or {}}}
+                                        for t in turn["tools"]]},
+                        {"role": "tool", "content": turn.get("tool_result") or ""}]
+            out.append({"role": "assistant", "content": turn["assistant"]})
         return out + [{"role": "user", "content": message}]
 
     def decide(self, history: list, message: str) -> Decision:
@@ -136,3 +143,20 @@ class ToolLLM:
         })
         r.raise_for_status()
         return decision_from(r.json()["message"])
+
+    def write(self, message: str, facts: dict) -> str:
+        """Lần gọi 2: viết câu trả lời từ dữ kiện công cụ (không có công cụ, không lịch sử → prompt ngắn)."""
+        ep = self.endpoints.get()
+        r = self.client.post(f"{ep.url}/api/chat", headers=ep.headers(), timeout=self.timeout, json={
+            "model": self.model or ep.model,
+            "stream": False,
+            "options": {"temperature": 0, "num_predict": writer.NUM_PREDICT},
+            "keep_alive": -1,
+            "messages": [{"role": "system", "content": writer.WRITE_PROMPT},
+                         {"role": "user", "content": writer.user_message(message, facts)}],
+        })
+        r.raise_for_status()
+        data = r.json()
+        if data.get("done_reason") == "length":
+            return ""  # bị cắt giữa câu → bộ kiểm tra loại → câu mẫu
+        return (data["message"].get("content") or "").strip()

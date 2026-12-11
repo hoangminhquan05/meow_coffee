@@ -28,6 +28,7 @@ from app.llm import ToolLLM  # noqa: E402
 from app.llm_endpoint import source  # noqa: E402
 from app.main import Deps, create_app  # noqa: E402
 from app.menu import Menu  # noqa: E402
+from app import writer  # noqa: E402
 
 SNAPSHOT = ROOT / "fixtures" / "menu_snapshot.json"
 SHOP = {"name": "Meow Coffee", "address": "12 Đường Test, Quận 1", "phone": "0900000000",
@@ -60,6 +61,16 @@ class Timed(ToolLLM):
             raise
         finally:
             self.last_s = time.perf_counter() - t
+            self.wrote = None
+
+    def write(self, message, facts):
+        t = time.perf_counter()
+        try:
+            text = super().write(message, facts)
+            self.wrote = {"text": text, "ok": writer.check(text, facts)}
+            return text
+        finally:
+            self.wrote = {**(self.wrote or {"error": True}), "s": round(time.perf_counter() - t, 2)}
 
 
 def main() -> None:
@@ -90,10 +101,12 @@ def main() -> None:
                 call1.append(llm.last_s)
                 total.append(dt)
                 cards = [f"{i['name']} {i['price']}" for tab in (r.get("tabs") or {}).values() for i in tab]
-                row = {"message": message, **llm.last, "status": r.get("status"), "text": r.get("text"),
+                row = {"message": message, **llm.last, "write": llm.wrote, "status": r.get("status"),
+                       "text": r.get("text"),
                        "cards": cards, "call1_s": round(llm.last_s, 2), "total_s": round(dt, 2)}
                 rows.append(row)
-                print(f"[{dt:4.1f}s] {message}\n   → {llm.last}\n   ← {r.get('status')}: {r.get('text')}"
+                w = f"\n   ✎ {llm.wrote}" if llm.wrote else ""
+                print(f"[{dt:4.1f}s] {message}\n   → {llm.last}{w}\n   ← {r.get('status')}: {r.get('text')}"
                       + (f"\n     thẻ: {', '.join(cards)}" if cards else ""))
             print()
 

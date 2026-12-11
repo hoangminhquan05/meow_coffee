@@ -1,0 +1,467 @@
+{
+ "summary": {
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "mode": "local",
+  "n": 22,
+  "call1_p50": 8.11,
+  "call1_p95": 11.33,
+  "total_p50": 8.59,
+  "total_p95": 19.41
+ },
+ "rows": [
+  {
+   "message": "chào shop",
+   "tools": [],
+   "reply": "Chào bạn! 😊",
+   "write": null,
+   "status": "reply",
+   "text": "Chào bạn! 😊",
+   "cards": [],
+   "call1_s": 1.35,
+   "total_s": 1.36
+  },
+  {
+   "message": "bạc xỉu giá bao nhiêu",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "bạc xỉu",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Bạc Xỉu có giá: S 25.000đ, M 30.000đ, L 35.000đ ạ.",
+   "cards": [],
+   "call1_s": 5.7,
+   "total_s": 5.71
+  },
+  {
+   "message": "size L thì sao",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "bạc xỉu",
+      "hoi": "size"
+     }
+    }
+   ],
+   "reply": null,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Bạc Xỉu có các size: S, M, L ạ.",
+   "cards": [],
+   "call1_s": 8.7,
+   "total_s": 8.71
+  },
+  {
+   "message": "nó có nóng không",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "bạc xỉu",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Bạc Xỉu có cả nóng và đá ạ.",
+   "cards": [],
+   "call1_s": 7.69,
+   "total_s": 7.7
+  },
+  {
+   "message": "cho tôi các món bán chạy nhất",
+   "tools": [
+    {
+     "goi_y": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "write": {
+    "text": "Dạ, món bán chạy nhất là Bạc Xỉu và Bạc xỉu kem muối, đều ở size S.",
+    "ok": true,
+    "s": 6.56
+   },
+   "status": "recommend",
+   "text": "Dạ, món bán chạy nhất là Bạc Xỉu và Bạc xỉu kem muối, đều ở size S.",
+   "cards": [
+    "Bạc Xỉu 25000",
+    "Bạc xỉu kem muối 20000",
+    "Cà phê đen 15000"
+   ],
+   "call1_s": 3.67,
+   "total_s": 10.24
+  },
+  {
+   "message": "đắt hơn xíu",
+   "tools": [
+    {
+     "goi_y": {
+      "so_voi_truoc": "dat_hon",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "write": {
+    "text": "Dạ, món trên 25.000đ bán chạy như Cà phê kem trứng M hoặc Cà phê muối L.",
+    "ok": true,
+    "s": 7.01
+   },
+   "status": "recommend",
+   "text": "Dạ, món trên 25.000đ bán chạy như Cà phê kem trứng M hoặc Cà phê muối L.",
+   "cards": [
+    "Cà phê kem trứng 30000",
+    "Cà phê muối 30000",
+    "Cà phê sữa 27000"
+   ],
+   "call1_s": 9.28,
+   "total_s": 16.29
+  },
+  {
+   "message": "món trên 30k",
+   "tools": [
+    {
+     "goi_y": {
+      "gia": "trên 30 nghìn",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "write": {
+    "text": "Dạ, mình có Bạc Xỉu L và Cà phê kem trứng L, đều trên 30k và bán chạy.",
+    "ok": true,
+    "s": 7.02
+   },
+   "status": "recommend",
+   "text": "Dạ, mình có Bạc Xỉu L và Cà phê kem trứng L, đều trên 30k và bán chạy.",
+   "cards": [
+    "Bạc Xỉu 35000",
+    "Cà phê kem trứng 35000",
+    "Cacao dầm flan 32000"
+   ],
+   "call1_s": 9.62,
+   "total_s": 16.65
+  },
+  {
+   "message": "rẻ hơn chút",
+   "tools": [
+    {
+     "goi_y": {
+      "so_voi_truoc": "re_hon",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "write": {
+    "text": "Dạ, bạn muốn món dưới 32.000đ thì có Cà phê đen 15.000đ hoặc Bạc xỉu kem muối 20.000đ.",
+    "ok": true,
+    "s": 9.15
+   },
+   "status": "recommend",
+   "text": "Dạ, bạn muốn món dưới 32.000đ thì có Cà phê đen 15.000đ hoặc Bạc xỉu kem muối 20.000đ.",
+   "cards": [
+    "Bạc xỉu kem muối 20000",
+    "Cà phê đen 15000",
+    "Cà phê muối 20000"
+   ],
+   "call1_s": 10.25,
+   "total_s": 19.41
+  },
+  {
+   "message": "gợi ý món mát mát dưới 30k không cà phê",
+   "tools": [
+    {
+     "goi_y": {
+      "gia": "dưới 30k",
+      "nong_da": "da",
+      "khong_ca_phe": true,
+      "loai": "trà"
+     }
+    }
+   ],
+   "reply": null,
+   "write": {
+    "text": "Dạ, bạn có thể thử Lục trà dưa lưới hoặc Trà Atiso, đều không có cà phê và dưới 30k.",
+    "ok": true,
+    "s": 8.74
+   },
+   "status": "recommend",
+   "text": "Dạ, bạn có thể thử Lục trà dưa lưới hoặc Trà Atiso, đều không có cà phê và dưới 30k.",
+   "cards": [
+    "Lục trà dưa lưới 20000",
+    "Matcha Latte 25000",
+    "Trà Atiso 18000"
+   ],
+   "call1_s": 7.98,
+   "total_s": 16.73
+  },
+  {
+   "message": "có món nóng không",
+   "tools": [
+    {
+     "goi_y": {
+      "gia": "dưới 30k",
+      "nong_da": "nong",
+      "khong_ca_phe": true,
+      "loai": "trà"
+     }
+    }
+   ],
+   "reply": null,
+   "write": {
+    "text": "Dạ, mình có trà nóng không chứa cà phê, như Trà Atiso hoặc Trà gừng mật ong.",
+    "ok": true,
+    "s": 6.77
+   },
+   "status": "recommend",
+   "text": "Dạ, mình có trà nóng không chứa cà phê, như Trà Atiso hoặc Trà gừng mật ong.",
+   "cards": [
+    "Trà Atiso 18000",
+    "Trà gừng mật ong 15000"
+   ],
+   "call1_s": 12.1,
+   "total_s": 18.87
+  },
+  {
+   "message": "tra dao cam sa bn tien z",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "dao cam",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà Đào Cam Sả có giá: S 30.000đ, M 35.000đ, L 40.000đ ạ.",
+   "cards": [],
+   "call1_s": 4.84,
+   "total_s": 4.85
+  },
+  {
+   "message": "co mon nao duoi 25 canh hok",
+   "tools": [
+    {
+     "goi_y": {
+      "gia": "dưới 25k",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "reply": null,
+   "write": {
+    "text": "Dạ, mình có cà phê đen S 15.000đ và bạc xỉu kem muối S 20.000đ.",
+    "ok": true,
+    "s": 7.81
+   },
+   "status": "recommend",
+   "text": "Dạ, mình có cà phê đen S 15.000đ và bạc xỉu kem muối S 20.000đ.",
+   "cards": [
+    "Bạc xỉu kem muối 20000",
+    "Cà phê đen 15000",
+    "Cà phê muối 20000"
+   ],
+   "call1_s": 9.3,
+   "total_s": 17.12
+  },
+  {
+   "message": "từ 20 tới 25k có món trà nào",
+   "tools": [
+    {
+     "goi_y": {
+      "gia": "từ 20 tới 25k",
+      "loai": "trà"
+     }
+    }
+   ],
+   "reply": null,
+   "write": {
+    "text": "Dạ, bạn có thể thử Lục trà dưa lưới (20.000đ) hoặc Trà Atiso (22.000đ).",
+    "ok": true,
+    "s": 9.0
+   },
+   "status": "recommend",
+   "text": "Dạ, bạn có thể thử Lục trà dưa lưới (20.000đ) hoặc Trà Atiso (22.000đ).",
+   "cards": [
+    "Lục trà dưa lưới 20000",
+    "Matcha Latte 25000",
+    "Trà Atiso 22000"
+   ],
+   "call1_s": 11.33,
+   "total_s": 20.34
+  },
+  {
+   "message": "trà sữa matcha có caffeine không",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "trà sữa matcha",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà sữa Matcha gồm: Bột matcha, Trà olong, Bột kem béo, Sữa đặc, Trân châu ạ.",
+   "cards": [],
+   "call1_s": 5.45,
+   "total_s": 5.46
+  },
+  {
+   "message": "quán ở đâu",
+   "tools": [
+    {
+     "thong_tin_quan": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "reply": null,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, quán ở 12 Đường Test, Quận 1 ạ.",
+   "cards": [],
+   "call1_s": 7.39,
+   "total_s": 7.39
+  },
+  {
+   "message": "mấy giờ đóng cửa",
+   "tools": [
+    {
+     "thong_tin_quan": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "reply": null,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, quán nhận đơn online từ 07:00 đến 21:00 ạ.",
+   "cards": [],
+   "call1_s": 8.25,
+   "total_s": 8.26
+  },
+  {
+   "message": "giá cà phê đen với trà gừng",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "cà phê đen",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cà phê đen có giá: S 15.000đ, M 20.000đ, L 25.000đ ạ.",
+   "cards": [],
+   "call1_s": 7.81,
+   "total_s": 7.82
+  },
+  {
+   "message": "đặt 2 ly bạc xỉu giao về nhà",
+   "tools": [
+    {
+     "chuyen_nhan_vien": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "reply": null,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "cards": [],
+   "call1_s": 8.74,
+   "total_s": 8.75
+  },
+  {
+   "message": "hôm nay nên uống gì",
+   "tools": [
+    {
+     "goi_y": {
+      "nong_da": "da",
+      "loai": "trà",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "write": {
+    "text": "Dạ, hôm nay bạn nên thử Lục trà dưa lưới hoặc Matcha Latte vì là trà đá bán chạy.",
+    "ok": true,
+    "s": 7.38
+   },
+   "status": "recommend",
+   "text": "Dạ, hôm nay bạn nên thử Lục trà dưa lưới hoặc Matcha Latte vì là trà đá bán chạy.",
+   "cards": [
+    "Lục trà dưa lưới 20000",
+    "Matcha Latte 25000",
+    "Trà Atiso 18000"
+   ],
+   "call1_s": 9.56,
+   "total_s": 16.94
+  },
+  {
+   "message": "cacao dầm flan gồm những gì",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "cacao dam flan",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cacao dầm flan gồm: Bột cacao, sữa đặc, sữa tươi, bánh flan ạ.",
+   "cards": [],
+   "call1_s": 5.65,
+   "total_s": 5.65
+  },
+  {
+   "message": "món đó còn không",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "cacao dam flan",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cacao dầm flan vẫn đang bán ạ.",
+   "cards": [],
+   "call1_s": 8.46,
+   "total_s": 8.47
+  },
+  {
+   "message": "cảm ơn nha",
+   "tools": [],
+   "reply": "Chào bạn, cảm ơn bạn đã ghé quán nhé! 😊",
+   "write": null,
+   "status": "reply",
+   "text": "Chào bạn, cảm ơn bạn đã ghé quán nhé! 😊",
+   "cards": [],
+   "call1_s": 5.98,
+   "total_s": 5.99
+  }
+ ]
+}

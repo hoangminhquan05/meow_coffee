@@ -29,7 +29,7 @@ from typing import Callable
 from fastapi import FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import answers, history, recommend, tools
+from . import answers, catalog, history, recommend, tools, writer
 from .llm import Decision
 from .menu import Menu
 from .pending import PendingIntents
@@ -45,7 +45,7 @@ _POOL = ThreadPoolExecutor(max_workers=16, thread_name_prefix="recommend")
 @dataclass
 class Deps:
     menu: Menu
-    llm: object  # có .decide(history, message) -> llm.Decision (ToolLLM)
+    llm: object  # có .decide(history, message) -> llm.Decision; .write(message, facts) -> str (không bắt buộc)
     verify_uid: Callable[[str], str]
     history: object  # FirestoreHistory | MemoryHistory
     on_startup: Callable[[], None] = lambda: None
@@ -176,7 +176,10 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         reused = decision is not None
         bad_call = False
         if decision is None:
-            recent = [{"user": t["user"], "assistant": t["assistant"]} for t in start.recent]
+            # kèm lời gọi công cụ + kết quả của lượt cũ (nếu có): chỉ đưa chữ thì model gốc bắt chước câu gợi ý
+            # trong lịch sử, tự viết gợi ý giả thay vì gọi goi_y (đo 11/12/2026)
+            recent = [{k: t[k] for k in ("user", "assistant", "tools", "tool_result") if k in t}
+                      for t in start.recent]
             try:
                 decision = deps.llm.decide(recent, body.message)
             except tools.BadCall as e:
@@ -186,9 +189,11 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 log.warning("Lần gọi 1 lỗi: %s", type(e).__name__)
                 return Turn(status="handoff", text=answers.AI_DOWN, created_at=now, id=None)
         names = ",".join(c.name for c in decision.calls) or ("bad_call" if bad_call else "reply")
+        wrote = "-"  # lần gọi 2: - (không cần) | ok | rejected (bộ kiểm tra loại) | error | skip
 
         # 3) chạy công cụ trên dữ liệu thật
         extra: dict = {}
+        result = None  # kết quả công cụ (chữ ngắn) lưu vào lịch sử cho lượt sau
         goi_y = next((c for c in decision.calls if c.name == "goi_y"), None)
         if bad_call:
             status, text = "clarify", tools.BAD_CALL
@@ -198,6 +203,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             constraints, ask_again = recommend.constraints_from(ask, previous)
             if ask_again:  # giá không đọc được / "rẻ hơn" mà chưa gợi ý gì → hỏi lại, không cần vị trí
                 status, text = "clarify", ask_again
+                result = text
             elif needs_location(body, ask, constraints, previous):
                 pending_id = deps.pending.put(uid, body.message, decision)
                 log.info("chat tools=%s status=ask_location %.0fms", names,
@@ -207,14 +213,24 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             else:
                 r = suggest(uid, ask, body, previous, recommend.is_personal(ask, constraints, previous))
                 status, text = r.status, r.text
+                result = r.text
                 if r.status == "recommend":
                     extra = {"tabs": {"personal": r.personal, "popular": r.popular},
                              "default_tab": r.default_tab, "constraints": r.constraints}
+                    cond = recommend.describe(constraints)
+                    if r.default_tab == "popular":
+                        cond = "món bán chạy" if cond == "món" else f"{cond} bán chạy"
+                    facts = writer.recommend_facts(cond, r.personal + r.popular)
+                    result = writer.short_result(facts)
+                    text, wrote = write(body.message, facts, text)
         elif decision.calls:  # tra_mon / thong_tin_quan / chuyen_nhan_vien → câu mẫu
             results = [tools.run_simple(c, deps.menu) for c in decision.calls]
             statuses = {st for st, _ in results}
             status = next((st for st in ("handoff", "clarify") if st in statuses), "reply")
-            text = tools.join([t for _, t in results])
+            text = result = tools.join([t for _, t in results])
+            facts = lookup_facts(decision.calls) if status == "reply" else None
+            if facts is not None:  # D3: không thấy món / nhiều thông tin / nhiều món → model viết
+                text, wrote = write(body.message, facts, text)
         else:  # model tự trả lời (chào hỏi, hỏi lại)
             status, text = tools.safe_reply(decision.reply)
 
@@ -222,14 +238,50 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         turn_id = history.new_turn_id(body.request_id)
         data = {"user": body.message, "assistant": text, "status": status,
                 "request_id": body.request_id, "created_at": now, **extra}
+        if decision.calls and result is not None:
+            data.update(tools=[{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)}
+                               for c in decision.calls], tool_result=result)
         saved = deps.history.save(uid, start, turn_id, data)
-        log.info("chat tools=%s status=%s save=%s%s %.0fms", names, status,
+        log.info("chat tools=%s write=%s status=%s save=%s%s %.0fms", names, wrote, status,
                  saved if isinstance(saved, str) else "dup", " pending" if reused else "",
                  (time.perf_counter() - started) * 1000)
         if isinstance(saved, dict):  # 2 request cùng request_id chạy song song
             return _turn(saved)
         return Turn(status=status, text=text, created_at=now,
                     id=turn_id if saved == history.SAVED else None, **_cards(extra))
+
+    def write(message: str, facts: dict, fallback: str) -> tuple[str, str]:
+        """Lần gọi 2 → (câu dùng, kết quả). Lỗi / quá giờ / không qua kiểm tra → câu mẫu `fallback`."""
+        fn = getattr(deps.llm, "write", None)
+        if fn is None:
+            return fallback, "skip"
+        try:
+            text = fn(message, facts)
+        except Exception as e:  # noqa: BLE001 — câu mẫu vẫn đúng, chỉ kém tự nhiên
+            log.warning("Lần gọi 2 lỗi: %s", type(e).__name__)
+            return fallback, "error"
+        return (text.strip(), "ok") if writer.check(text, facts) else (fallback, "rejected")
+
+    def lookup_facts(calls) -> dict | None:
+        """Dữ kiện cho model viết khi cần (D3): không thấy món hoặc hỏi tat_ca (nhiều thông tin 1 lúc).
+        None = câu mẫu: mỗi món 1 thông tin (kể cả 2 món — model viết hay bỏ mất giá, đo 11/12/2026),
+        hoặc tên món mơ hồ phải hỏi lại."""
+        if not all(c.name == "tra_mon" for c in calls):
+            return None
+        products, out, need = deps.menu.products(), [], False
+        for c in calls:
+            found = catalog.match(c.args.ten, products)
+            if len(found) > 1:
+                return None
+            if not found:
+                out.append(writer.not_found_facts(c.args.ten, products))
+                need = True
+            else:
+                out.append(writer.product_facts(found[0]))
+                need = need or c.args.hoi == "tat_ca"
+        if not need:
+            return None
+        return out[0] if len(out) == 1 else {"cac_mon": out}
 
     def needs_location(body: ChatRequest, ask, constraints, previous) -> bool:
         """Chỉ hỏi vị trí khi thời tiết thật sự đổi được gợi ý: đã bật thời tiết, app chưa gửi

@@ -78,6 +78,17 @@ class GoiY(_Args):
     so_voi_truoc: Optional[Literal["re_hon", "dat_hon"]] = None
     ban_chay: bool = False
 
+    @model_validator(mode="before")
+    @classmethod
+    def _compare_in_gia(cls, data):
+        # model gốc có lúc để "dat_hon" vào gia thay vì so_voi_truoc (đo 11/12/2026) → chuyển đúng chỗ
+        if isinstance(data, dict) and isinstance(data.get("gia"), str):
+            key = normalize(data["gia"]).replace(" ", "_")
+            if key in ("re_hon", "dat_hon"):
+                data = {**data, "so_voi_truoc": data.get("so_voi_truoc") or key}
+                data.pop("gia")
+        return data
+
     def ask(self) -> Ask:
         return Ask(gia=self.gia, temp=_TEMP.get(self.nong_da), no_coffee=self.khong_ca_phe,
                    like=self.loai, size=self.size, popular=self.ban_chay,
@@ -175,7 +186,7 @@ MAX_REPLY = 200
 # "quán mở 7h00" khi không gọi công cụ (đo 11/12/2026). So sau khi bỏ dấu, theo nguyên từ.
 _MENU_WORDS = re.compile(r"(?<!\w)(tra|ca phe|cafe|coffee|cf|sua|cacao|matcha|bac xiu|latte|cappuccino|"
                          r"espresso|flan|tran chau|dong|nghin|ngan|k|mo cua|dong cua|"
-                         r"caffeine|cafein)(?!\w)")
+                         r"caffeine|cafein|nhan vien)(?!\w)")  # "chuyển nhân viên" mà không gọi công cụ = nói dối
 BAD_CALL = ("Dạ, mình chưa hiểu ý bạn. Bạn nói rõ giúp mình nhé, ví dụ: \"bạc xỉu giá bao nhiêu\", "
             "\"gợi ý món đá dưới 30k\".")
 _DIGIT = re.compile(r"\d")
