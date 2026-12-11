@@ -20,7 +20,6 @@ def env(monkeypatch, tmp_path):
     for name in config.EMULATOR_VARS:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.delenv("KAGGLE_LLM_FILE", raising=False)
-    monkeypatch.delenv("USE_MOCK_LLM", raising=False)
     for name in WEATHER_VARS:
         monkeypatch.delenv(name, raising=False)
     # không đọc .env thật của máy dev (có thể có key OpenWeatherMap)
@@ -33,14 +32,13 @@ def env(monkeypatch, tmp_path):
 def test_ok(env):
     cfg = config.load()
     assert cfg.project_id == "meowcoffee-cb07b"
-    assert cfg.use_mock_llm is False  # mặc định: model thật trên Kaggle
     assert str(cfg.llm_file) == config.DEFAULT_LLM_FILE
 
 
-@pytest.mark.parametrize("value, expected", [("1", True), ("0", False)])
-def test_use_mock_llm_opt_in(env, value, expected):
-    env[0].setenv("USE_MOCK_LLM", value)
-    assert config.load().use_mock_llm is expected
+def test_no_mock_llm_switch(env):
+    """Backend chỉ chạy model thật: không còn công tắc USE_MOCK_LLM."""
+    env[0].setenv("USE_MOCK_LLM", "1")
+    assert not hasattr(config.load(), "use_mock_llm")
 
 
 def test_llm_file_inside_repo_rejected(env):

@@ -20,10 +20,10 @@ DATA = ROOT / "dataset"
 def main() -> int:
     products = Menu.from_snapshot(ROOT / "fixtures" / "menu_snapshot.json").products()
     splits, errors = {}, []
-    for name in ("train", "val", "test"):
+    for name in ("train", "val", "test", "test_recommend"):
         path = DATA / f"{name}.jsonl"
         if not path.exists():
-            if name != "test":
+            if name in ("train", "val"):
                 errors.append(f"thiếu {path.name}")
             continue
         splits[name], errs = check_file(path)
@@ -32,7 +32,8 @@ def main() -> int:
         if dup:
             errors.append(f"{name}: {dup} dòng trùng nhau")
 
-    for a, b in (("train", "val"), ("train", "test"), ("val", "test")):
+    for a, b in (("train", "val"), ("train", "test"), ("val", "test"),
+                 ("train", "test_recommend"), ("val", "test_recommend"), ("test", "test_recommend")):
         if a in splits and b in splits:
             same_prompt, same_msg = overlap(splits[a], splits[b])
             if same_prompt:

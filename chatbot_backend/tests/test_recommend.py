@@ -55,7 +55,6 @@ def test_keywords(ingredient, expected):
 
 from pydantic import ValidationError  # noqa: E402
 
-from app.llm import MockLLM  # noqa: E402
 from app.recommend import parse_budget  # noqa: E402
 from app.schemas import Intent, checked  # noqa: E402
 
@@ -121,31 +120,6 @@ def test_parse_budget(text, expected):
 @pytest.mark.parametrize("text", [None, "", "abc", "hai mươi nghìn", "0", "2 triệu", "30tr"])
 def test_parse_budget_unreadable_is_none(text):
     assert parse_budget(text) is None
-
-
-@pytest.mark.parametrize("message, expected", [
-    ("gợi ý mình món gì mát mát dưới 30k",
-     {"action": "recommend", "temp": "cold", "budget_text": "30k", "budget_op": "lt"}),
-    ("hôm nay nên uống gì", {"action": "recommend"}),
-    ("món nào không có cà phê", {"action": "recommend", "no_coffee": True}),
-    ("món nào bán chạy nhất", {"action": "recommend", "popular": True}),
-    ("tối đa 35 nghìn món nóng",
-     {"action": "recommend", "temp": "hot", "budget_text": "35 nghin", "budget_op": "lte"}),
-    ("rẻ hơn chút", {"action": "recommend", "cheaper": True}),
-    ("có món trà nào dưới 25k không",
-     {"action": "recommend", "budget_text": "25k", "budget_op": "lt", "like": "tra"}),
-    # caffeine luôn chuyển nhân viên, kể cả khi trông giống xin gợi ý
-    ("món nào không có caffeine", {"action": "handoff"}),
-    ("gợi ý món decaf", {"action": "handoff"}),
-])
-def test_mock_llm_recommend(message, expected):
-    assert checked(MockLLM().intent([], message)).model_dump(exclude_none=True) == expected
-
-
-@pytest.mark.parametrize("message", ["trà đào size L bao nhiêu", "bạc xỉu còn không",
-                                     "trà đào có nóng không", "quán mở cửa mấy giờ", "xin chào"])
-def test_mock_llm_phase1_not_recommend(message):
-    assert MockLLM().intent([], message).action != "recommend"
 
 
 # ---- Bước 3: lọc ràng buộc cứng + xếp hạng 2 tab ------------------------------------------

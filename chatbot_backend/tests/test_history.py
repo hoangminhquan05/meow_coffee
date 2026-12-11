@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.history import RECENT_PAIRS, MemoryHistory
-from app.llm import MockLLM
+from fake_llm import FakeLLM
 from app.main import Deps, create_app
 from tests.test_main import chat, fake_verify
 
@@ -14,8 +14,8 @@ AUTH = {"Authorization": "Bearer token-A"}
 AUTH_B = {"Authorization": "Bearer token-B"}
 
 
-class RecordingLLM(MockLLM):
-    """MockLLM ghi lại lịch sử nhận được; có thể bắt chờ (giả lập model đang chạy)."""
+class RecordingLLM(FakeLLM):
+    """FakeLLM ghi lại lịch sử nhận được; có thể bắt chờ (giả lập model đang chạy)."""
 
     def __init__(self):
         self.calls: list[list] = []
@@ -155,7 +155,7 @@ def test_model_gets_last_6_pairs_old_to_new(client, llm):
 
 
 def test_ai_down_not_saved_and_retry_works(menu, store):
-    class Flaky(MockLLM):
+    class Flaky(FakeLLM):
         down = True
 
         def intent(self, history, message):

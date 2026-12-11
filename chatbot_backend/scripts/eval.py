@@ -11,6 +11,9 @@ Chỉ số (trên mỗi câu):
 - exact      : sau checked(), khớp nhãn TỪNG trường (query phải chép đúng chữ)
 - same_reply : câu trả lời backend dựng ra GIỐNG HỆT câu từ nhãn (thước đo cuối cùng khách thấy;
                chấp nhận "flan" thay cho "Cacao dầm flan" nếu cùng ra một món)
+- rec_fields : (chỉ câu nhãn recommend) đúng action VÀ đúng mọi điều kiện lọc; số tiền so theo GIÁ TRỊ
+               backend đọc ra ("30k" = "30 nghìn"), sở thích so sau chuẩn hóa. Ngưỡng bộ gợi ý: action ≥ 90%,
+               rec_fields ≥ 85%:  scripts\\eval.py --split test_recommend
 Kết quả + từng câu sai lưu vào notes/eval_<model>_<split>[_format|_json].json. Token không bao giờ được in.
 """
 
@@ -31,13 +34,27 @@ sys.path.insert(0, str(ROOT))
 from app import answers  # noqa: E402
 from app.llm import INTENT_SCHEMA  # noqa: E402
 from app.llm_endpoint import EndpointFile  # noqa: E402
+from app.catalog import normalize  # noqa: E402
 from app.menu import Menu  # noqa: E402
+from app.recommend import parse_budget  # noqa: E402
 from app.schemas import Intent, checked  # noqa: E402
 from datagen.build import DEMO_SHOP, SNAPSHOT  # noqa: E402
 from datagen.check import parse_user  # noqa: E402
 
 SECRETS = ROOT.parents[1] / "secrets" / "kaggle_llm.json"
 METRICS = ["json_ok", "schema_ok", "action_ok", "exact", "same_reply"]
+REC_FIELDS = ("size", "temp", "budget_op", "no_coffee", "cheaper", "popular")
+
+
+def rec_fields_ok(pred: dict | None, want: dict) -> bool:
+    """Điều kiện gợi ý giống nhau về Ý NGHĨA (backend sẽ lọc y hệt)."""
+    if not pred or pred.get("action") != "recommend":
+        return False
+    if any(pred.get(k) != want.get(k) for k in REC_FIELDS):
+        return False
+    if parse_budget(pred.get("budget_text")) != parse_budget(want.get("budget_text")):
+        return False
+    return normalize(pred.get("like") or "") == normalize(want.get("like") or "")
 
 
 def score(raw: str, expected: dict, menu: Menu) -> tuple[dict, dict | None]:
@@ -66,7 +83,7 @@ def score(raw: str, expected: dict, menu: Menu) -> tuple[dict, dict | None]:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--split", default="val", choices=["val", "test", "train"])
+    ap.add_argument("--split", default="val", choices=["val", "test", "test_recommend", "train"])
     ap.add_argument("--format", nargs="?", const="schema", choices=["schema", "json"],
                     help="ép đầu ra: schema = JSON schema đầy đủ; json = chỉ ép JSON hợp lệ")
     ap.add_argument("--limit", type=int, default=0)
@@ -105,6 +122,10 @@ def main():
                     sys.exit(f"Gọi model lỗi ở câu {i}: {type(e).__name__} {e}")
                 time.sleep(3)
         flags, pred = score(raw, expected, menu)
+        if expected["action"] == "recommend":
+            totals["rec_n"] += 1
+            totals["rec_fields"] += rec_fields_ok(pred, checked(Intent(**expected)).model_dump(
+                exclude_none=True))
         totals.update({k: int(v) for k, v in flags.items()})
         by_action[expected["action"]].update({"n": 1, **{k: int(v) for k, v in flags.items()}})
         if not flags["exact"]:
@@ -121,6 +142,8 @@ def main():
         "model": model, "split": args.split, "format": args.format, "n": n,
         "date": time.strftime("%Y-%m-%d %H:%M"),
         **{k: round(totals[k] / n, 4) for k in METRICS},
+        "rec_fields": (round(totals["rec_fields"] / totals["rec_n"], 4) if totals["rec_n"]
+                       else None),
         "latency_s": {"p50": round(lat[n // 2], 3), "p95": round(lat[int(n * 0.95) - 1], 3)},
         "by_action": {a: {"n": c["n"], **{k: round(c[k] / c["n"], 3) for k in METRICS}}
                       for a, c in sorted(by_action.items())},

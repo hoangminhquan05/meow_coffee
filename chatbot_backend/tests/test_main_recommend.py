@@ -1,6 +1,6 @@
 """API /assistant/chat — gợi ý món (giai đoạn 2, bước 7): hỏi vị trí, pending_id, 2 tab.
 
-Menu chụp sẵn + MockLLM đếm số lần gọi + thời tiết / đơn hàng / bán chạy giả (không đụng mạng, Firebase).
+Menu chụp sẵn + FakeLLM đếm số lần gọi + thời tiết / đơn hàng / bán chạy giả (không đụng mạng, Firebase).
 """
 
 import json
@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.answers import money
 from app.history import MemoryHistory
-from app.llm import MockLLM
+from fake_llm import FakeLLM
 from app.main import ASK_LOCATION, Deps, create_app
 from app.pending import PendingIntents
 from app.recommend import HINT_NO_DATA, Weather
@@ -31,7 +31,7 @@ LOC = {"lat": 21.028511, "lng": 105.804817}
 ASK = "gợi ý món cho mình với"
 
 
-class CountingLLM(MockLLM):
+class CountingLLM(FakeLLM):
     def __init__(self):
         self.calls = 0
 

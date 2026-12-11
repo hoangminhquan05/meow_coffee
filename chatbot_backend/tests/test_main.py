@@ -1,4 +1,4 @@
-"""API /assistant/chat với menu chụp sẵn + MockLLM + xác thực giả (không đụng Firebase thật)."""
+"""API /assistant/chat với menu chụp sẵn + FakeLLM + xác thực giả (không đụng Firebase thật)."""
 
 import uuid
 
@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app import answers
 from app.history import MemoryHistory
-from app.llm import MockLLM
+from fake_llm import FakeLLM
 from app.main import Deps, create_app
 from app.menu import Menu
 
@@ -23,7 +23,7 @@ def fake_verify(token: str) -> str:
 @pytest.fixture
 def make_client(menu):
     def make(llm=None, menu_=None):
-        deps = Deps(menu=menu_ or menu, llm=llm or MockLLM(), verify_uid=fake_verify,
+        deps = Deps(menu=menu_ or menu, llm=llm or FakeLLM(), verify_uid=fake_verify,
                     history=MemoryHistory())
         return TestClient(create_app(deps))
 

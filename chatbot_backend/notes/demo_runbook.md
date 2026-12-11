@@ -42,7 +42,7 @@ Mong đợi: `[OK] Không token → 401; có token → 200`.
 ```
 
 Log phải có `chatbot Model: Kaggle (OllamaLLM)` và `products cập nhật: … món`.
-Mặc định backend dùng model thật; chỉ khi đặt `$env:USE_MOCK_LLM='1'` mới dùng model giả (luật từ khóa).
+Backend luôn dùng model thật (từ 11/12/2026 đã bỏ `USE_MOCK_LLM` / MockLLM). Notebook phục vụ trên Kaggle chưa chạy → chatbot báo lỗi AI.
 
 Kiểm tra từ iPhone (cùng Wi-Fi): Safari mở `http://192.168.2.104:8000/health` → `{"ok":true,"menu_ready":true}`.
 

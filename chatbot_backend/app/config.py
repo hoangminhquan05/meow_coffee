@@ -46,7 +46,6 @@ class Config:
     project_id: str
     credentials_path: Path
     llm_file: Path  # JSON {url, token, model} chép từ notebook Kaggle (xem llm_endpoint.py)
-    use_mock_llm: bool
     weather: WeatherConfig = WeatherConfig(api_key=None)
     popular_cache_seconds: int = 3600  # POPULAR_CACHE_SECONDS: giữ "món bán chạy 30 ngày" bao lâu
 
@@ -132,8 +131,6 @@ def load(env_file: Path | None = None) -> Config:
         project_id=project_id,
         credentials_path=_credentials(project_id),
         llm_file=_llm_file(),
-        # Mặc định gọi model thật trên Kaggle; MockLLM chỉ khi ghi rõ USE_MOCK_LLM=1.
-        use_mock_llm=os.environ.get("USE_MOCK_LLM", "0") == "1",
         weather=_weather(),
         popular_cache_seconds=int(_number("POPULAR_CACHE_SECONDS", 3600, 0, 86400)),
     )

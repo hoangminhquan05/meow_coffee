@@ -1,5 +1,8 @@
 """Chuyển bảng câu hỏi test (dataset/test_draft.csv) thành dataset/test.jsonl.
 
+Bộ test gợi ý món (giai đoạn 2) dùng cùng script:
+    .venv\\Scripts\\python.exe scripts\\make_test.py --draft dataset\\test_recommend_draft.csv --out dataset\\test_recommend.jsonl
+
 Bạn viết câu hỏi (cột "câu khách hỏi", và "câu trước" nếu hỏi nối tiếp); Claude gán nhãn
 (2 cột nhãn, dạng JSON); bạn duyệt; rồi chạy:
     .venv\\Scripts\\python.exe scripts\\make_test.py
@@ -7,6 +10,7 @@ Câu trả lời của quán cho "câu trước" được dựng bằng backend 
 → lịch sử giống hệt lúc chạy. Dòng có stt bắt đầu bằng "VD" là ví dụ, bị bỏ qua.
 """
 
+import argparse
 import csv
 import json
 import pathlib
@@ -19,6 +23,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 from app import answers  # noqa: E402
 from app.llm import SYSTEM_PROMPT, user_prompt  # noqa: E402
 from app.menu import Menu  # noqa: E402
+from app.recommend import recommend  # noqa: E402
 from app.schemas import Intent  # noqa: E402
 from datagen.build import DEMO_SHOP, SNAPSHOT  # noqa: E402
 from datagen.check import check_row  # noqa: E402
@@ -27,7 +32,14 @@ DRAFT = ROOT / "dataset" / "test_draft.csv"
 OUT = ROOT / "dataset" / "test.jsonl"
 
 
-def build(draft: pathlib.Path) -> tuple[list[dict], list[str]]:
+def reply(intent: Intent, menu: Menu) -> str:
+    """Câu quán trả lời "câu trước". Gợi ý món: khách mới, không có thời tiết → cố định, tái lập được."""
+    if intent.action == "recommend":
+        return recommend(menu.products(), intent).text
+    return answers.answer(intent, menu)[1]
+
+
+def build(draft: pathlib.Path, group: str = "test") -> tuple[list[dict], list[str]]:
     menu = Menu.from_snapshot(SNAPSHOT, shop=DEMO_SHOP)
     rows, errors = [], []
     with draft.open(encoding="utf-8-sig", newline="") as f:
@@ -43,8 +55,7 @@ def build(draft: pathlib.Path) -> tuple[list[dict], list[str]]:
                 history = []
                 if prev:
                     prev_intent = Intent.model_validate_json(prev_label)
-                    history = [{"user": prev,
-                                "assistant": answers.answer(prev_intent, menu)[1]}]
+                    history = [{"user": prev, "assistant": reply(prev_intent, menu)}]
             except ValueError as e:
                 errors.append(f"dòng {line} (stt {no}): nhãn trống hoặc sai JSON — {e}")
                 continue
@@ -53,7 +64,7 @@ def build(draft: pathlib.Path) -> tuple[list[dict], list[str]]:
                            {"role": "user", "content": user_prompt(history, message)}],
                 "completion": [{"role": "assistant",
                                 "content": intent.model_dump_json(exclude_none=True)}],
-                "meta": {"group": "test", "template": f"stt {no}", "turns": len(history) + 1},
+                "meta": {"group": group, "template": f"stt {no}", "turns": len(history) + 1},
             }
             errors += [f"dòng {line} (stt {no}): {e}" for e in check_row(row)]
             rows.append(row)
@@ -61,19 +72,24 @@ def build(draft: pathlib.Path) -> tuple[list[dict], list[str]]:
 
 
 def main() -> int:
-    rows, errors = build(DRAFT)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--draft", type=pathlib.Path, default=DRAFT)
+    ap.add_argument("--out", type=pathlib.Path, default=OUT)
+    args = ap.parse_args()
+    out = args.out.resolve()
+    rows, errors = build(args.draft, out.stem)
     for e in errors:
         print(f"[LỖI] {e}")
     if errors:
-        print(f"[STOP] {len(errors)} lỗi — chưa ghi test.jsonl")
+        print(f"[STOP] {len(errors)} lỗi — chưa ghi file")
         return 1
     if not rows:
-        print("[STOP] Bảng chưa có câu hỏi nào (ngoài dòng VD) — chưa ghi test.jsonl")
+        print("[STOP] Bảng chưa có câu hỏi nào (ngoài dòng VD) — chưa ghi file")
         return 1
-    with OUT.open("w", encoding="utf-8", newline="\n") as f:
+    with out.open("w", encoding="utf-8", newline="\n") as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    print(f"[OK] {len(rows)} câu → {OUT.relative_to(ROOT)}. Chạy tiếp scripts\\check_dataset.py "
+    print(f"[OK] {len(rows)} câu → {out.relative_to(ROOT)}. Chạy tiếp scripts\\check_dataset.py "
           "để kiểm tra trùng với train/val.")
     return 0
 

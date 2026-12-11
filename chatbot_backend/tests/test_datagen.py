@@ -138,12 +138,6 @@ def test_caffeine_questions_are_handoff_never_ingredients(builder):
                 assert json.loads(row["completion"][0]["content"])["action"] == "handoff", message
 
 
-def test_mock_llm_hands_off_caffeine():
-    from app.llm import MockLLM
-    for q in ("Trà vải có cafein không", "matcha co caffeine ko", "quán có decaf không"):
-        assert MockLLM().intent([], q).action == "handoff", q
-
-
 def test_temp_label_only_for_price_sizes_availability(builder):
     seen = set()
     for group in ("price_size", "price", "sizes", "availability", "temperature"):
@@ -214,3 +208,36 @@ def test_unsupported_preferences_stay_handoff():
     # "không caffeine" vẫn chuyển nhân viên; "không cà phê" là gợi ý (phân biệt bằng chữ, không bằng nghĩa)
     assert "món nào không có caffeine" in seeds.TEMPLATES["caffeine"]["train"]
     assert not any("caffein" in p or "cafein" in p for p in seeds.NOCF_PHRASES)
+
+
+def test_make_test_builds_recommend_history(tmp_path):
+    import csv
+
+    sheet = tmp_path / "rec.csv"
+    with sheet.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["stt", "trước", "hỏi", "nhãn trước", "nhãn", "ghi chú"])
+        w.writerow(["1", "gợi ý món dưới 40k", "rẻ hơn chút",
+                    '{"action":"recommend","budget_text":"40k","budget_op":"lt"}',
+                    '{"action":"recommend","budget_text":"40k","budget_op":"lt","cheaper":true}', ""])
+    rows, errors = _make_test_module().build(sheet, "test_recommend")
+    assert errors == [] and rows[0]["meta"]["group"] == "test_recommend"
+    history, _ = parse_user(rows[0]["prompt"][1]["content"])
+    assert history[0]["assistant"].startswith("Dạ, món dưới 40.000đ")  # câu gợi ý thật của backend
+
+
+def test_recommend_test_set_is_valid_and_unseen():
+    from pathlib import Path
+
+    from app.catalog import normalize
+
+    data = Path(__file__).resolve().parents[1] / "dataset"
+    path = data / "test_recommend.jsonl"
+    if not path.exists():
+        pytest.skip("chưa dựng test_recommend.jsonl")
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert rows and all(check_row(r) == [] for r in rows)
+    seen = {normalize(parse_user(json.loads(line)["prompt"][1]["content"])[1])
+            for name in ("train", "val")
+            for line in (data / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()}
+    assert not [r for r in rows if normalize(parse_user(r["prompt"][1]["content"])[1]) in seen]

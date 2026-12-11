@@ -1,0 +1,50 @@
+﻿stt,câu trước của khách (chỉ khi hỏi nối tiếp),câu khách hỏi,nhãn câu trước (Claude điền),nhãn (Claude điền),ghi chú
+1,,quán có gì uống ngon k ad,,"{""action"":""recommend""}",chung chung
+2,,"mới ghé lần đầu, món nào signature vậy",,"{""action"":""recommend""}",chung chung
+3,,hnay uong gi z shop,,"{""action"":""recommend""}","không dấu, teencode"
+4,,"chiều nay 35 độ, cho mình 1 món mát lạnh giải khát",,"{""action"":""recommend"",""temp"":""cold""}",35 độ KHÔNG phải tiền
+5,,"trời mưa lạnh quá, uống gì cho ấm bụng",,"{""action"":""recommend"",""temp"":""hot""}",nóng
+6,,món gì nóng nóng uống cho ấm người vậy shop,,"{""action"":""recommend"",""temp"":""hot""}",nóng
+7,,tầm 25 nghìn uống được món gì ạ,,"{""action"":""recommend"",""budget_text"":""25 nghìn"",""budget_op"":""lte""}",tầm → lte
+8,,có ly nào dưới 20k ko shop,,"{""action"":""recommend"",""budget_text"":""20k"",""budget_op"":""lt""}",dưới → lt
+9,,có 40 cành thì uống được gì,,"{""action"":""recommend"",""budget_text"":""40 cành"",""budget_op"":""lte""}",có X → lte
+10,,"không quá 45k, món nào ngon nhất",,"{""action"":""recommend"",""budget_text"":""45k"",""budget_op"":""lte""}",không quá → lte
+11,,15k thì có gì uống không ạ,,"{""action"":""recommend"",""budget_text"":""15k"",""budget_op"":""lt""}",không nói rõ → lt
+12,,30k đổ xuống có món gì mát không,,"{""action"":""recommend"",""temp"":""cold"",""budget_text"":""30k"",""budget_op"":""lte""}",đổ xuống → lte
+13,,SHOP ƠI GỢI Ý MÓN ĐÁ DƯỚI 35K,,"{""action"":""recommend"",""temp"":""cold"",""budget_text"":""35K"",""budget_op"":""lt""}",viết hoa
+14,,size L mà dưới 40 ngàn có món nào,,"{""action"":""recommend"",""size"":""L"",""budget_text"":""40 ngàn"",""budget_op"":""lt""}",size + tiền
+15,,goi y mon khong ca phe di shop,,"{""action"":""recommend"",""no_coffee"":true}",không dấu
+16,,"e ko uống được cà phê, quán còn món nào khác ko",,"{""action"":""recommend"",""no_coffee"":true}",không cà phê
+17,,mún uống gì đó mát mát mà ko có cafe,,"{""action"":""recommend"",""temp"":""cold"",""no_coffee"":true}",lạnh + không cà phê
+18,,"cho e xin 1 món có kem, không phải cà phê nha",,"{""action"":""recommend"",""no_coffee"":true,""like"":""có kem""}",sở thích + không cà phê
+19,,"em muốn uống trà, mà phải đá nha",,"{""action"":""recommend"",""temp"":""cold"",""like"":""trà""}",sở thích + đá
+20,,"có cacao nào uống nóng ko, gợi ý mình với",,"{""action"":""recommend"",""temp"":""hot"",""like"":""cacao""}",sở thích + nóng
+21,,dưới 3 chục có món matcha nào không,,"{""action"":""recommend"",""budget_text"":""3 chục"",""budget_op"":""lt"",""like"":""matcha""}",3 chục
+22,,"mình thích vị trái cây chua chua, có gì gợi ý không",,"{""action"":""recommend"",""like"":""trái cây""}",sở thích
+23,,chọn hộ mình 1 món trà trái cây đá nhé,,"{""action"":""recommend"",""temp"":""cold"",""like"":""trà trái cây""}",sở thích + đá
+24,,có món nào rẻ rẻ không shop,,"{""action"":""recommend""}",lượt đầu: KHÔNG phải cheaper
+25,,món nào bán đắt hàng nhất quán vậy,,"{""action"":""recommend"",""popular"":true}",bán chạy
+26,,top 3 món hot của shop,,"{""action"":""recommend"",""popular"":true}","hot = nổi, KHÔNG phải nóng"
+27,,best seller bên mình là gì thế,,"{""action"":""recommend"",""popular"":true}",bán chạy
+28,,món trà sữa nào được order nhiều nhất,,"{""action"":""recommend"",""like"":""trà sữa"",""popular"":true}",bán chạy + sở thích
+29,,món đá nào đang bán chạy,,"{""action"":""recommend"",""temp"":""cold"",""popular"":true}",bán chạy + đá
+30,,khách hay gọi món nào nhất vậy shop,,"{""action"":""recommend"",""popular"":true}",bán chạy
+31,gợi ý món dưới 40k,"mắc quá, có món nào rẻ hơn hông","{""action"":""recommend"",""budget_text"":""40k"",""budget_op"":""lt""}","{""action"":""recommend"",""budget_text"":""40k"",""budget_op"":""lt"",""cheaper"":true}","rẻ hơn, giữ 40k"
+32,có món trà nào ngon không,có loại nào nóng không,"{""action"":""recommend"",""like"":""trà""}","{""action"":""recommend"",""temp"":""hot"",""like"":""trà""}","thêm nóng, giữ trà"
+33,món mát mát nào ngon,dưới 30k thôi nha,"{""action"":""recommend"",""temp"":""cold""}","{""action"":""recommend"",""temp"":""cold"",""budget_text"":""30k"",""budget_op"":""lt""}","thêm tiền, giữ lạnh"
+34,tầm 50k uống gì,mình không uống cà phê,"{""action"":""recommend"",""budget_text"":""50k"",""budget_op"":""lte""}","{""action"":""recommend"",""budget_text"":""50k"",""budget_op"":""lte"",""no_coffee"":true}",thêm không cà phê
+35,món nào bán chạy nhất,rẻ hơn chút được không,"{""action"":""recommend"",""popular"":true}","{""action"":""recommend"",""cheaper"":true}",popular không giữ
+36,có món nào không có cà phê không,vậy có món nóng không,"{""action"":""recommend"",""no_coffee"":true}","{""action"":""recommend"",""temp"":""hot"",""no_coffee"":true}",thêm nóng
+37,dưới 25k có gì,tăng lên 35k được không,"{""action"":""recommend"",""budget_text"":""25k"",""budget_op"":""lt""}","{""action"":""recommend"",""budget_text"":""35k"",""budget_op"":""lt""}",tiền mới thay tiền cũ
+38,gợi ý món cacao,rẻ hơn nữa đi shop,"{""action"":""recommend"",""like"":""cacao""}","{""action"":""recommend"",""like"":""cacao"",""cheaper"":true}","rẻ hơn, giữ cacao"
+39,gợi ý món đá,trà sữa matcha giá bao nhiêu,"{""action"":""recommend"",""temp"":""cold""}","{""action"":""search_menu"",""query"":""trà sữa matcha"",""field"":""price""}",hỏi món cụ thể → search_menu
+40,,ly nào không chứa caffeine để tối uống,,"{""action"":""handoff""}",caffeine → handoff
+41,,uống trà đào buổi tối có bị mất ngủ vì caffeine không,,"{""action"":""handoff""}",caffeine → handoff
+42,,trong bạc xỉu có cà phê ko vậy,,"{""action"":""search_menu"",""query"":""bạc xỉu"",""field"":""ingredients""}",cà phê = thành phần
+43,,gợi ý món ít ngọt cho người ăn kiêng,,"{""action"":""handoff""}",độ ngọt → handoff
+44,,mình bị tiểu đường thì nên uống món nào,,"{""action"":""handoff""}",sức khỏe → handoff
+45,,trà vải với trà đào cái nào ngon hơn,,"{""action"":""handoff""}",so sánh → handoff
+46,,gợi ý giúp mình combo 2 người,,"{""action"":""handoff""}",combo → handoff
+47,,matcha latte giá bao nhiêu,,"{""action"":""search_menu"",""query"":""matcha latte"",""field"":""price""}",hỏi giá 1 món
+48,,atiso có loại ấm không shop,,"{""action"":""search_menu"",""query"":""atiso"",""field"":""temperature""}",hỏi nóng/đá 1 món
+49,,"cảm ơn shop, để mình thử",,"{""action"":""greet""}",chào/cảm ơn
