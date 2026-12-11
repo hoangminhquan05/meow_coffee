@@ -1,10 +1,10 @@
-"""Lần gọi A: câu hỏi của khách → Intent (JSON), luôn bằng model fine-tune thật (Ollama trên Kaggle)."""
+"""Lần gọi A: câu hỏi của khách → Intent (JSON), luôn bằng model fine-tune thật (Ollama trên Kaggle hoặc máy local)."""
 
 import json
 
 import httpx
 
-from .llm_endpoint import EndpointFile
+from .llm_endpoint import EndpointFile, LocalEndpoint
 from .schemas import Intent
 
 # Chỉ còn dùng trong scripts/eval.py để so sánh. KHÔNG truyền schema này làm format= cho Ollama:
@@ -41,12 +41,12 @@ def user_prompt(history: list, message: str) -> str:
 
 
 class OllamaLLM:
-    """Gọi Ollama trên Kaggle qua tunnel; URL + token + model đọc từ file (llm_endpoint.py)."""
+    """Gọi Ollama: trên Kaggle qua tunnel (URL + token đọc từ file) hoặc trên máy này (LLM_MODE=local)."""
 
-    def __init__(self, endpoints: EndpointFile, system_prompt: str = SYSTEM_PROMPT,
+    def __init__(self, endpoints: EndpointFile | LocalEndpoint, system_prompt: str = SYSTEM_PROMPT,
                  timeout: float = 5, client: httpx.Client | None = None):
-        # p95 đo 09/12/2026 = 0,73 s, max 0,94 s (notes/latency_meow-intent.json); 5 s chừa chỗ cho
-        # tunnel chập chờn. Quá hạn → AI_DOWN + nút chat với nhân viên.
+        # Kaggle: p95 đo 09/12/2026 = 0,73 s, max 0,94 s (notes/latency_meow-intent.json); 5 s chừa chỗ
+        # cho tunnel chập chờn. Đổi bằng LLM_TIMEOUT. Quá hạn → AI_DOWN + nút chat với nhân viên.
         self.endpoints, self.system, self.timeout = endpoints, system_prompt, timeout
         self.client = client or httpx.Client()
 

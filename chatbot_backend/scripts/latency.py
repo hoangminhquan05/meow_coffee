@@ -1,9 +1,10 @@
-"""Đo độ trễ lần gọi A (máy Windows → Cloudflare → Kaggle → Ollama), đúng client của app.
+"""Đo độ trễ lần gọi A đúng client của app, ở nơi LLM_MODE trong .env chọn:
+kaggle (máy Windows → Cloudflare → Kaggle → Ollama) hoặc local (Ollama trên máy này).
 
     .venv\\Scripts\\python.exe scripts\\latency.py [--n 50]
 
 Nửa số lượt là câu đơn (lịch sử rỗng), nửa còn lại kèm đủ 6 cặp lịch sử. Kết quả p50/p95/max
-lưu vào notes/latency_<model>.json. Token không bao giờ được in.
+lưu vào notes/latency_<model>[_local].json. Token không bao giờ được in.
 """
 
 import argparse
@@ -18,9 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.llm import OllamaLLM  # noqa: E402
-from app.llm_endpoint import EndpointFile  # noqa: E402
+from app.config import load_llm  # noqa: E402
+from app.llm_endpoint import describe, source  # noqa: E402
 
-SECRETS = Path(r"D:\mq\DACN2\secrets\kaggle_llm.json")
 SINGLE = ["bạc xỉu size L bao nhiêu", "trà đào còn bán không", "cà phê muối có gì",
           "quán ở đâu", "atiso nóng giá sao", "matcha latte mấy size", "hi shop",
           "trà gừng có đá không", "đơn của mình tới đâu rồi", "cacao kem sữa size M nhiêu"]
@@ -50,9 +51,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=50)
     args = ap.parse_args()
-    ep_file = EndpointFile(SECRETS)
+    cfg = load_llm()
+    local = cfg.mode == "local"
+    ep_file = source(cfg)
     model = ep_file.get().model
-    llm = OllamaLLM(ep_file)
+    print("Model:", describe(cfg))
+    llm = OllamaLLM(ep_file, timeout=120)  # đo thời gian thật, không cắt ở LLM_TIMEOUT
     llm.intent([], "chào shop")  # làm nóng (không tính)
 
     times = {"single": [], "history6": []}
@@ -68,12 +72,14 @@ def main():
 
     allt = times["single"] + times["history6"]
     out = {"model": model, "measured_at": datetime.now().isoformat(timespec="seconds"),
-           "where": "máy Windows → Cloudflare quick tunnel → Kaggle GPU T4 (Ollama)",
+           "where": ("Ollama trên máy này (LLM_MODE=local)" if local else
+                     "máy Windows → Cloudflare quick tunnel → Kaggle GPU T4 (Ollama)"),
+           "llm_timeout_s": cfg.timeout,
            "single": summary(times["single"]), "history6": summary(times["history6"]),
            "all": summary(allt), "suggested_timeout_s": round(pct(allt, .95) * 1.5, 1)}
     print(json.dumps(out, ensure_ascii=False, indent=1))
     safe = "".join(c if c.isalnum() or c in "._-" else "-" for c in model)
-    (ROOT / "notes" / f"latency_{safe}.json").write_text(
+    (ROOT / "notes" / f"latency_{safe}{'_local' if local else ''}.json").write_text(
         json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 
 

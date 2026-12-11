@@ -30,7 +30,7 @@
 ## Đo lại trên Kaggle GPU (08/12/2026) — runtime đã chốt
 
 - Notebook `kaggle/serve_model_kaggle.ipynb`, Kaggle **GPU T4 x2** (Ollama dùng 1 T4, `ollama ps` = **100% GPU**, 3,2 GB VRAM), Ollama 0.40.21, cùng model.
-- Đo từ máy Windows qua Cloudflare quick tunnel + proxy token bằng `scripts/kaggle_ping.py` (`temperature=0`, `num_predict=64`); **Tổng = thời gian thật máy chờ, gồm mạng**. Đi–về mạng (`/api/version`) ≈ 221 ms.
+- Đo từ máy Windows qua Cloudflare quick tunnel + proxy token bằng `scripts/kaggle_ping.py` (nay là `scripts/llm_ping.py`) (`temperature=0`, `num_predict=64`); **Tổng = thời gian thật máy chờ, gồm mạng**. Đi–về mạng (`/api/version`) ≈ 221 ms.
 - Làm nóng lần đầu trong notebook (ô 4) mất **135 s** (chỉ một lần mỗi phiên; các lượt sau "Nạp" = 0).
 
 | Lượt | Prompt tok | Đọc tok/s | Sinh tok | Sinh tok/s | Tổng (s) |

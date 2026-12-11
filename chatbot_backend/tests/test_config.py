@@ -8,6 +8,7 @@ from app import config
 
 WEATHER_VARS = ("OWM_API_KEY", "WEATHER_COLD_MIN", "WEATHER_HOT_MAX", "WEATHER_CACHE_SECONDS",
                 "POPULAR_CACHE_SECONDS")
+LLM_VARS = ("LLM_MODE", "LOCAL_LLM_URL", "LOCAL_LLM_MODEL", "LLM_TIMEOUT")
 
 
 def _key(path, project="meowcoffee-cb07b", kind="service_account"):
@@ -20,7 +21,7 @@ def env(monkeypatch, tmp_path):
     for name in config.EMULATOR_VARS:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.delenv("KAGGLE_LLM_FILE", raising=False)
-    for name in WEATHER_VARS:
+    for name in WEATHER_VARS + LLM_VARS:
         monkeypatch.delenv(name, raising=False)
     # không đọc .env thật của máy dev (có thể có key OpenWeatherMap)
     monkeypatch.setattr(config, "ENV_FILE", tmp_path / "missing.env")
@@ -32,7 +33,78 @@ def env(monkeypatch, tmp_path):
 def test_ok(env):
     cfg = config.load()
     assert cfg.project_id == "meowcoffee-cb07b"
-    assert str(cfg.llm_file) == config.DEFAULT_LLM_FILE
+    # mặc định: model trên Kaggle, như trước khi có LLM_MODE
+    assert cfg.llm.mode == "kaggle"
+    assert str(cfg.llm.file) == config.DEFAULT_LLM_FILE
+    assert cfg.llm.timeout == 5
+
+
+# ---- LLM_MODE: chọn chạy model trên Kaggle hay máy local ---------------------------------
+
+@pytest.mark.parametrize("value", ["local", "LOCAL", " Local "])
+def test_llm_mode_local_defaults(env, value):
+    env[0].setenv("LLM_MODE", value)
+    llm = config.load().llm
+    assert (llm.mode, llm.local_url, llm.local_model) == (
+        "local", "http://127.0.0.1:11434", "meow-intent")
+
+
+def test_llm_mode_local_custom(env):
+    for name, value in (("LLM_MODE", "local"), ("LOCAL_LLM_URL", "http://localhost:11500/"),
+                        ("LOCAL_LLM_MODEL", "meow-intent-v3"), ("LLM_TIMEOUT", "30")):
+        env[0].setenv(name, value)
+    llm = config.load().llm
+    assert (llm.local_url, llm.local_model, llm.timeout) == (
+        "http://localhost:11500/", "meow-intent-v3", 30)
+
+
+@pytest.mark.parametrize("value", ["locl", "colab", "mock"])
+def test_llm_mode_typo_stops(env, value):
+    """Ghi sai → dừng ngay, không lặng lẽ chạy nhầm nơi."""
+    env[0].setenv("LLM_MODE", value)
+    with pytest.raises(config.ConfigError, match="LLM_MODE"):
+        config.load()
+
+
+@pytest.mark.parametrize("url", ["http://192.168.1.20:11434", "https://abc.trycloudflare.com",
+                                 "http://0.0.0.0:11434", "127.0.0.1:11434"])
+def test_local_url_must_be_loopback(env, url):
+    """Model ở máy khác phải đi đường kaggle (https + token), không gọi trần qua mạng."""
+    env[0].setenv("LLM_MODE", "local")
+    env[0].setenv("LOCAL_LLM_URL", url)
+    with pytest.raises(config.ConfigError, match="localhost"):
+        config.load()
+
+
+def test_local_url_ignored_in_kaggle_mode(env):
+    env[0].setenv("LOCAL_LLM_URL", "http://192.168.1.20:11434")
+    assert config.load().llm.mode == "kaggle"
+
+
+@pytest.mark.parametrize("value", ["0", "500", "nhanh"])
+def test_llm_timeout_invalid(env, value):
+    env[0].setenv("LLM_TIMEOUT", value)
+    with pytest.raises(config.ConfigError, match="LLM_TIMEOUT"):
+        config.load()
+
+
+def test_llm_mode_from_env_file(env):
+    monkeypatch, tmp = env
+    # setenv rồi delenv: khi test xong biến được trả về trạng thái "không có" (load_dotenv ghi thẳng
+    # vào os.environ, không qua monkeypatch)
+    monkeypatch.setenv("LLM_MODE", "x")
+    monkeypatch.delenv("LLM_MODE")
+    path = tmp / ".env"
+    path.write_text("LLM_MODE=local\n", encoding="utf-8")
+    assert config.load(path).llm.mode == "local"
+
+
+def test_load_llm_without_firebase(env):
+    """Scripts eval / latency / llm_ping chỉ cần phần model, không cần khóa Firebase."""
+    env[0].delenv("FIREBASE_PROJECT_ID")
+    env[0].delenv("GOOGLE_APPLICATION_CREDENTIALS")
+    env[0].setenv("LLM_MODE", "local")
+    assert config.load_llm().mode == "local"
 
 
 def test_no_mock_llm_switch(env):

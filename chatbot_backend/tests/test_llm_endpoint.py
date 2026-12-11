@@ -5,7 +5,9 @@ import os
 
 import pytest
 
-from app.llm_endpoint import EndpointError, EndpointFile, parse
+from app.config import LLMConfig
+from app.llm_endpoint import (EndpointError, EndpointFile, LocalEndpoint, describe, local,
+                              parse, source)
 
 TOKEN = "t" * 43
 
@@ -63,3 +65,51 @@ def test_cached_when_unchanged(tmp_path):
     path.write_text(_line(), encoding="utf-8")
     f = EndpointFile(path)
     assert f.get() is f.get()
+
+
+# ---- LLM_MODE=local: Ollama trên máy này ---------------------------------------------------
+
+@pytest.mark.parametrize("url, expected", [
+    ("http://127.0.0.1:11434/", "http://127.0.0.1:11434"),
+    ("http://localhost:11434", "http://localhost:11434"),
+    ("http://[::1]:11434", "http://[::1]:11434"),
+])
+def test_local_loopback_no_token(url, expected):
+    ep = local(url, "meow-intent")
+    assert (ep.url, ep.model) == (expected, "meow-intent")
+    assert ep.headers() == {}  # không gửi header Authorization rỗng
+
+
+@pytest.mark.parametrize("url", ["http://192.168.1.20:11434", "http://example.com",
+                                 "https://abc.trycloudflare.com", "ftp://127.0.0.1", "",
+                                 "http://127.0.0.1.evil.com:11434"])
+def test_local_rejects_non_loopback(url):
+    with pytest.raises(EndpointError, match="localhost"):
+        local(url, "meow-intent")
+
+
+def test_local_requires_model():
+    with pytest.raises(EndpointError, match="LOCAL_LLM_MODEL"):
+        local("http://127.0.0.1:11434", " ")
+
+
+def test_source_by_mode(tmp_path):
+    kaggle = LLMConfig(mode="kaggle", file=tmp_path / "kaggle_llm.json")
+    assert isinstance(source(kaggle), EndpointFile)
+    loc = source(LLMConfig(mode="local"))
+    assert isinstance(loc, LocalEndpoint)
+    assert loc.get().url == "http://127.0.0.1:11434"
+
+
+def test_local_mode_never_reads_kaggle_file(tmp_path):
+    """Chế độ local không cần kaggle_llm.json (file có thể không tồn tại)."""
+    loc = source(LLMConfig(mode="local", file=tmp_path / "missing.json"))
+    assert loc.get().model == "meow-intent"
+
+
+def test_describe_has_no_token(tmp_path):
+    path = tmp_path / "kaggle_llm.json"
+    path.write_text(_line(), encoding="utf-8")
+    text = describe(LLMConfig(mode="kaggle", file=path))
+    assert "KAGGLE" in text and TOKEN not in text
+    assert describe(LLMConfig(mode="local")).startswith("LOCAL Ollama http://127.0.0.1:11434")

@@ -1,8 +1,11 @@
-"""Đọc địa chỉ model trên Kaggle (URL + token + tên model) từ file JSON ngoài repo.
+"""Địa chỉ model (Ollama) — chọn bằng LLM_MODE trong chatbot_backend/.env (xem config.py).
 
-Notebook Kaggle in ra một dòng JSON mỗi lần chạy; người dùng chép vào file
-(mặc định D:\\mq\\DACN2\\secrets\\kaggle_llm.json). File được đọc lại khi thay đổi,
-nên dán URL mới không cần khởi động lại FastAPI. Không bao giờ in/log token.
+- kaggle: URL + token + tên model đọc từ file JSON ngoài repo (mặc định
+  D:\\mq\\DACN2\\secrets\\kaggle_llm.json). Notebook Kaggle in ra một dòng JSON mỗi lần chạy;
+  file được đọc lại khi thay đổi, nên dán URL mới không cần khởi động lại FastAPI.
+- local: Ollama trên chính máy chạy backend, CHỈ nhận localhost / 127.0.0.1 / ::1 (không token).
+  Địa chỉ ra ngoài máy bắt buộc đi đường kaggle: https + token.
+Không bao giờ in/log token.
 """
 
 import json
@@ -12,6 +15,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 MIN_TOKEN_LEN = 20
+LOOPBACK = ("localhost", "127.0.0.1", "::1")
 
 
 class EndpointError(RuntimeError):
@@ -25,7 +29,7 @@ class Endpoint:
     token: str = field(repr=False)  # không lộ token khi in/log object
 
     def headers(self) -> dict[str, str]:
-        return {"Authorization": f"Bearer {self.token}"}
+        return {"Authorization": f"Bearer {self.token}"} if self.token else {}
 
 
 def parse(text: str) -> Endpoint:
@@ -71,3 +75,42 @@ class EndpointFile:
                 self._endpoint = parse(self.path.read_text(encoding="utf-8-sig"))
                 self._stamp = stamp
             return self._endpoint
+
+
+def local(url: str, model: str) -> Endpoint:
+    """Ollama trên máy này: chỉ địa chỉ loopback, không token."""
+    url = url.strip().rstrip("/")
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or parsed.hostname not in LOOPBACK:
+        raise EndpointError(
+            f"LOCAL_LLM_URL chỉ nhận localhost / 127.0.0.1 (đang là {url!r}) — "
+            "model ở máy khác thì dùng LLM_MODE=kaggle (https + token)"
+        )
+    model = model.strip()
+    if not model:
+        raise EndpointError("Thiếu LOCAL_LLM_MODEL")
+    return Endpoint(url=url, model=model, token="")
+
+
+class LocalEndpoint:
+    """Cùng giao diện .get() với EndpointFile; địa chỉ cố định từ .env."""
+
+    def __init__(self, url: str, model: str):
+        self._endpoint = local(url, model)
+
+    def get(self) -> Endpoint:
+        return self._endpoint
+
+
+def source(llm) -> "EndpointFile | LocalEndpoint":
+    """Nơi lấy địa chỉ model theo config.LLMConfig."""
+    if llm.mode == "local":
+        return LocalEndpoint(llm.local_url, llm.local_model)
+    return EndpointFile(llm.file)
+
+
+def describe(llm) -> str:
+    """Một dòng cho log khởi động (không có token)."""
+    if llm.mode == "local":
+        return f"LOCAL Ollama {llm.local_url} ({llm.local_model}), timeout {llm.timeout:g}s"
+    return f"KAGGLE (URL + token trong {llm.file}), timeout {llm.timeout:g}s"

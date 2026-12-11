@@ -13,7 +13,8 @@ request_id MỚI + pending_id → dùng lại ý định đã đọc, không g�
 Chạy:
     . .\\scripts\\env.ps1
     .venv\\Scripts\\uvicorn.exe app.main:create_app --factory --host 127.0.0.1 --port 8000
-Luôn gọi model thật trên Kaggle (cần notebook phục vụ đang chạy); không có model giả khi chạy.
+Luôn gọi model thật; nơi chạy chọn bằng LLM_MODE=kaggle|local trong .env (xem config.py).
+Không có model giả khi chạy. Nơi đã chọn không trả lời → báo lỗi AI, không tự chuyển nơi khác.
 """
 
 import logging
@@ -58,7 +59,7 @@ class Deps:
 def _production_deps() -> Deps:
     from . import config, firebase
     from .llm import OllamaLLM
-    from .llm_endpoint import EndpointFile
+    from .llm_endpoint import describe, source
     from .menu import watch
     from .popular import PopularItems
     from .purchases import PurchaseHistory
@@ -69,7 +70,7 @@ def _production_deps() -> Deps:
     cfg = config.load()
     firebase.init(cfg)
     menu = Menu()
-    llm = OllamaLLM(EndpointFile(cfg.llm_file))
+    llm = OllamaLLM(source(cfg.llm), timeout=cfg.llm.timeout)
     watches: list = []
     w = cfg.weather
     weather = WeatherClient(w.api_key, cache_seconds=w.cache_seconds) if w.api_key else None
@@ -82,7 +83,7 @@ def _production_deps() -> Deps:
         if not menu.wait_ready(READY_TIMEOUT):
             log.warning("Chưa nạp xong menu sau %ss — /assistant/chat trả 503 tới khi xong",
                         READY_TIMEOUT)
-        log.info("Model: Kaggle (OllamaLLM)")
+        log.info("Model: %s", describe(cfg.llm))
 
     def stop():
         for w in watches:

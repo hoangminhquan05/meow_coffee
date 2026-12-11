@@ -6,6 +6,10 @@ Backend dùng khóa service account (Admin SDK bỏ qua firestore.rules), nên m
 - file khóa tồn tại, đúng project và nằm NGOÀI thư mục dự án (không lọt vào git);
 - không có biến *_EMULATOR_HOST (tránh nửa thật nửa giả);
 - file URL+token của model trên Kaggle (KAGGLE_LLM_FILE) cũng phải nằm ngoài repo.
+
+Nơi chạy model: LLM_MODE=kaggle (mặc định) | local trong `.env`; đổi xong khởi động lại backend.
+local = Ollama trên chính máy này (LOCAL_LLM_URL chỉ nhận localhost, LOCAL_LLM_MODEL). LLM_TIMEOUT
+(giây, mặc định 5) dùng cho cả hai. Ghi sai LLM_MODE → dừng ngay, không lặng lẽ chạy nhầm model.
 Phạm vi đọc/ghi Firestore được giới hạn riêng trong `firebase.py`.
 
 Giai đoạn 2: key OpenWeatherMap, ngưỡng thời tiết, thời hạn cache món bán chạy đọc từ `chatbot_backend/.env` (đã gitignore;
@@ -31,6 +35,19 @@ class ConfigError(RuntimeError):
 
 
 DEFAULT_LLM_FILE = r"D:\mq\DACN2\secrets\kaggle_llm.json"
+LLM_MODES = ("kaggle", "local")
+DEFAULT_LOCAL_URL = "http://127.0.0.1:11434"
+DEFAULT_LOCAL_MODEL = "meow-intent"
+DEFAULT_LLM_TIMEOUT = 5.0
+
+
+@dataclass(frozen=True)
+class LLMConfig:
+    mode: str = "kaggle"  # LLM_MODE: kaggle | local
+    file: Path = Path(DEFAULT_LLM_FILE)  # KAGGLE_LLM_FILE — chỉ dùng khi mode=kaggle
+    local_url: str = DEFAULT_LOCAL_URL  # LOCAL_LLM_URL — chỉ dùng khi mode=local
+    local_model: str = DEFAULT_LOCAL_MODEL  # LOCAL_LLM_MODEL
+    timeout: float = DEFAULT_LLM_TIMEOUT  # LLM_TIMEOUT (giây) — quá hạn → báo lỗi AI
 
 
 @dataclass(frozen=True)
@@ -45,7 +62,7 @@ class WeatherConfig:
 class Config:
     project_id: str
     credentials_path: Path
-    llm_file: Path  # JSON {url, token, model} chép từ notebook Kaggle (xem llm_endpoint.py)
+    llm: LLMConfig  # nơi chạy model (xem llm_endpoint.py)
     weather: WeatherConfig = WeatherConfig(api_key=None)
     popular_cache_seconds: int = 3600  # POPULAR_CACHE_SECONDS: giữ "món bán chạy 30 ngày" bao lâu
 
@@ -82,13 +99,40 @@ def _credentials(project_id: str) -> Path:
 
 
 def _llm_file() -> Path:
-    """Chỉ kiểm tra vị trí; file có thể chưa có (Kaggle chưa bật / đang dùng mock)."""
+    """Chỉ kiểm tra vị trí; file có thể chưa có (Kaggle chưa bật / đang dùng LLM_MODE=local)."""
     path = Path(os.environ.get("KAGGLE_LLM_FILE", DEFAULT_LLM_FILE)).expanduser().resolve()
     if path.is_relative_to(REPO_ROOT):
         raise ConfigError(
             f"File URL+token Kaggle đang nằm trong thư mục dự án ({path}) — chuyển ra ngoài"
         )
     return path
+
+
+def _llm() -> LLMConfig:
+    from .llm_endpoint import EndpointError, local
+
+    mode = os.environ.get("LLM_MODE", "").strip().lower() or "kaggle"
+    if mode not in LLM_MODES:
+        raise ConfigError(f"LLM_MODE={mode!r} không hợp lệ — chỉ nhận: {', '.join(LLM_MODES)}")
+    cfg = LLMConfig(
+        mode=mode,
+        file=_llm_file(),
+        local_url=os.environ.get("LOCAL_LLM_URL", "").strip() or DEFAULT_LOCAL_URL,
+        local_model=os.environ.get("LOCAL_LLM_MODEL", "").strip() or DEFAULT_LOCAL_MODEL,
+        timeout=_number("LLM_TIMEOUT", DEFAULT_LLM_TIMEOUT, 1, 120),
+    )
+    if mode == "local":
+        try:
+            local(cfg.local_url, cfg.local_model)
+        except EndpointError as e:
+            raise ConfigError(str(e)) from None
+    return cfg
+
+
+def load_llm(env_file: Path | None = None) -> LLMConfig:
+    """Chỉ phần model (cho scripts eval / latency / llm_ping) — không cần Firebase."""
+    load_dotenv(env_file or ENV_FILE, override=False)
+    return _llm()
 
 
 def _number(name: str, default: float, low: float, high: float) -> float:
@@ -130,7 +174,7 @@ def load(env_file: Path | None = None) -> Config:
     return Config(
         project_id=project_id,
         credentials_path=_credentials(project_id),
-        llm_file=_llm_file(),
+        llm=_llm(),
         weather=_weather(),
         popular_cache_seconds=int(_number("POPULAR_CACHE_SECONDS", 3600, 0, 86400)),
     )

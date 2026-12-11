@@ -1,0 +1,2 @@
+# Modelfile: TEMPLATE của Ollama phân biệt xuống dòng — giữ LF kể cả khi core.autocrlf=true
+local/Modelfile text eol=lf

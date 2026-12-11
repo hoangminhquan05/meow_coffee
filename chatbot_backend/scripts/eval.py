@@ -1,4 +1,4 @@
-"""Chấm model (Ollama trên Kaggle, qua URL + token trong kaggle_llm.json) trên val/test.
+"""Chấm model (Ollama — Kaggle hoặc máy local theo LLM_MODE trong .env) trên val/test.
 
     .venv\\Scripts\\python.exe scripts\\eval.py --split val              # không ép schema
     .venv\\Scripts\\python.exe scripts\\eval.py --split val --format     # ép JSON schema như lúc chạy thật
@@ -14,7 +14,8 @@ Chỉ số (trên mỗi câu):
 - rec_fields : (chỉ câu nhãn recommend) đúng action VÀ đúng mọi điều kiện lọc; số tiền so theo GIÁ TRỊ
                backend đọc ra ("30k" = "30 nghìn"), sở thích so sau chuẩn hóa. Ngưỡng bộ gợi ý: action ≥ 90%,
                rec_fields ≥ 85%:  scripts\\eval.py --split test_recommend
-Kết quả + từng câu sai lưu vào notes/eval_<model>_<split>[_format|_json].json. Token không bao giờ được in.
+Kết quả + từng câu sai lưu vào notes/eval_<model>_<split>[_format|_json][_local].json (đuôi _local khi
+LLM_MODE=local → không ghi đè kết quả Kaggle, so được hai nơi). Token không bao giờ được in.
 """
 
 import argparse
@@ -33,7 +34,8 @@ sys.path.insert(0, str(ROOT))
 
 from app import answers  # noqa: E402
 from app.llm import INTENT_SCHEMA  # noqa: E402
-from app.llm_endpoint import EndpointFile  # noqa: E402
+from app.config import load_llm  # noqa: E402
+from app.llm_endpoint import EndpointFile, source  # noqa: E402
 from app.catalog import normalize  # noqa: E402
 from app.menu import Menu  # noqa: E402
 from app.recommend import parse_budget  # noqa: E402
@@ -41,7 +43,6 @@ from app.schemas import Intent, checked  # noqa: E402
 from datagen.build import DEMO_SHOP, SNAPSHOT  # noqa: E402
 from datagen.check import parse_user  # noqa: E402
 
-SECRETS = ROOT.parents[1] / "secrets" / "kaggle_llm.json"
 METRICS = ["json_ok", "schema_ok", "action_ok", "exact", "same_reply"]
 REC_FIELDS = ("size", "temp", "budget_op", "no_coffee", "cheaper", "popular")
 
@@ -87,21 +88,25 @@ def main():
     ap.add_argument("--format", nargs="?", const="schema", choices=["schema", "json"],
                     help="ép đầu ra: schema = JSON schema đầy đủ; json = chỉ ép JSON hợp lệ")
     ap.add_argument("--limit", type=int, default=0)
-    ap.add_argument("--model", help="ghi đè tên model trong kaggle_llm.json")
-    ap.add_argument("--endpoint", type=Path, default=SECRETS)
+    ap.add_argument("--model", help="ghi đè tên model (kaggle_llm.json hoặc LOCAL_LLM_MODEL)")
+    ap.add_argument("--endpoint", type=Path,
+                    help="file JSON {url, token, model} của Kaggle — bỏ qua LLM_MODE trong .env")
     args = ap.parse_args()
 
     rows = [json.loads(line) for line in
             (ROOT / "dataset" / f"{args.split}.jsonl").read_text(encoding="utf-8").splitlines()]
     if args.limit:
         rows = rows[:args.limit]
-    ep = EndpointFile(args.endpoint).get()
+    llm_cfg = load_llm()
+    local = args.endpoint is None and llm_cfg.mode == "local"
+    ep = (EndpointFile(args.endpoint) if args.endpoint else source(llm_cfg)).get()
     model = args.model or ep.model
     menu = Menu.from_snapshot(SNAPSHOT, shop=DEMO_SHOP)
     client = httpx.Client(timeout=120)
 
     totals, by_action, details, latencies = Counter(), defaultdict(Counter), [], []
-    print(f"Chấm {len(rows)} câu {args.split} — model {model} — format={args.format or 'không'}")
+    print(f"Chấm {len(rows)} câu {args.split} — model {model} ({'local' if local else 'kaggle'}) "
+          f"— format={args.format or 'không'}")
     for i, row in enumerate(rows, 1):
         expected = json.loads(row["completion"][0]["content"])
         body = {"model": model, "stream": False, "keep_alive": -1,
@@ -139,7 +144,8 @@ def main():
     n = len(rows)
     lat = sorted(latencies)
     summary = {
-        "model": model, "split": args.split, "format": args.format, "n": n,
+        "model": model, "where": "local" if local else "kaggle", "split": args.split,
+        "format": args.format, "n": n,
         "date": time.strftime("%Y-%m-%d %H:%M"),
         **{k: round(totals[k] / n, 4) for k in METRICS},
         "rec_fields": (round(totals["rec_fields"] / totals["rec_n"], 4) if totals["rec_n"]
@@ -149,7 +155,7 @@ def main():
                       for a, c in sorted(by_action.items())},
     }
     safe = re.sub(r"[^A-Za-z0-9_.-]+", "-", model)
-    out = ROOT / "notes" / f"eval_{safe}_{args.split}{'_format' if args.format == 'schema' else '_json' if args.format else ''}.json"
+    out = ROOT / "notes" / f"eval_{safe}_{args.split}{'_format' if args.format == 'schema' else '_json' if args.format else ''}{'_local' if local else ''}.json"
     out.write_text(json.dumps({"summary": summary, "errors": details}, ensure_ascii=False,
                               indent=1) + "\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=1))

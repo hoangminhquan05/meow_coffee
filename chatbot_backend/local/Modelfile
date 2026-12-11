@@ -1,0 +1,12 @@
+# Model meow-intent cho Ollama trên máy local (LLM_MODE=local).
+# KHÔNG sửa tay TEMPLATE: phải giống hệt notebook phục vụ Kaggle (kaggle/build_notebook.py) và khuôn
+# lúc train (ChatML, không <think>) — tests/test_local_model.py kiểm tra điều này.
+# Dùng qua scripts/setup_local_model.ps1: script chép file này vào thư mục chứa GGUF (ngoài repo)
+# rồi chạy `ollama create meow-intent`. FROM là tên file GGUF nằm cạnh Modelfile.
+FROM ./meow-intent-q4_k_m.gguf
+TEMPLATE """{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""
+PARAMETER stop "<|im_end|>"
+PARAMETER temperature 0

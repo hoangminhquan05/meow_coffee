@@ -104,6 +104,27 @@ def test_ollama_request_and_parse(endpoints):
     assert "bạc xỉu bao nhiêu" in body["messages"][-1]["content"]
 
 
+def test_ollama_local_no_token_and_timeout():
+    """LLM_MODE=local: gọi Ollama trên máy này, không header Authorization, dùng LLM_TIMEOUT."""
+    from app.llm_endpoint import LocalEndpoint
+
+    seen = []
+
+    def handler(request: httpx.Request):
+        seen.append(request)
+        return httpx.Response(200, json={"message": {"role": "assistant",
+                                                     "content": '{"action":"greet"}'}})
+
+    llm = OllamaLLM(LocalEndpoint("http://127.0.0.1:11434", "meow-intent"), timeout=30,
+                    client=httpx.Client(transport=httpx.MockTransport(handler)))
+    assert llm.intent([], "chào shop").action == "greet"
+    req = seen[0]
+    assert str(req.url) == "http://127.0.0.1:11434/api/chat"
+    assert "Authorization" not in req.headers
+    assert json.loads(req.content)["model"] == "meow-intent"
+    assert req.extensions["timeout"]["read"] == 30
+
+
 def test_ollama_bad_json_raises(endpoints):
     with pytest.raises(ValidationError):
         ollama(endpoints, '{"action":"order_now"}', []).intent([], "x")
