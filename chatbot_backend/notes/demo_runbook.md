@@ -24,13 +24,17 @@ Ghi **một dòng** trong `chatbot_backend\.env` (mẫu ở `.env.example`), đ�
 
 | `LLM_MODE` | Model chạy ở đâu | Làm gì trước |
 |---|---|---|
-| `kaggle` (mặc định) | GPU T4 trên Kaggle, qua Cloudflare tunnel + token | Bước 1a |
+| `kaggle` (mặc định trong code) | GPU T4 trên Kaggle, qua Cloudflare tunnel + token | **Tạm gác, chưa dùng được** (bước 1a) |
 | `local` | Ollama trên chính máy chạy backend | Bước 1b |
 
 Nơi đã chọn không trả lời → chatbot báo lỗi AI + nút nhân viên, **không** tự chuyển sang nơi kia.
 Lưu ý: biến môi trường đặt trong cửa sổ PowerShell (`$env:LLM_MODE = …`) được ưu tiên hơn `.env`.
 
-### 1a. Bật model trên Kaggle (~5–10 phút)
+### 1a. Bật model trên Kaggle: TẠM GÁC
+
+> **Chưa dùng được với bản này (13/12/2026).** Notebook Kaggle còn phục vụ `meow-intent` (cách A), không hợp với cách gọi công cụ của
+> backend. Hiện chỉ dùng `LLM_MODE=local` (bước 1b). Công tắc `LLM_MODE` vẫn giữ; cập nhật notebook để phục vụ `meow-tools` là việc làm sau.
+> Các bước dưới đây chỉ đúng khi quay về cách A.
 
 1. Mở notebook phục vụ trên Kaggle (`notebook3b2003d568`, tiêu đề "Meow Coffee — phục vụ model chatbot…").
 2. **Settings** → Accelerator = **GPU T4 x2**, Internet **On**.

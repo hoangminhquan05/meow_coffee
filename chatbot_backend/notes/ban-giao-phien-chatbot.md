@@ -38,6 +38,7 @@ Không còn việc code nào đang dở. Test: backend **1150 passed**, app **11
 7. **Không dùng LLM giả lúc chạy thật**; LLM giả và Firestore giả chỉ ở trong test. Không ghi vào dữ liệu thật ngoài lịch sử chat AI.
    Không liệt kê uid hay đơn của khách để đo; dùng uid giả.
 8. Không truyền JSON schema vào `format=` của Ollama. Không tự đổi `LLM_MODE`.
+   **Hiện chỉ dùng `LLM_MODE=local`**: notebook Kaggle còn phục vụ `meow-intent`, chưa dùng được với cách gọi công cụ (tạm gác, giữ công tắc).
 9. Chưa rõ thì hỏi từng câu một, dễ hiểu, có phương án đề xuất.
 10. Báo điểm luôn **tách riêng** "chỉ model" và "cả hệ thống", và ghi điểm val cạnh điểm test khóa.
 
@@ -101,6 +102,9 @@ gặp hai lần trên app thật: > 5 s (12/12, lượt gợi ý đầu) và 4,2
 - Sửa `app/` thì chấm lại val; test khóa chỉ chấm lại một lần trước khi merge.
 
 **Chờ người dùng**: thu khoảng 50 câu từ 3–5 người theo `dataset/user_real/README.md`. Có câu thật rồi mới lên kế hoạch vòng dữ liệu sau.
+
+**Làm sau (tạm gác)**: cập nhật notebook Kaggle (`kaggle/build_notebook.py`, `serve_model_kaggle.ipynb`) để phục vụ `meow-tools` với khuôn chat công
+cụ, so khuôn bằng `scripts/check_template_v5.py`, rồi mới dùng lại `LLM_MODE=kaggle`. Không cần cho bản demo local.
 
 **Theo dõi, chưa rõ nguyên nhân**: đọc lịch sử mua có lúc chậm 4–5 s (mục 4).
 

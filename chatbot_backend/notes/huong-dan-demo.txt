@@ -7,7 +7,9 @@ CHỌN NƠI CHẠY MODEL
 ==========================================================================
 Trong file chatbot_backend\.env ghi MỘT trong hai dòng:
     LLM_MODE=local     -> Ollama trên chính máy này (đang dùng)
-    LLM_MODE=kaggle    -> model trên Kaggle (GPU T4)
+    LLM_MODE=kaggle    -> TẠM GÁC, chưa dùng được: notebook Kaggle còn phục vụ
+                          meow-intent, không hợp với cách gọi công cụ.
+                          Hiện chỉ dùng LLM_MODE=local.
 Đổi xong phải tắt backend (Ctrl+C) rồi bật lại.
 Máy chạy CPU thì giữ thêm dòng: LLM_TIMEOUT=20
 
@@ -21,7 +23,7 @@ BƯỚC 1 — BẬT MODEL
    chatbot_backend\.venv\Scripts\python.exe chatbot_backend\scripts\llm_ping.py
    Mong đợi: [OK] Ollama ... trên máy này, có model meow-intent
 
---- Nếu LLM_MODE=kaggle ---
+--- Nếu LLM_MODE=kaggle (TẠM GÁC: chỉ đúng khi quay về cách A) ---
 1. Mở notebook phục vụ trên Kaggle (notebook3b2003d568).
    Settings: Accelerator = GPU T4 x2, Internet = On -> bấm Run All.
 2. Ô 5 in ra một dòng JSON:
