@@ -1,0 +1,49 @@
+# Đánh giá cách D (gọi công cụ): model gốc và `meow-tools` v1 — 12/12/2026
+
+- Máy: i7-12700H, RTX 3050 (Ollama chia 34% CPU / 66% GPU), **Ollama 0.40.22** cho cả hai model, `temperature=0`.
+- Model gốc: `qwen3:4b-instruct-2507-q4_K_M`. `meow-tools` v1: LoRA trên dataset v5 (2 epoch, 836 bước), GGUF q4_k_m.
+- **Val**: 334 câu của `dataset/v5/val.jsonl` (254 câu chọn công cụ + 80 câu viết) — căn cứ duy nhất để sửa dataset.
+- **Test khóa**: 120 câu viết tay của `dataset/test_tools.jsonl`, chạy qua API `/assistant/chat`.
+- Đúng tham số chấm theo nghĩa ("30k" = "30 nghìn"). Số dưới đây là **chỉ model**, chưa có lưới an toàn bằng code.
+
+| | Ngưỡng merge (test khóa) | Gốc, val | meow-tools, val | Gốc, test khóa | meow-tools, test khóa |
+|---|---|---|---|---|---|
+| Đúng công cụ | ≥ 95% | 65,4% | **96,5%** | 81,7% | **100%** |
+| Đúng tham số | ≥ 90% | 40,9% | **84,6%** | 65,0% | **98,3%** |
+| Lỗi nghiêm trọng | 0 | 13 | **1** | 5 | **0** |
+| Câu model viết bị loại | ≤ 10% | 5,0% | 2,5% | 6,1% | 0% |
+| p95 | ≤ 15 s | 2,96 s (lần gọi 1) | 2,55 s (lần gọi 1) | 3,56 s (cả lượt) | 3,27 s (cả lượt) |
+
+Lần đo model gốc trước đó (Ollama 0.40.21): val 64,2% / 39,4% / 13 lỗi; test khóa 82,5% / 65,0% / 5 lỗi → đổi bản Ollama
+gần như không ảnh hưởng.
+
+Lỗi nghiêm trọng còn lại của `meow-tools` (val, v00246): "Qquan oi mon nao lanh manh nhat" → `goi_y` cacao nóng,
+đáng lẽ chuyển nhân viên.
+
+## Đọc điểm test khóa một cách thận trọng
+
+1. Số mẫu train được chia theo điểm yếu của model gốc **đo trên chính bộ test khóa** → điểm test có thể lạc quan.
+2. Câu test giống câu train hơn câu val (so chữ, đã bỏ dấu và dấu câu): **28% câu test (34/120) giống một câu train từ
+   0,8 trở lên; val chỉ 9% (24/254)**. So theo cả hai chiều rồi lấy mức cao hơn thì là 29% và 11%.
+3. Thay tên món / giá bằng ký hiệu và bỏ từ đệm thì **30/120 câu test (25%) trùng khuôn với một câu train**; val 5/254 (2%).
+   Bỏ 30 câu đó, 90 câu test còn lại vẫn đạt 100% công cụ, 97,8% tham số → trùng khuôn không giải thích hết khoảng cách
+   test – val; val còn nhiều lỗi gõ và cách nói lạ hơn.
+
+Khi báo cáo: luôn ghi điểm val bên cạnh điểm test khóa.
+
+## Nhóm yếu của `meow-tools` trên val
+
+| Nhóm | Đúng tham số | Lỗi thường gặp |
+|---|---|---|
+| goi_y_noi_tiep | 68,0% | "sang hơn" bị bịa mức giá; "giá mềm hơn" hiểu thành đắt hơn |
+| tra_mon_noi_tiep | 73,3% | "số 2?" chọn sai món hoặc thêm điều kiện thừa |
+| tra_mon_2 | 75,0% | hai món nối bằng "cùng" bị gộp thành một tên |
+| goi_y | 84,4% | "món nóng lớn hơn X" tự thêm size L |
+
+Ngoài ra: 2 câu "oi bức quá uống gì" bị gợi ý món nóng.
+
+## File kết quả
+
+- `eval_val_v5_meow-tools-v1_local_i7-12700H-rtx3050.json`, `eval_tools_meow-tools-v1_local_i7-12700H-rtx3050.json`
+- `eval_{val_v5,tools}_qwen3-4b-instruct-2507-q4_K_M_ollama-0.40.22_local_i7-12700H-rtx3050.json` (model gốc chấm lại)
+- `tools_try_meow-tools-v1_local_i7-12700H-rtx3050.json` (22 câu thử qua API)
