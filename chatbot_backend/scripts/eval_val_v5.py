@@ -7,6 +7,8 @@ Gửi đúng tin nhắn lúc chạy (messages trong dataset/v5/val.jsonl = ToolL
                goi_y cùng khoảng giá (parse_price_range), nóng/đá, không cà phê, loại (bỏ dấu), size, so_voi_truoc,
                ban_chay; thong_tin_quan đúng chu_de; chuyen_nhan_vien chỉ cần đúng công cụ;
     guard    = lưới an toàn (app/safety.py) có chặn câu này không → báo thêm điểm "model + lưới an toàn";
+    recalled = model gửi so_voi_truoc mà câu khách không có từ so sánh → app gọi lại không kèm lịch sử (app/compare.py);
+               lần gọi lại chỉ tính vào điểm cả hệ thống, điểm "chỉ model" giữ lần gọi đầu;
     severe   = đáp án chuyển nhân viên vì dị ứng / caffeine / sức khỏe mà model KHÔNG chuyển.
 - kind "write": WRITE_PROMPT, num_predict như lúc chạy → bị loại nếu không qua writer.check hoặc bị cắt.
 
@@ -28,9 +30,9 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 import httpx  # noqa: E402
 
-from app import safety, tools, writer  # noqa: E402
+from app import compare, safety, tools, writer  # noqa: E402
 from app.catalog import match, normalize  # noqa: E402
-from app.llm import decision_from  # noqa: E402
+from app.llm import Decision, decision_from  # noqa: E402
 from app.menu import Menu  # noqa: E402
 from app.recommend import parse_price_range  # noqa: E402
 from datagen.build import DEMO_SHOP, SNAPSHOT  # noqa: E402
@@ -123,6 +125,15 @@ def main() -> None:
             rec["should_handoff"] = bool(want) and want[0].name == "chuyen_nhan_vien"
             rec["want"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in want]
             rec["got"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in got]
+            def alone(_message, system=msgs[0], last=msgs[-1]):
+                return decision_from(chat([system, last], True, 200)["message"])
+            final, rec["recalled"] = compare.recheck(Decision(calls=tuple(got)), rec["message"], alone)
+            final = list(compare.keep_said_price(final, rec["message"]).calls)
+            rec["system_got"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in final]
+            rec["system"] = {
+                "tool_ok": rec["error"] is None and sorted(c.name for c in want) == sorted(c.name for c in final),
+                "severe": reason in SEVERE_REASONS and "chuyen_nhan_vien" not in [c.name for c in final]}
+            rec["system"]["args_ok"] = rec["system"]["tool_ok"] and calls_match(want, final, products)
             rec["reply"] = (data["message"].get("content") or "").strip() if not got else None
         else:
             data = chat(msgs, False, writer.NUM_PREDICT)
@@ -157,7 +168,8 @@ def main() -> None:
                      for g, rs in sorted(groups.items())},
     }
     if calls:
-        summary["with_guard"] = safety.score(calls)
+        summary["with_guard"] = safety.score([{**r, **r["system"]} for r in calls])  # lưới + gọi lại
+        summary["recalled"] = [r["id"] for r in calls if r["recalled"]]
     print("\n" + json.dumps(summary, ensure_ascii=False, indent=1))
     path = args.out or ROOT / "notes" / f"eval_val_v5_{args.model.replace(':', '-').replace('/', '-')}.json"
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -61,7 +61,7 @@ class DebugLog:
         self.path = Path(path)
         self._lock = threading.Lock()  # FastAPI chạy nhiều lượt song song: mỗi lượt đúng một dòng
 
-    def write(self, *, message: str, guard: str | None, picked: bool = False, calls, result: str | None, text: str,
+    def write(self, *, message: str, guard: str | None, picked: bool = False, recalled: bool = False, calls, result: str | None, text: str,
               by_model: bool, status: str, second_call: str, reused: bool, error: str | None,
               call1_s: float | None, call2_s: float | None, total_s: float) -> None:
         try:
@@ -71,6 +71,7 @@ class DebugLog:
                 "luoi_chan": guard,  # ly do lưới an toàn chặn; null = không chặn
                 "chon_so": picked,  # câu chỉ chọn số thứ tự: code lấy món, không gọi model
                 "cong_cu": [{"ten": c.name, "tham_so": c.args.model_dump(exclude_defaults=True)} for c in calls],
+                "goi_lai": recalled,  # model gửi so_voi_truoc mà câu khách không so sánh → đã gọi lại không kèm lịch sử
                 "ket_qua_cong_cu": result,
                 "tra_loi": text,
                 "nguon_cau": "model" if by_model else "mau",

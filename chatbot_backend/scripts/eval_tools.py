@@ -32,7 +32,7 @@ import sys
 import time
 import uuid
 from collections import defaultdict
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -105,6 +105,8 @@ def _dish(ten: str, products) -> tuple:
 
 def _rec_key(call, previous):
     ask = call.args.ask()
+    if ask.compare:  # đáp án viết theo nghĩa "rẻ / đắt hơn món vừa gợi ý"; gia chép từ lượt trước không tính
+        ask = replace(ask, gia=None)
     c, ask_again = constraints_from(ask, previous)
     if c is None:
         return ("ask_again", ask_again)
@@ -188,7 +190,7 @@ def main() -> None:
     llm = Switch(real)
     store = MemoryHistory()
     deps = Deps(menu=menu, llm=llm, verify_uid=lambda _t: UID, history=store,
-                guard=lambda _m: None, pick=lambda *_: (None, None))  # chỉ model; điểm kèm lưới tính ở with_guard
+                guard=lambda _m: None, pick=lambda *_: (None, None), recheck=False)  # chỉ model; điểm kèm lưới tính ở with_guard
     real.decide([], "chào")  # nạp model vào RAM, không tính giờ
     print(f"Model {model} ({cfg.mode})\n")
 

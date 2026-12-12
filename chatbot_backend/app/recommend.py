@@ -86,6 +86,7 @@ PER_TAB = 3
 PRICE_SIZES = ("S", "M", "L", "default")
 ASK_BUDGET = "Dạ, bạn muốn món dưới bao nhiêu tiền ạ? (ví dụ: dưới 30k)"
 ASK_CHEAPER = "Dạ, bạn muốn rẻ hơn khoảng bao nhiêu ạ? Bạn nói giúp mình ngân sách nhé (ví dụ: dưới 25k)."
+MAX_DIFFERENCE = 10_000  # "rẻ hơn 5k", "đắt hơn 10k" là chênh lệch: không món nào của quán rẻ tới mức đó
 ASK_PRICIER = "Dạ, bạn muốn món khoảng bao nhiêu tiền ạ? Bạn nói giúp mình nhé (ví dụ: trên 30k)."
 
 
@@ -230,20 +231,40 @@ def constraints_from(ask: Ask, previous: dict | None) -> tuple[Constraints | Non
                     like=(ask.like or "").strip() or None)
     if ask.compare not in ("cheaper", "pricier"):
         return c, None
-    ask_again = ASK_CHEAPER if ask.compare == "cheaper" else ASK_PRICIER
-    if not previous or not previous.get("min_price"):
-        return None, ask_again
+    if max(r.lo or 0, r.hi or 0) <= MAX_DIFFERENCE:  # không nói giá, hoặc "rẻ hơn 5k" = bớt 5k chứ không phải dưới 5k
+        r = PriceRange()
+    elif ask.compare == "pricier" and _bare_amount(ask.gia):  # "đắt hơn 30k" mà gia chỉ là "30k"
+        r = PriceRange(lo=r.hi, lo_op="gt")
+    cheaper = ask.compare == "cheaper"
+    # thiếu max_price: lịch sử lưu trước khi có trường này
+    if not previous or not previous.get("min_price") or not (cheaper or previous.get("max_price")):
+        if r.lo or r.hi:  # không có món nào để so nhưng khách đã nói mức giá → dùng mức đó, khỏi hỏi lại
+            return replace(c, budget=r.hi, budget_op=r.hi_op, min_budget=r.lo, min_op=r.lo_op), None
+        return None, ASK_CHEAPER if cheaper else ASK_PRICIER
     # Giữ điều kiện cũ khách chưa nói lại, bỏ các món đã gợi ý; giá mới thay khoảng giá cũ.
     keep = dict(temp=c.temp or previous.get("temp"),
                 no_coffee=c.no_coffee or bool(previous.get("no_coffee")),
                 size=c.size or previous.get("size"), like=c.like or previous.get("like"),
                 exclude=tuple(previous.get("shown") or ()))
-    if ask.compare == "cheaper":  # rẻ hơn món rẻ nhất vừa gợi ý
-        return Constraints(budget=int(previous["min_price"]), budget_op="lt", **keep), None
-    if not previous.get("max_price"):  # lịch sử trước khi lưu max_price
-        return None, ask_again
+    if cheaper:  # rẻ hơn món rẻ nhất vừa gợi ý
+        return _with_said_price(PriceRange(hi=int(previous["min_price"]), hi_op="lt"), r, keep), None
     # D2 (11/12/2026): đắt hơn món ĐẮT NHẤT vừa gợi ý
-    return Constraints(min_budget=int(previous["max_price"]), min_op="gt", **keep), None
+    return _with_said_price(PriceRange(lo=int(previous["max_price"]), lo_op="gt"), r, keep), None
+
+
+def _bare_amount(gia: str | None) -> bool:
+    """Cụm giá chỉ có số tiền ("30k", "30 nghìn"), không có chữ dưới / trên / tầm."""
+    return bool(gia) and _BUDGET_RE.fullmatch(normalize(gia).strip()) is not None
+
+
+def _with_said_price(than_before: PriceRange, said: PriceRange, keep: dict) -> Constraints:
+    """Giá so với món trước + giá khách nói trong câu. Khách nói cận nào thì dùng cận đó; so với món trước chỉ bù cận
+    còn thiếu ("rẻ hơn nhưng trên 20k"). Hai bên trái nhau (không còn khoảng giá nào) → chỉ theo giá khách nói."""
+    hi, hi_op = (said.hi, said.hi_op) if said.hi else (than_before.hi, than_before.hi_op)
+    lo, lo_op = (said.lo, said.lo_op) if said.lo else (than_before.lo, than_before.lo_op)
+    if hi and lo and lo >= hi and (said.hi or said.lo):
+        hi, hi_op, lo, lo_op = said.hi, said.hi_op, said.lo, said.lo_op
+    return Constraints(budget=hi, budget_op=hi_op, min_budget=lo, min_op=lo_op, **keep)
 
 
 def fit(p: dict, c: Constraints) -> tuple[str, int] | None:

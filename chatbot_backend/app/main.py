@@ -9,6 +9,7 @@ uid luôn lấy từ Firebase ID token, không nhận uid từ client.
 Cách D (11/12/2026): model chọn công cụ (app/tools.py), code chạy công cụ trên dữ liệu thật.
 Câu nhắc dị ứng / caffeine / bệnh / thai kỳ / sức khỏe (app/safety.py) → chuyển nhân viên ngay, không gọi model.
 Câu chỉ chọn số thứ tự sau thẻ gợi ý ("số 2", app/ordinals.py) → code lấy đúng món, không gọi model.
+Model chép "rẻ hơn" của lượt trước cho câu hỏi mới (app/compare.py) → gọi lại model một lần, không kèm lịch sử.
 Gợi ý món: công cụ `goi_y` → 1 tab thẻ món (Dành cho bạn HOẶC Bán chạy). Nếu app chưa gửi `location` hay
 `location_skipped` → trả `ask_location` + `pending_id` (không lưu lịch sử); app gửi lại câu hỏi với
 request_id MỚI + pending_id → dùng lại lời gọi công cụ đã có, không gọi model lần 2. Tọa độ không lưu, không log.
@@ -31,7 +32,7 @@ from typing import Callable
 from fastapi import FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import answers, catalog, history, ordinals, recommend, safety, tools, writer
+from . import answers, catalog, compare, history, ordinals, recommend, safety, tools, writer
 from .llm import Decision
 from .menu import Menu
 from .pending import PendingIntents
@@ -62,6 +63,8 @@ class Deps:
     guard: Callable[[str], str | None] = safety.check
     # câu chỉ chọn số thứ tự → (tên món | None, câu hỏi lại | None). Tắt (lambda *_: (None, None)) khi chấm riêng model.
     pick: Callable[[str, list, list], tuple] = ordinals.pick
+    # câu không có từ so sánh mà model gửi so_voi_truoc → gọi lại model một lần. Tắt (False) khi chấm riêng model.
+    recheck: bool = True
     debug_log: object | None = None  # debug_log.DebugLog khi CHAT_DEBUG_LOG=1; None = không ghi gì
 
 
@@ -212,13 +215,14 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             decision = deps.pending.take(body.pending_id, uid, body.message)
             reused = decision is not None
         bad_call = False
-        call1_s = None  # giây của lần gọi 1; None = không gọi model
+        call1_s = None  # giây của lần gọi 1 (gồm cả lần gọi lại); None = không gọi model
+        recalled = False  # đã gọi lại model vì so_voi_truoc không có trong câu khách
 
         def note(text: str, status: str, *, result=None, wrote="-", call2_s=None, by_model=False, error=None):
             """Một dòng nhật ký thử nghiệm. Không truyền uid, token, tọa độ, request_id vào đây."""
             if deps.debug_log is not None:
                 deps.debug_log.write(
-                    message=body.message, guard=reason, picked=bool(picked or pick_again),
+                    message=body.message, guard=reason, picked=bool(picked or pick_again), recalled=recalled,
                     calls=decision.calls if decision else (), result=result, text=text, by_model=by_model, status=status, second_call=wrote, reused=reused, error=error,
                     call1_s=call1_s, call2_s=call2_s, total_s=time.perf_counter() - started)
 
@@ -230,6 +234,9 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             called = time.perf_counter()
             try:
                 decision = deps.llm.decide(recent, body.message)
+                if deps.recheck:
+                    decision, recalled = compare.recheck(decision, body.message, lambda m: deps.llm.decide([], m))
+                decision = compare.keep_said_price(decision, body.message)
                 call1_s = time.perf_counter() - called
             except tools.BadCall as e:
                 call1_s = time.perf_counter() - called
