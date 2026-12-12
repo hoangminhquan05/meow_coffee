@@ -7,7 +7,8 @@
 ## 1. Tình trạng trong một đoạn
 
 Cách D (model gọi công cụ) chạy được đầu cuối trên nhánh `feat/chatbot-tools` với model `meow-tools` v1 (Ollama). **Chưa merge.**
-Không còn việc code nào đang dở. Test: backend **1150 passed**, app **119 passed**. Chuyển sang máy khác: đọc mục 8 trước.
+Không còn việc code nào đang dở. Test: backend **1150 passed**, app **119 passed**. Bản chạy local đã chuẩn bị xong để merge: các bước ở mục 9.
+Vẫn làm trên máy này; máy khác chỉ là dự phòng (mục 8).
 
 | Commit | Nội dung |
 |---|---|
@@ -19,6 +20,9 @@ Không còn việc code nào đang dở. Test: backend **1150 passed**, app **11
 | `cc83d96` | Thu hẹp lưới an toàn |
 | `3344a66` | Bỏ làm nóng Firestore vì đo không có ích |
 | `91f7b5b` | Sửa kẹt "rẻ hơn": gọi lại model không kèm lịch sử; giữ mức giá khách nói trong câu so sánh |
+| `a7ab914` | Model local mặc định trong code và `.env.example` là `meow-tools` |
+| `41d5aef` | Ghi chú tạm gác `LLM_MODE=kaggle` |
+| `d79a1bf` | Tài liệu demo chạy local, thêm `notes/model_card_tools.md` |
 
 `main` ở `29561ee` (cách A, bản dự phòng), không đụng tới.
 
@@ -97,9 +101,10 @@ gặp hai lần trên app thật: > 5 s (12/12, lượt gợi ý đầu) và 4,2
 ## 5. Việc còn lại (theo thứ tự, mỗi việc một commit)
 
 **Trước khi merge (ghi lại, chưa sửa)**
-- `DEFAULT_LOCAL_MODEL` trong `app/config.py` và `LOCAL_LLM_MODEL` trong `.env.example` phải đổi từ `meow-intent` sang `meow-tools`.
 - Vị trí thật (GPS) trên điện thoại chưa thử.
-- Sửa `app/` thì chấm lại val; test khóa chỉ chấm lại một lần trước khi merge.
+- Sửa phần hiểu câu hỏi, lưới hoặc gợi ý trong `app/` thì chấm lại val. Test khóa chấm lần cuối ở `973d701`, **trước** khi thu hẹp lưới (`cc83d96`) và
+  sửa kẹt "rẻ hơn" (`91f7b5b`); quy tắc là chấm lại **một lần** trước khi merge, khi người dùng cho phép.
+- Build cho iPhone: profile `demo-chatbot` trong `builder.json` chưa có `ASSISTANT_TIMEOUT_SECONDS` (app sẽ chỉ chờ 7 giây).
 
 **Chờ người dùng**: thu khoảng 50 câu từ 3–5 người theo `dataset/user_real/README.md`. Có câu thật rồi mới lên kế hoạch vòng dữ liệu sau.
 
@@ -126,7 +131,11 @@ Nguồn: val, app thật và câu tìm lỗi; không lấy từ câu sai của t
    chuỗi so sánh rồi câu xin gợi ý mới.
 10. **"trà đá size M"**: model chỉ lấy "đá" và size M, bỏ mất loại "trà".
 11. **So sánh kèm giá** ("rẻ hơn, dưới 30k", "đắt hơn chút nhưng tối đa 50k"): model bỏ mất mức giá. Train và val chưa có mẫu nào có cả hai.
-12. Khi sinh dữ liệu: giữ ngưỡng giống nhau 0,85 và thêm luật chặn "trùng khuôn" với câu test trong `datagen/check_v5.py`.
+12. **Câu mới có từ "rẻ" hoặc "cao"** ("có món nào rẻ không") ngay sau chuỗi "rẻ hơn": `app/compare.py` coi là câu so sánh nên không gọi lại
+    model, vì vậy **vẫn có thể bị kẹt** ở "rẻ hơn".
+13. **"Trà gừng mật ong có size L không?" hỏi sau vài lượt khác**: model hiểu thành "còn bán không", trả "vẫn đang bán" và bỏ mất ý size. Hỏi
+    câu đó đầu tiên thì đúng. Thấy khi chạy thử kịch bản demo 13/12/2026.
+14. Khi sinh dữ liệu: giữ ngưỡng giống nhau 0,85 và thêm luật chặn "trùng khuôn" với câu test trong `datagen/check_v5.py`.
 
 Các câu nêu ở trên đã dùng để tìm lỗi, nên không dùng lại làm câu test.
 
@@ -144,10 +153,14 @@ Các câu nêu ở trên đã dùng để tìm lỗi, nên không dùng lại l�
 | `app/debug_log.py` | Nhật ký thử nghiệm, chỉ khi `CHAT_DEBUG_LOG=1` |
 | `dataset/v5/` | Train / val của `meow-tools` |
 | `notes/eval_report_tools.md`, `notes/app_test_meow-tools-v1.md` | Báo cáo số đo và thử app thật |
+| `notes/model_card_tools.md`, `notes/model_card.md` | Model card của `meow-tools` (cách D) và `meow-intent` (cách A) |
+| `notes/demo_runbook.md`, `notes/huong-dan-demo.txt` | Hướng dẫn demo chạy local |
 
 Kế hoạch gốc: `docs/ke-hoach-chatbot-goi-cong-cu.md`, `docs/ke-hoach-dataset-v5.md`. Thư mục `docs/` bị `.gitignore`, chỉ có trên máy này.
 
-## 8. Chuyển sang máy khác
+## 8. Máy khác (chỉ để dự phòng)
+
+Vẫn làm việc trên máy này. Mục này chỉ dùng khi máy hỏng hoặc phải demo trên máy khác; các lệnh chạy bên dưới đúng cho cả máy này.
 
 ### File phải chép tay (không có trên git)
 
@@ -230,3 +243,79 @@ Trong `chatbot_backend`, Ollama đang chạy, không cần bật backend. Val kh
 ```
 
 Test khóa (`scripts\eval_tools.py`) chỉ chấm, không sửa theo câu sai.
+
+## 9. Các bước merge (CHƯA chạy, chỉ chạy khi người dùng nói)
+
+`main` đang ở `29561ee`, là gốc của nhánh, nên merge không có xung đột nếu `main` chưa đổi. Chạy trong PowerShell, từ `D:\mq\DACN2\meow_coffee`,
+từng lệnh một, lệnh nào lỗi thì dừng.
+
+### 9.1. Trước khi merge
+
+```powershell
+git fetch origin
+git status -sb
+git rev-parse --short main origin/main
+```
+
+Phải thấy: cây làm việc sạch, nhánh `feat/chatbot-tools` trùng với origin, cả hai dòng `main` đều là `29561ee`. Khác thì dừng lại xem.
+Kiểm tra thêm: mục "Trước khi merge" ở phần 5, và test backend, test app đều qua.
+
+### 9.2. Gắn nhãn bản dự phòng cách A
+
+```powershell
+git tag -a chatbot-cach-a 29561ee -m "Chatbot cach A (meow-intent), ban du phong"
+git push origin chatbot-cach-a
+```
+
+### 9.3. Merge
+
+```powershell
+git switch main
+git merge --no-ff feat/chatbot-tools -m "feat(chatbot): merge approach D (tool calling, meow-tools)"
+```
+
+Chưa push vội. Dùng `--no-ff` để có một commit merge riêng, sau này hoàn tác bằng một lệnh. Không ghi đồng tác giả.
+
+### 9.4. Kiểm tra sau merge, trước khi push
+
+1. `git diff main feat/chatbot-tools` không in gì.
+2. Trong `chatbot_backend`: `.venv\Scripts\python.exe -m pytest -q`; ở thư mục gốc: `flutter test`. Trả lại file sinh tự động (mục 8).
+3. Bật backend: log phải có `(meow-tools), timeout 15s`; `http://localhost:8000/health` trả `ok` và `menu_ready` là `true`.
+4. Build web, đăng nhập tài khoản khách, xóa lịch sử chat trợ lý, hỏi theo kịch bản ở mục 4 của `notes/demo_runbook.md`.
+5. Quét bí mật các commit `origin/main..main` (repo công khai): không có `.env`, khóa, token, `.gguf`, tên hay số điện thoại khách.
+
+Đạt cả năm mục mới push:
+
+```powershell
+git push origin main
+```
+
+Có mục không đạt và **chưa push**: `git merge` chưa ảnh hưởng ai. Xem `git status` sạch và `git log --oneline -1` đúng là commit merge, rồi
+bỏ nó bằng `git reset --keep origin/main` (không mất nhánh `feat/chatbot-tools`).
+
+### 9.5. Quay về cách A
+
+Cách A cần model `meow-intent`. Ngày 13/12/2026 Ollama trên máy này **không có** model đó (chỉ có `meow-tools` và model gốc Qwen3), và
+`D:\mq\DACN2\models\` cũng không có file GGUF của nó. Nên chuẩn bị trước buổi demo:
+
+1. Tải `meow-intent-q4_k_m.gguf` từ Google Drive `MyDrive/meow-intent-v3/gguf_final/` về `D:\mq\DACN2\models\`.
+2. Trong `chatbot_backend`: `.\scripts\setup_local_model.ps1` (không đụng tới `meow-tools`).
+
+**Chạy tạm cách A để demo** (không đổi `main`):
+
+```powershell
+git switch --detach chatbot-cach-a
+```
+
+Người dùng sửa `LOCAL_LLM_MODEL=meow-intent` trong `chatbot_backend\.env`, bật lại backend, dựng lại app web (mục 8). Log phải ghi
+`(meow-intent)`. Xong thì `git switch main` và trả lại `LOCAL_LLM_MODEL=meow-tools`. Nên xóa lịch sử chat trợ lý khi đổi qua lại.
+
+**Bỏ hẳn cách D khỏi `main`** (đã push, giữ nguyên lịch sử, không dùng `push --force`):
+
+```powershell
+git switch main
+git revert -m 1 <mã commit merge>
+git push origin main
+```
+
+Sau khi revert như vậy, muốn đưa cách D trở lại thì phải revert chính commit revert đó; merge lại nhánh cũ sẽ không mang code về.
