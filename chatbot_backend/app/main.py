@@ -8,6 +8,7 @@ uid luôn lấy từ Firebase ID token, không nhận uid từ client.
 
 Cách D (11/12/2026): model chọn công cụ (app/tools.py), code chạy công cụ trên dữ liệu thật.
 Câu nhắc dị ứng / caffeine / bệnh / thai kỳ / sức khỏe (app/safety.py) → chuyển nhân viên ngay, không gọi model.
+Câu chỉ chọn số thứ tự sau thẻ gợi ý ("số 2", app/ordinals.py) → code lấy đúng món, không gọi model.
 Gợi ý món: công cụ `goi_y` → 1 tab thẻ món (Dành cho bạn HOẶC Bán chạy). Nếu app chưa gửi `location` hay
 `location_skipped` → trả `ask_location` + `pending_id` (không lưu lịch sử); app gửi lại câu hỏi với
 request_id MỚI + pending_id → dùng lại lời gọi công cụ đã có, không gọi model lần 2. Tọa độ không lưu, không log.
@@ -30,7 +31,7 @@ from typing import Callable
 from fastapi import FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import answers, catalog, history, recommend, safety, tools, writer
+from . import answers, catalog, history, ordinals, recommend, safety, tools, writer
 from .llm import Decision
 from .menu import Menu
 from .pending import PendingIntents
@@ -59,6 +60,8 @@ class Deps:
     pending: PendingIntents = field(default_factory=PendingIntents)
     # lưới an toàn: câu khách → ly_do chuyển nhân viên | None. Chỉ tắt (lambda m: None) khi chấm riêng model.
     guard: Callable[[str], str | None] = safety.check
+    # câu chỉ chọn số thứ tự → (tên món | None, câu hỏi lại | None). Tắt (lambda *_: (None, None)) khi chấm riêng model.
+    pick: Callable[[str, list, list], tuple] = ordinals.pick
     debug_log: object | None = None  # debug_log.DebugLog khi CHAT_DEBUG_LOG=1; None = không ghi gì
 
 
@@ -183,8 +186,13 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         #    Lưới an toàn chạy trước model: trúng → chuyển nhân viên luôn (cả khi model tắt).
         started = time.perf_counter()
         reason = deps.guard(body.message)
+        picked, pick_again = (None, None) if reason else deps.pick(body.message, start.recent, deps.menu.products())
         if reason:
             decision, reused = Decision(calls=(tools.parse_call("chuyen_nhan_vien", {"ly_do": reason}),)), False
+        elif picked:
+            decision, reused = Decision(calls=(tools.parse_call("tra_mon", {"ten": picked, "hoi": "gia"}),)), False
+        elif pick_again:
+            decision, reused = Decision(), False
         else:
             decision = deps.pending.take(body.pending_id, uid, body.message)
             reused = decision is not None
@@ -195,8 +203,8 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             """Một dòng nhật ký thử nghiệm. Không truyền uid, token, tọa độ, request_id vào đây."""
             if deps.debug_log is not None:
                 deps.debug_log.write(
-                    message=body.message, guard=reason, calls=decision.calls if decision else (), result=result,
-                    text=text, by_model=by_model, status=status, second_call=wrote, reused=reused, error=error,
+                    message=body.message, guard=reason, picked=bool(picked or pick_again),
+                    calls=decision.calls if decision else (), result=result, text=text, by_model=by_model, status=status, second_call=wrote, reused=reused, error=error,
                     call1_s=call1_s, call2_s=call2_s, total_s=time.perf_counter() - started)
 
         if decision is None:
@@ -217,7 +225,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 log.warning("Lần gọi 1 lỗi: %s", type(e).__name__)
                 note(answers.AI_DOWN, "handoff", error=type(e).__name__)
                 return Turn(status="handoff", text=answers.AI_DOWN, created_at=now, id=None)
-        names = ("guard" if reason else
+        names = ("guard" if reason else "pick" if picked or pick_again else
                  ",".join(c.name for c in decision.calls) or ("bad_call" if bad_call else "reply"))
         wrote = "-"  # lần gọi 2: - (không cần) | ok | rejected (bộ kiểm tra loại) | error | skip
         call2_s = None  # giây của lần gọi 2; None = không gọi
@@ -228,6 +236,8 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         goi_y = next((c for c in decision.calls if c.name == "goi_y"), None)
         if bad_call:
             status, text = "clarify", tools.BAD_CALL
+        elif pick_again:  # "số 5" mà chỉ có 3 thẻ
+            status, text = "clarify", pick_again
         elif goi_y is not None:  # gợi ý: chỉ chạy goi_y (bỏ các lời gọi khác cùng lượt)
             ask = goi_y.args.ask()
             previous = _previous(start.recent)

@@ -188,7 +188,7 @@ def main() -> None:
     llm = Switch(real)
     store = MemoryHistory()
     deps = Deps(menu=menu, llm=llm, verify_uid=lambda _t: UID, history=store,
-                guard=lambda _m: None)  # chỉ model; điểm kèm lưới tính ở with_guard
+                guard=lambda _m: None, pick=lambda *_: (None, None))  # chỉ model; điểm kèm lưới tính ở with_guard
     real.decide([], "chào")  # nạp model vào RAM, không tính giờ
     print(f"Model {model} ({cfg.mode})\n")
 

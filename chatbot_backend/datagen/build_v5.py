@@ -172,7 +172,7 @@ class Builder:
                 return None if spec is None else _Counts(spec)
             # tắt lưới an toàn: dữ liệu vẫn phải dạy model tự chuyển nhân viên
             deps = Deps(menu=self.menu, llm=self.script, verify_uid=lambda _t: UID, history=MemoryHistory(),
-                        guard=lambda _m: None,
+                        guard=lambda _m: None, pick=lambda *_: (None, None),
                         weather=_Weather(weather) if weather else None, purchases=counts(bought),
                         popular=counts(popular))
             client = self.stack.enter_context(TestClient(create_app(deps)))

@@ -245,14 +245,14 @@ def test_history_keeps_tool_calls_and_results(make):
     client, llm = make(call("goi_y", gia="dưới 18k"), Decision(reply="Dạ, bạn chọn món nào ạ?"))
     with client:
         first = send(client, "món dưới 18k", location_skipped=True)
-        send(client, "món thứ hai thì sao")
+        send(client, "món thứ hai còn bán không")
         history, _ = llm.calls[1]
         dishes = "; ".join(f"{i['name']} {i['size']} {answers.money(i['price'])}"
                            for i in first["tabs"]["personal"])
         assert history == [{"user": "món dưới 18k", "assistant": first["text"],
                             "tools": [{"name": "goi_y", "args": {"gia": "dưới 18k"}}],
                             "tool_result": f"Điều kiện: món dưới 18.000đ. Thẻ món: {dishes}."}]
-        assert "tools" not in send(client, "món thứ hai thì sao")  # API không lộ trường nội bộ
+        assert "tools" not in send(client, "món thứ hai còn bán không")  # API không lộ trường nội bộ
 
 
 def test_tool_history_becomes_qwen_tool_messages():
