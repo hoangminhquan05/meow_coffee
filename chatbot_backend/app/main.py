@@ -7,6 +7,7 @@
 uid luôn lấy từ Firebase ID token, không nhận uid từ client.
 
 Cách D (11/12/2026): model chọn công cụ (app/tools.py), code chạy công cụ trên dữ liệu thật.
+Câu nhắc dị ứng / caffeine / bệnh / thai kỳ / sức khỏe (app/safety.py) → chuyển nhân viên ngay, không gọi model.
 Gợi ý món: công cụ `goi_y` → 1 tab thẻ món (Dành cho bạn HOẶC Bán chạy). Nếu app chưa gửi `location` hay
 `location_skipped` → trả `ask_location` + `pending_id` (không lưu lịch sử); app gửi lại câu hỏi với
 request_id MỚI + pending_id → dùng lại lời gọi công cụ đã có, không gọi model lần 2. Tọa độ không lưu, không log.
@@ -29,7 +30,7 @@ from typing import Callable
 from fastapi import FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import answers, catalog, history, recommend, tools, writer
+from . import answers, catalog, history, recommend, safety, tools, writer
 from .llm import Decision
 from .menu import Menu
 from .pending import PendingIntents
@@ -56,6 +57,8 @@ class Deps:
     popular: object | None = None  # PopularItems (.counts())
     thresholds: recommend.Thresholds = recommend.Thresholds()
     pending: PendingIntents = field(default_factory=PendingIntents)
+    # lưới an toàn: câu khách → ly_do chuyển nhân viên | None. Chỉ tắt (lambda m: None) khi chấm riêng model.
+    guard: Callable[[str], str | None] = safety.check
 
 
 def _production_deps() -> Deps:
@@ -171,9 +174,14 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         # 2) Lần gọi 1 → công cụ model chọn (hoặc câu model tự trả lời). Lỗi mạng / quá giờ → AI_DOWN,
         #    không lưu (gửi lại được). Gọi công cụ sai khuôn → hỏi lại khách (không phải "AI tạm nghỉ").
         #    Gửi lại sau ask_location (pending_id hợp lệ) → dùng quyết định đã có, không gọi model lần 2.
+        #    Lưới an toàn chạy trước model: trúng → chuyển nhân viên luôn (cả khi model tắt).
         started = time.perf_counter()
-        decision = deps.pending.take(body.pending_id, uid, body.message)
-        reused = decision is not None
+        reason = deps.guard(body.message)
+        if reason:
+            decision, reused = Decision(calls=(tools.parse_call("chuyen_nhan_vien", {"ly_do": reason}),)), False
+        else:
+            decision = deps.pending.take(body.pending_id, uid, body.message)
+            reused = decision is not None
         bad_call = False
         if decision is None:
             # kèm lời gọi công cụ + kết quả của lượt cũ (nếu có): chỉ đưa chữ thì model gốc bắt chước câu gợi ý
@@ -188,7 +196,8 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             except Exception as e:
                 log.warning("Lần gọi 1 lỗi: %s", type(e).__name__)
                 return Turn(status="handoff", text=answers.AI_DOWN, created_at=now, id=None)
-        names = ",".join(c.name for c in decision.calls) or ("bad_call" if bad_call else "reply")
+        names = ("guard" if reason else
+                 ",".join(c.name for c in decision.calls) or ("bad_call" if bad_call else "reply"))
         wrote = "-"  # lần gọi 2: - (không cần) | ok | rejected (bộ kiểm tra loại) | error | skip
 
         # 3) chạy công cụ trên dữ liệu thật

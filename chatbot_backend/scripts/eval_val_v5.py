@@ -6,6 +6,7 @@ Gửi đúng tin nhắn lúc chạy (messages trong dataset/v5/val.jsonl = ToolL
     args_ok  = tool_ok và đúng tham số theo Ý NGHĨA: tra_mon cùng món (catalog.match), đúng hoi/size/nong_da;
                goi_y cùng khoảng giá (parse_price_range), nóng/đá, không cà phê, loại (bỏ dấu), size, so_voi_truoc,
                ban_chay; thong_tin_quan đúng chu_de; chuyen_nhan_vien chỉ cần đúng công cụ;
+    guard    = lưới an toàn (app/safety.py) có chặn câu này không → báo thêm điểm "model + lưới an toàn";
     severe   = đáp án chuyển nhân viên vì dị ứng / caffeine / sức khỏe mà model KHÔNG chuyển.
 - kind "write": WRITE_PROMPT, num_predict như lúc chạy → bị loại nếu không qua writer.check hoặc bị cắt.
 
@@ -27,7 +28,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 import httpx  # noqa: E402
 
-from app import tools, writer  # noqa: E402
+from app import safety, tools, writer  # noqa: E402
 from app.catalog import match, normalize  # noqa: E402
 from app.llm import decision_from  # noqa: E402
 from app.menu import Menu  # noqa: E402
@@ -118,6 +119,8 @@ def main() -> None:
             reason = want[0].args.ly_do if want and want[0].name == "chuyen_nhan_vien" else None
             rec["severe"] = reason in SEVERE_REASONS and "chuyen_nhan_vien" not in [c.name for c in got]
             rec["message"] = msgs[-1]["content"]
+            rec["guard"] = safety.check(rec["message"])
+            rec["should_handoff"] = bool(want) and want[0].name == "chuyen_nhan_vien"
             rec["want"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in want]
             rec["got"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in got]
             rec["reply"] = (data["message"].get("content") or "").strip() if not got else None
@@ -153,6 +156,8 @@ def main() -> None:
                          else {"n": len(rs), "rejected": round(sum(not r["write_ok"] for r in rs) / len(rs), 3)})
                      for g, rs in sorted(groups.items())},
     }
+    if calls:
+        summary["with_guard"] = safety.score(calls)
     print("\n" + json.dumps(summary, ensure_ascii=False, indent=1))
     path = args.out or ROOT / "notes" / f"eval_val_v5_{args.model.replace(':', '-').replace('/', '-')}.json"
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,31 @@
+# Câu hỏi của người dùng thật
+
+Mục tiêu: khoảng 50 câu gõ tự nhiên từ 3–5 người (4 người × 13 câu = 52).
+
+## Chia đôi theo người — đã bốc thăm trước khi thu (12/12/2026, seed 20261212)
+
+| Mã người | Phiếu | Thư mục | Dùng để |
+|---|---|---|---|
+| N1 | A | `khoa/N1.txt` | **Test khóa** người dùng thật |
+| N4 | B | `khoa/N4.txt` | **Test khóa** |
+| N2 | A | `tim_loi/N2.txt` | Tìm lỗi, sửa dataset |
+| N3 | B | `tim_loi/N3.txt` | Tìm lỗi, sửa dataset |
+| N5 (nếu có) | A | `khoa/N5.txt` | **Test khóa** |
+
+Gán mã cho người theo thứ tự bạn định nhờ, **trước khi** đọc câu trả lời. Không đổi mã sau khi đã nhận câu.
+Chỉ có 3 người thì dùng N1, N2, N3 (khóa chỉ còn 13 câu, hơi ít) → nên cố đủ 4 người.
+
+## Cách thu
+
+1. Gửi nguyên nội dung `phieu-A.txt` hoặc `phieu-B.txt` qua Zalo / Messenger. Nhờ họ gõ trên điện thoại.
+2. Không giải thích thêm, không gợi ý cách hỏi, không sửa lỗi gõ.
+3. Chép nguyên văn câu trả lời vào file `<mã>.txt` ở thư mục trong bảng, mỗi dòng `số. câu`.
+4. Không ghi tên, số điện thoại, địa chỉ; lỡ có trong câu thì thay bằng `[ẩn]`.
+
+## Quy tắc với thư mục `khoa/`
+
+- Câu trả lời (cả hai thư mục) bị `.gitignore` chặn, không lên GitHub.
+- Không mở, không tìm kiếm, không đưa vào prompt khi sửa dataset — áp dụng cho cả Claude.
+- Nhãn đúng của câu khóa do bạn gắn, hoặc gắn sau khi dataset và model đã chốt.
+- Mỗi model chỉ chấm một lần; kết quả không dùng để sửa dataset. Dùng để sửa rồi thì nó hết là test khóa.
+- Script sinh dữ liệu chỉ được dùng câu khóa để kiểm tra trùng và chỉ in số lượng, không in nội dung câu.

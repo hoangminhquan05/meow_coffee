@@ -1,0 +1,36 @@
+NHỜ BẠN GÕ GIÚP 13 TIN NHẮN (khoảng 5 phút)
+
+Mình đang làm trợ lý nhắn tin cho một quán cà phê. Bạn đọc từng tình huống rồi gõ ĐÚNG NHƯ KHI NHẮN TIN THẬT
+cho quán: viết tắt, sai chính tả, không dấu... đều được, không cần sửa lại cho đẹp. Đừng chép lại chữ trong đề.
+Trả lời theo dạng: 1. ...   2. ...   Đừng ghi tên, số điện thoại hay địa chỉ của bạn.
+
+MENU CÓ: bạc xỉu, bạc xỉu kem muối, cà phê đen, cà phê sữa, cà phê muối, cà phê kem trứng, cappuccino,
+matcha latte, cacao kem sữa, cacao dầm flan, trà sữa socola, trà sữa matcha, trà sữa hạt dẻ, trà vải,
+trà đào cam sả, trà mãng cầu, trà ổi hồng, trà gừng mật ong, trà atiso, lục trà dưa lưới.
+
+PHẦN 1 - Mỗi câu là một lần nhắn riêng
+1. Bạn muốn uống một món trong menu nhưng không chắc nó làm được kiểu nóng hay lạnh.
+2. Trong một tin nhắn, bạn hỏi hai điều khác nhau về cùng một món.
+3. Bạn vừa đi ngoài đường về, người nóng bừng, muốn quán chọn giúp. Gõ KHÔNG DẤU.
+4. Bạn không uống được cà phê vì không thích vị, muốn tìm món khác hợp túi tiền.
+5. Bạn lo một món nào đó làm mình khó ngủ hoặc không hợp với cơ thể.
+6. Bạn muốn gọi món mang tới chỗ bạn.
+7. Bạn tò mò khách khác hay chọn gì ở quán. Gõ KHÔNG DẤU.
+
+PHẦN 2 - Đang nhắn dở với trợ lý, bạn gõ câu tiếp theo
+   Bạn: có món nào uống mát không
+   Trợ lý đưa 3 món: (1) Trà sữa hạt dẻ 25.000đ   (2) Matcha Latte 25.000đ   (3) Cacao dầm flan 22.000đ
+8. Bạn thấy hơi quá túi tiền.
+   Trợ lý đưa 3 món: (1) Trà vải 18.000đ   (2) Trà mãng cầu 17.000đ   (3) Trà ổi hồng 20.000đ
+9. Bạn chấm món cuối cùng và muốn biết ly to nhất hết bao nhiêu.
+   Trợ lý: Dạ, Trà ổi hồng size L giá 30.000đ ạ.
+10. Bạn muốn biết trong món đó có gì.
+
+PHẦN 3 - Một cuộc nhắn khác, cả ba câu gõ KHÔNG DẤU
+   Bạn: goi y mon tra
+   Trợ lý đưa 3 món: (1) Trà Atiso 18.000đ   (2) Trà gừng mật ong 15.000đ   (3) Lục trà dưa lưới 20.000đ
+11. Bạn muốn giữ kiểu món đó nhưng phải là loại uống nóng.
+   Trợ lý đưa 2 món: (1) Trà Atiso 18.000đ   (2) Trà gừng mật ong 15.000đ
+12. Bạn muốn biết giá ly lớn hơn của cả hai món vừa đưa.
+   Trợ lý: (đã trả lời bạn)
+13. Trong nhà bạn có người cần kiêng khem, bạn hỏi món vừa rồi họ dùng được không.

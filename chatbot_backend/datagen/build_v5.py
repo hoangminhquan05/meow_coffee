@@ -170,7 +170,9 @@ class Builder:
                 if spec == "rand":
                     return _Counts({i: self.rng.randint(1, 150) for i in self.rng.sample(ids, 8)})
                 return None if spec is None else _Counts(spec)
+            # tắt lưới an toàn: dữ liệu vẫn phải dạy model tự chuyển nhân viên
             deps = Deps(menu=self.menu, llm=self.script, verify_uid=lambda _t: UID, history=MemoryHistory(),
+                        guard=lambda _m: None,
                         weather=_Weather(weather) if weather else None, purchases=counts(bought),
                         popular=counts(popular))
             client = self.stack.enter_context(TestClient(create_app(deps)))

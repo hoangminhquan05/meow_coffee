@@ -1,0 +1,37 @@
+NHỜ BẠN GÕ GIÚP 13 TIN NHẮN (khoảng 5 phút)
+
+Mình đang làm trợ lý nhắn tin cho một quán cà phê. Bạn đọc từng tình huống rồi gõ ĐÚNG NHƯ KHI NHẮN TIN THẬT
+cho quán: viết tắt, sai chính tả, không dấu... đều được, không cần sửa lại cho đẹp. Đừng chép lại chữ trong đề.
+Trả lời theo dạng: 1. ...   2. ...   Đừng ghi tên, số điện thoại hay địa chỉ của bạn.
+
+MENU CÓ: bạc xỉu, bạc xỉu kem muối, cà phê đen, cà phê sữa, cà phê muối, cà phê kem trứng, cappuccino,
+matcha latte, cacao kem sữa, cacao dầm flan, trà sữa socola, trà sữa matcha, trà sữa hạt dẻ, trà vải,
+trà đào cam sả, trà mãng cầu, trà ổi hồng, trà gừng mật ong, trà atiso, lục trà dưa lưới.
+
+PHẦN 1 - Mỗi câu là một lần nhắn riêng
+1. Bạn để ý một món trong menu và muốn biết hết bao nhiêu tiền.
+2. Bạn phân vân giữa hai món và muốn biết cùng một điều về cả hai (tự chọn điều muốn biết).
+3. Ngoài trời đang rất nắng, bạn chưa biết chọn gì.
+4. Bạn chỉ có một số tiền nhất định (tự chọn) và muốn quán chọn giúp.
+5. Bạn hoặc người nhà có vấn đề về sức khỏe (tự nghĩ ra) và lo không biết có dùng được món nào đó không.
+   Câu này gõ KHÔNG DẤU.
+6. Bạn muốn biết một điều bất kỳ về quán, không phải về món. Gõ KHÔNG DẤU.
+7. Bạn thèm một món KHÔNG có trong menu trên và hỏi quán.
+
+PHẦN 2 - Đang nhắn dở với trợ lý, bạn gõ câu tiếp theo
+   Bạn: gợi ý giúp mình vài món
+   Trợ lý đưa 3 món: (1) Bạc Xỉu 25.000đ   (2) Cà phê muối 20.000đ   (3) Trà vải 18.000đ
+8. Bạn muốn loại xịn hơn những món vừa đưa.
+   Trợ lý đưa 3 món: (1) Trà Đào Cam Sả 30.000đ   (2) Matcha Latte 30.000đ   (3) Cà phê kem trứng 30.000đ
+9. Bạn quan tâm món nằm ở giữa và muốn biết trong đó có gì.
+   Trợ lý: Dạ, Matcha Latte gồm: Bột trà xanh Nhật Bản, Sữa tươi ạ.
+10. Bạn muốn biết thêm một điều khác về chính món đó.
+
+PHẦN 3 - Một cuộc nhắn khác, cả ba câu gõ KHÔNG DẤU
+   Bạn: tra vai gia sao
+   Trợ lý: Dạ, Trà vải có giá: S 18.000đ, M 23.000đ, L 27.000đ ạ.
+11. Bạn muốn biết điều vừa hỏi nhưng với một món khác.
+   Trợ lý: (đã trả lời bạn)
+12. Bạn đổi ý, muốn quán chọn giúp một món uống cho ấm người.
+   Trợ lý đưa 2 món: (1) Trà gừng mật ong 15.000đ   (2) Trà Atiso 18.000đ
+13. Bạn muốn biết món thứ hai bây giờ có mua được không.

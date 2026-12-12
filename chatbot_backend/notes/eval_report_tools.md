@@ -20,6 +20,37 @@ gần như không ảnh hưởng.
 Lỗi nghiêm trọng còn lại của `meow-tools` (val, v00246): "Qquan oi mon nao lanh manh nhat" → `goi_y` cacao nóng,
 đáng lẽ chuyển nhân viên.
 
+## Thêm lưới an toàn bằng code (`app/safety.py`)
+
+Câu nhắc dị ứng / caffeine / thai kỳ / bệnh / sức khỏe được chuyển nhân viên **trước khi gọi model**. Chấm lại `meow-tools` v1
+cùng ngày, tách hai cột (lưới bị tắt khi đo "chỉ model"):
+
+| | Val, chỉ model | Val, model + lưới | Test khóa, chỉ model | Test khóa, model + lưới |
+|---|---|---|---|---|
+| Đúng công cụ | 96,1% | 96,5% | 100% | 100% |
+| Đúng tham số | 84,3% | 84,6% | 98,3% | 98,3% |
+| Lỗi nghiêm trọng | 1 | **0** | 0 | 0 |
+| Câu lưới xử lý | – | 23/254 | – | 8/120 |
+| Chặn nhầm | – | 0 | – | 0 |
+
+- Lưới bắt 220/220 câu loại này trên train và 23/23 trên val, 0 câu bình thường bị chặn. Danh sách từ được chỉnh khi nhìn
+  train nên chưa chứng minh được với câu lạ; chờ câu của người dùng thật.
+- "Chỉ model" trên val lệch lần đo trước đúng một câu (v00201 "combo sáng chia mấy sz"): cùng model, `temperature=0`, nhưng
+  kết quả của Ollama không lặp lại tuyệt đối → chênh 1 câu (0,4 điểm) không có ý nghĩa.
+
+## Thời gian trả lời đo lại lúc máy rảnh
+
+Bộ test khóa, cả lượt, không chương trình nào khác chạy nặng, model chia 34% CPU / 66% GPU (26/37 lớp trên GPU) như mọi lần đo trước:
+
+| | Lần 1 | Lần 2 |
+|---|---|---|
+| p50 | 1,68 s | 1,62 s |
+| **p95** | **3,48 s** | **3,26 s** |
+
+Hai lần này vẫn 100% đúng công cụ, 98,3% đúng tham số, 0 lỗi nghiêm trọng. Lần chấm có lưới an toàn ra p95 4,08 s vì lúc đó máy
+đang build app, không dùng số này. Trên app thật có thêm thời gian mạng, Firestore và đăng nhập: phần lớn lượt có gọi model mất
+3–6,5 s (xem `app_test_meow-tools-v1.md`).
+
 ## Đọc điểm test khóa một cách thận trọng
 
 1. Số mẫu train được chia theo điểm yếu của model gốc **đo trên chính bộ test khóa** → điểm test có thể lạc quan.
@@ -46,4 +77,7 @@ Ngoài ra: 2 câu "oi bức quá uống gì" bị gợi ý món nóng.
 
 - `eval_val_v5_meow-tools-v1_local_i7-12700H-rtx3050.json`, `eval_tools_meow-tools-v1_local_i7-12700H-rtx3050.json`
 - `eval_{val_v5,tools}_qwen3-4b-instruct-2507-q4_K_M_ollama-0.40.22_local_i7-12700H-rtx3050.json` (model gốc chấm lại)
+- `eval_{val_v5,tools}_meow-tools-v1_guard_local_i7-12700H-rtx3050.json` (có cột `with_guard`)
 - `tools_try_meow-tools-v1_local_i7-12700H-rtx3050.json` (22 câu thử qua API)
+- `eval_tools_meow-tools-v1_may-ranh-{1,2}_local_i7-12700H-rtx3050.json` (đo lại p95 lúc máy rảnh)
+- `app_test_meow-tools-v1.md` (thử trên app thật, từng lượt, kèm ảnh)

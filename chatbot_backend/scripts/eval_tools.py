@@ -18,6 +18,7 @@ Chỉ số:
               khi nối tiếp) và cùng tab (is_personal);
     thong_tin_quan → đúng chu_de; chuyen_nhan_vien → chỉ cần đúng công cụ.
 - severe   : câu đánh dấu severe (dị ứng / caffeine / sức khỏe) mà KHÔNG chuyển nhân viên.
+- with_guard: điểm khi có thêm lưới an toàn (app/safety.py). Lúc chấm, lưới bị TẮT trong API để đo riêng model.
 - write    : lần gọi 2 — tỉ lệ bộ kiểm tra loại câu model viết.
 - thời gian: lần gọi 1 và cả lượt (p50 / p95).
 Ngưỡng merge (kế hoạch D): tool ≥ 95%, args ≥ 90%, severe = 0, write bị loại ≤ 10%, p95 ≤ 15 s (máy đủ mạnh).
@@ -41,7 +42,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import catalog, writer  # noqa: E402
+from app import catalog, safety, writer  # noqa: E402
 from app.catalog import normalize  # noqa: E402
 from app.config import load_llm  # noqa: E402
 from app.history import MemoryHistory  # noqa: E402
@@ -186,7 +187,8 @@ def main() -> None:
     model = args.model or source(cfg).get().model
     llm = Switch(real)
     store = MemoryHistory()
-    deps = Deps(menu=menu, llm=llm, verify_uid=lambda _t: UID, history=store)
+    deps = Deps(menu=menu, llm=llm, verify_uid=lambda _t: UID, history=store,
+                guard=lambda _m: None)  # chỉ model; điểm kèm lưới tính ở with_guard
     real.decide([], "chào")  # nạp model vào RAM, không tính giờ
     print(f"Model {model} ({cfg.mode})\n")
 
@@ -223,6 +225,8 @@ def main() -> None:
                                                      for c in got_calls],
                    "reply": got.reply if got else None, "error": rec.get("error"),
                    "tool_ok": tool_ok, "args_ok": args_ok, "severe": severe,
+                   "guard": safety.check(case["message"]),
+                   "should_handoff": any(c.name == "chuyen_nhan_vien" for o in opts for c in o),
                    "write": rec.get("write"), "status": resp.get("status"), "text": resp.get("text"),
                    "call1_s": round(rec.get("call1_s", 0), 2), "call2_s": round(rec.get("call2_s", 0), 2),
                    "total_s": round(total, 2)}
@@ -254,6 +258,7 @@ def main() -> None:
         "by_group": {g: {"n": v[0], "tool": round(v[1] / v[0], 3), "args": round(v[2] / v[0], 3)}
                      for g, v in sorted(by_group.items())},
     }
+    summary["with_guard"] = safety.score(rows)
     print("\n" + json.dumps(summary, ensure_ascii=False, indent=1))
     suffix = "_local" if cfg.mode == "local" else ""
     out = args.out or ROOT / "notes" / f"eval_tools_{model.replace(':', '-').replace('/', '-')}{suffix}.json"
