@@ -141,7 +141,11 @@ class _EditProductScreenState extends State<EditProductScreen> {
             'description': description,
             'category': category,
             'image_url': imageUrl,
-            ...Product.attributesMap(_attrs.ingredients, _attrs.temperature),
+            ...Product.attributesMap(
+              _attrs.ingredients,
+              _attrs.temperature,
+              _attrs.tastes,
+            ),
           });
 
       if (!mounted) return;

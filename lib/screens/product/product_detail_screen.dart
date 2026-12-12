@@ -209,7 +209,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         ),
                       ),
                       if (product.ingredients.isNotEmpty ||
-                          product.temperature != null) ...[
+                          product.temperature != null ||
+                          product.tastes.isNotEmpty) ...[
                         const SizedBox(height: 12),
                         _ProductAttributes(product: product),
                       ],
@@ -300,7 +301,7 @@ class _ErrorView extends StatelessWidget {
   }
 }
 
-/// Thành phần + nóng/lạnh do admin nhập (chỉ hiện phần đã có dữ liệu).
+/// Thành phần + nóng/lạnh + vị do admin nhập (chỉ hiện phần đã có dữ liệu).
 class _ProductAttributes extends StatelessWidget {
   final Product product;
 
@@ -340,6 +341,23 @@ class _ProductAttributes extends StatelessWidget {
               children: [
                 const TextSpan(text: 'Phục vụ: ', style: labelStyle),
                 TextSpan(text: product.temperature!.label, style: valueStyle),
+              ],
+            ),
+          ),
+        ],
+        if (product.tastes.isNotEmpty) ...[
+          if (product.ingredients.isNotEmpty || product.temperature != null)
+            const SizedBox(height: 4),
+          Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(text: 'Vị: ', style: labelStyle),
+                TextSpan(
+                  text: product.tastes
+                      .map((t) => t.label.toLowerCase())
+                      .join(', '),
+                  style: valueStyle,
+                ),
               ],
             ),
           ),

@@ -4,16 +4,18 @@ import '../models/product.dart';
 import '../theme/app_theme.dart';
 import 'meow_ui.dart';
 
-/// Trạng thái ô nhập thành phần + nóng/lạnh cho màn thêm/sửa sản phẩm.
+/// Trạng thái ô nhập thành phần + nóng/lạnh + vị cho màn thêm/sửa sản phẩm.
 /// Không bắt buộc: để trống nghĩa là "chưa nhập", chatbot sẽ không đoán.
 class ProductAttributesController {
   final input = TextEditingController();
   List<String> ingredients = [];
   ProductTemperature? temperature;
+  List<ProductTaste> tastes = [];
 
   void load(Product product) {
     ingredients = [...product.ingredients];
     temperature = product.temperature;
+    tastes = [...product.tastes];
     input.clear();
   }
 
@@ -146,6 +148,23 @@ class _ProductAttributesInputsState extends State<ProductAttributesInputs> {
             for (final t in ProductTemperature.values) _tempChip(t, t.label),
           ],
         ),
+        const SizedBox(height: 16),
+        const Text('VỊ (CHỌN MỘT HOẶC NHIỀU)', style: _labelStyle),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final t in ProductTaste.values) _tasteChip(t),
+          ],
+        ),
+        if (c.tastes.isEmpty) ...[
+          const SizedBox(height: 6),
+          const Text(
+            'Chưa chọn vị. Có thể để trống nếu chưa rõ.',
+            style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+          ),
+        ],
       ],
     );
   }
@@ -167,6 +186,29 @@ class _ProductAttributesInputsState extends State<ProductAttributesInputs> {
       side: BorderSide(color: selected ? AppColors.brand : AppColors.border),
       onSelected: widget.enabled
           ? (_) => setState(() => c.temperature = value)
+          : null,
+    );
+  }
+
+  Widget _tasteChip(ProductTaste taste) {
+    final c = widget.controller;
+    final selected = c.tastes.contains(taste);
+    return FilterChip(
+      label: Text(taste.label),
+      selected: selected,
+      checkmarkColor: Colors.white,
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: selected ? Colors.white : AppColors.ink,
+      ),
+      selectedColor: AppColors.brand,
+      backgroundColor: AppColors.surface,
+      side: BorderSide(color: selected ? AppColors.brand : AppColors.border),
+      onSelected: widget.enabled
+          ? (_) => setState(
+                () => c.tastes = ProductTaste.toggle(c.tastes, taste),
+              )
           : null,
     );
   }

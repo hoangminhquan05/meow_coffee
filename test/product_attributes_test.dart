@@ -50,7 +50,77 @@ void main() {
     });
   });
 
+  group('Product tastes', () {
+    test('món cũ thiếu trường hoặc sai kiểu → rỗng', () {
+      expect(Product.fromMap({}, id: 'p').tastes, isEmpty);
+      expect(Product.fromMap({'tastes': 'sour'}, id: 'p').tastes, isEmpty);
+    });
+
+    test('đọc từ Firestore: bỏ giá trị lạ, bỏ trùng, đúng thứ tự', () {
+      final p = Product.fromMap({
+        'tastes': ['sweet', 'mặn', 'sour', 'sweet', null, 3],
+      }, id: 'p');
+      expect(p.tastes, [ProductTaste.sour, ProductTaste.sweet]);
+    });
+
+    test('dữ liệu có cả ngọt và ít ngọt → bỏ cả hai, giữ vị khác', () {
+      final p = Product.fromMap({
+        'tastes': ['sweet', 'less_sweet', 'bitter'],
+      }, id: 'p');
+      expect(p.tastes, [ProductTaste.bitter]);
+    });
+
+    test('toMap luôn ghi tastes và đọc lại đúng', () {
+      expect(const Product().toMap()['tastes'], isEmpty);
+      const p = Product(tastes: [ProductTaste.lessSweet, ProductTaste.light]);
+      expect(p.toMap()['tastes'], ['less_sweet', 'light']);
+      expect(Product.fromMap(p.toMap(), id: 'p').tastes, p.tastes);
+      expect(p.copyWith(name: 'x').tastes, p.tastes);
+      expect(p.copyWith(tastes: []).tastes, isEmpty);
+    });
+
+    test('toggle: ngọt và ít ngọt thay nhau', () {
+      var t = ProductTaste.toggle([], ProductTaste.sweet);
+      t = ProductTaste.toggle(t, ProductTaste.sour);
+      expect(t, [ProductTaste.sour, ProductTaste.sweet]);
+      t = ProductTaste.toggle(t, ProductTaste.lessSweet);
+      expect(t, [ProductTaste.sour, ProductTaste.lessSweet]);
+      expect(ProductTaste.toggle(t, ProductTaste.sour),
+          [ProductTaste.lessSweet]);
+    });
+  });
+
   group('ProductAttributesController', () {
+    test('load lấy vị của món, sửa không ảnh hưởng món gốc', () {
+      const p = Product(tastes: [ProductTaste.creamy]);
+      final c = ProductAttributesController()..load(p);
+      c.tastes = ProductTaste.toggle(c.tastes, ProductTaste.sweet);
+      expect(c.tastes, [ProductTaste.sweet, ProductTaste.creamy]);
+      expect(p.tastes, [ProductTaste.creamy]);
+      c.dispose();
+    });
+
+    testWidgets('UI: chọn nhiều vị, ngọt và ít ngọt loại trừ nhau',
+        (tester) async {
+      final c = ProductAttributesController();
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ProductAttributesInputs(controller: c),
+          ),
+        ),
+      ));
+      expect(find.textContaining('Chưa chọn vị'), findsOneWidget);
+      for (final label in ['Chua', 'Ngọt', 'Ít ngọt']) {
+        await tester.tap(find.widgetWithText(FilterChip, label));
+        await tester.pump();
+      }
+      expect(c.tastes, [ProductTaste.sour, ProductTaste.lessSweet]);
+      expect(find.textContaining('Chưa chọn vị'), findsNothing);
+      c.dispose();
+    });
+
+
     test('thêm nhiều mục cách nhau dấu phẩy, bỏ trùng', () {
       final c = ProductAttributesController();
       c.input.text = 'trà đen, đào,  sả ,';
