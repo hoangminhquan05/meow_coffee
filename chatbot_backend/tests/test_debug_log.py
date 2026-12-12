@@ -188,6 +188,23 @@ def test_redact_keeps_normal_text(text):
     assert redact(text) == text
 
 
+@pytest.mark.parametrize("text,name", [
+    ("minh ten la Lan", "Lan"), ("Minh ten Lan, cho 2 ly bac xiu", "Lan"), ("ten minh la tran van an", "tran van an"),
+    ("ten la Hoa nhe", "Hoa"), ("e ten Quan", "Quan"), ("toi ten la Nguyen Thi Hoa", "Nguyen Thi Hoa"), ("mk tên Vy", "Vy"),
+    ("ten cua em la Binh", "Binh"), ("MINH TEN LA LAN", "LAN"), ("mình tên là Chi", "Chi"), ("ho ten: Le Van Tam", "Le Van Tam"),
+    ("cho mình 1 ly, mình tên Lan", "Lan"), ("giao cho minh, ten la Lan", "Lan")])
+def test_redact_names_typed_without_accents(text, name):
+    assert name not in redact(text) and "[tên]" in redact(text)
+
+
+@pytest.mark.parametrize("text", [
+    "mon do ten la gi", "mon do ten gi", "mon nay ten la j vay", "quan minh ten gi", "ten quan la gi", "quan ten la gi",
+    "món đó tên là trà đào", "mon do ten la tra dao", "cho mình tên món đó", "cho minh ten quan voi", "bạn nói rõ giúp mình tên món nhé", "xin ten cac mon",
+    "minh ten gi ke toi", "em thích trà đào", "ten mon la gi", "ten nuoc uong", "tiền là bao nhiêu", "minh len la mua lien"])
+def test_redact_keeps_dish_and_shop_names(text):
+    assert redact(text) == text
+
+
 # ---- độ bền --------------------------------------------------------------------------------
 
 def test_write_error_does_not_break_the_answer(make, tmp_path):  # noqa: F811

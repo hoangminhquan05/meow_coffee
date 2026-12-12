@@ -22,8 +22,23 @@ _COORDS = re.compile(r"-?\d{1,3}\.\d{4,}\s*[,; ]\s*-?\d{1,3}\.\d{4,}")  # ≥ 4 
 # Số điện thoại VN: +84 / 84 / 0 rồi 8–10 chữ số, cho phép cách, chấm, gạch. Không trùng giá ("30.000đ", "100k").
 _PHONE = re.compile(r"(?<![\d.])(?:\+?84|0)(?:[\s.\-()]*\d){8,10}(?!\d)")
 _TOKEN = re.compile(r"(?=[\w.\-]*\d)(?=[\w.\-]*[A-Za-z])[A-Za-z0-9_.\-]{24,}")
-_NAME = re.compile(r"(?i)\b(tên(?:\s+(?:của\s+)?(?:mình|tôi|em|anh|chị|tớ))?\s+là|(?:mình|tôi|em|anh|chị|tớ)\s+tên(?:\s+là)?)"
-                   r"\s+(?!(?:gì|j|chi|sao)\b)[^\W\d_]+(?:\s+[^\W\d_]+){0,3}")
+# "tên là…", "mình tên…", "tên em là…", "họ tên: …", gõ có dấu hay không dấu ("minh ten la Lan").
+_ME = "mình|minh|mk|mik|tôi|toi|em|e|anh|chị|chi|tớ|cháu|chau"
+_NAME = re.compile(rf"(?i)\b(t[êe]n(?:\s+(?:(?:của|cua)\s+)?(?:{_ME}))?(?:\s+l[àa]\b|\s*:)|(?:{_ME})\s+t[êe]n(?:\s+l[àa])?\b)"
+                   r"\s+(?!(?:gì|gi|j|ji|sao)\b)[^\W\d_]+(?:\s+[^\W\d_]+){0,3}")
+# Ngay trước đó đang nói về món / quán → "món đó tên là trà đào" không phải tên người.
+_THING_BEFORE = re.compile(r"(?i)\b(?:món|mon|ly|nước|nuoc|quán|quan|loại|loai|bánh|banh|trà|tra)(?:\s+[^\W\d_]+)?\s*$")
+# "cho mình tên món đó", "cho minh ten quan": đang hỏi tên, không phải xưng tên (chỉ khi không có "là").
+_ASKING_BEFORE = re.compile(r"(?i)\b(?:giúp|giup|cho|xin|bảo|bao|nói|noi|nhắc|nhac)\s*$")
+
+
+def _hide_name(m: re.Match) -> str:
+    before = m.string[:m.start()]
+    if _THING_BEFORE.search(before):
+        return m.group(0)
+    if _ASKING_BEFORE.search(before) and not re.search(r"(?i)(?:l[àa]|:)$", m.group(1)):
+        return m.group(0)
+    return m.group(1) + " [tên]"
 
 
 def redact(value):
@@ -33,7 +48,7 @@ def redact(value):
         value = _COORDS.sub("[tọa độ]", value)
         value = _PHONE.sub("[sđt]", value)
         value = _TOKEN.sub("[mã]", value)
-        return _NAME.sub(r"\1 [tên]", value)
+        return _NAME.sub(_hide_name, value)
     if isinstance(value, dict):
         return {k: redact(v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
@@ -46,8 +61,8 @@ class DebugLog:
         self.path = Path(path)
         self._lock = threading.Lock()  # FastAPI chạy nhiều lượt song song: mỗi lượt đúng một dòng
 
-    def write(self, *, message: str, guard: str | None, picked: bool = False, calls, result: str | None, text: str, by_model: bool,
-              status: str, second_call: str, reused: bool, error: str | None,
+    def write(self, *, message: str, guard: str | None, picked: bool = False, calls, result: str | None, text: str,
+              by_model: bool, status: str, second_call: str, reused: bool, error: str | None,
               call1_s: float | None, call2_s: float | None, total_s: float) -> None:
         try:
             row = {
