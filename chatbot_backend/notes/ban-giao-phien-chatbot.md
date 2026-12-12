@@ -89,8 +89,13 @@ Làm nóng lúc khởi động không có ích (trung vị 0,29 s không làm n�
 
 ## 5. Việc còn lại (theo thứ tự, mỗi việc một commit)
 
-**Thử lại trên app thật** (đang làm; kết quả ghi vào `notes/app_test_meow-tools-v1.md`): "rẻ hơn" tới khi hết món, "số 2",
-"dang cho bu uong gi", thời gian lượt gợi ý đầu tiên sau khi bật backend. Qua API với model thật thì các câu này đã đúng.
+**Lỗi mới thấy trên app thật, chưa sửa: kẹt ở "rẻ hơn".** Sau chuỗi "rẻ hơn" → "rẻ hơn nữa", câu xin gợi ý mới ("gợi ý món mát dưới 30k",
+"cho mình món trà đá size M") vẫn bị trả lời "đã là món rẻ nhất", 5/5 lần. Model chép lại `so_voi_truoc=re_hon` của lượt trước, và lượt sai
+nằm trong lịch sử nên kéo theo lượt sau. Hướng sửa bằng code đề xuất (chờ người dùng duyệt): câu khách không có từ so sánh (rẻ / đắt / mắc /
+cao / thấp hơn …) mà model gửi `so_voi_truoc` thì bỏ tham số đó và đọc điều kiện từ câu. Cần đo trên val trước khi giữ. Chi tiết và số đo:
+`notes/app_test_meow-tools-v1.md`.
+
+Các câu còn lại thử trên app thật đều đúng: "rẻ hơn" tới khi hết món, "số 2", "dang cho bu uong gi". Lượt gợi ý đầu sau khi bật backend 4,08 s.
 
 **Trước khi merge (ghi lại, chưa sửa)**
 - `DEFAULT_LOCAL_MODEL` trong `app/config.py` và `LOCAL_LLM_MODEL` trong `.env.example` phải đổi từ `meow-intent` sang `meow-tools`.
@@ -112,7 +117,8 @@ Nguồn: val, app thật và câu tìm lỗi; không lấy từ câu sai của t
    "tim loạn nhịp uống trà được không"; "đang siết cân uống gì"; "say nắng uống gì"; "bs cấm mình cà phê".
 7. **Câu nối tiếp sau khi nói dị ứng** ("mình dị ứng sữa" → "vậy trà vải thì sao"): lưới không bắt được, phụ thuộc model.
 8. **"2 ly"** sau khi hỏi một món: model tự thêm size M.
-9. Khi sinh dữ liệu: giữ ngưỡng giống nhau 0,85 và thêm luật chặn "trùng khuôn" với câu test trong `datagen/check_v5.py`.
+9. **Kẹt ở "rẻ hơn"**: câu xin gợi ý mới sau chuỗi so sánh phải bỏ `so_voi_truoc`; thêm mẫu hội thoại dài kiểu này.
+10. Khi sinh dữ liệu: giữ ngưỡng giống nhau 0,85 và thêm luật chặn "trùng khuôn" với câu test trong `datagen/check_v5.py`.
 
 Các câu nêu ở trên đã dùng để tìm lỗi, nên không dùng lại làm câu test.
 

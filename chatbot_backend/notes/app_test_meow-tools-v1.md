@@ -86,6 +86,38 @@ Lỗi cần nhớ:
 Đã sửa sau lượt thử này: A (`bdf7001`), "số 2" sau thẻ gợi ý (`4089529`, code xử lý), dòng ghi chú chỉ nêu thứ đã dùng (`a860bfa`).
 B chưa lặp lại được nên chưa biết nguyên nhân; nay có log thời gian từng nguồn. "oi bức" và tự thêm điều kiện để dành cho vòng dữ liệu sau.
 
+## Thử lại sau khi sửa (12/12/2026, khoảng 23:43–23:53)
+
+App dựng lại từ code mới, backend và model thật. "Giây" là thời gian backend; app thấy lâu hơn khoảng 1,3–1,8 s.
+
+| Câu | Kết quả | Giây |
+|---|---|---|
+| Gợi ý món mát dưới 30k (lượt đầu sau khi bật backend) | Đúng: 3 món đá; ghi chú chỉ nêu "các món bạn từng mua" | 4,08 |
+| rẻ hơn | Đúng: "Cà phê đen size S 15.000đ mình vừa gợi ý đã là món đá rẻ nhất" | 2,25 |
+| số 2 | Đúng: Bạc xỉu kem muối, món thứ hai trong thẻ (không gọi model) | 0,32 |
+| dang cho bu uong gi | Đúng: chuyển nhân viên (lưới) | 0,32 |
+| gợi ý món nóng trên 30k | Đúng: 3 món 35.000đ | 4,62 |
+| rẻ hơn | Đúng: 3 món nóng 15.000–20.000đ | 4,17 |
+| rẻ hơn nữa | Đúng: "đã là món nóng rẻ nhất" | 2,54 |
+| gợi ý món mát dưới 30k (hỏi lại sau chuỗi trên) | **Sai, 3/3 lần**: vẫn trả lời "đã là món … rẻ nhất" | 2,9–3,2 |
+| cho mình món trà đá size M | **Sai, 2/2 lần**: như trên | 3,0–3,2 |
+
+Ảnh: `app_test_meow-tools-v1/09` đến `12`.
+
+**Lượt gợi ý đầu tiên sau khi bật backend**: lần bật đầu 4,08 s (app thấy 5,47 s), đọc lịch sử mua 0,35 s. Ba lần bật sau 2,86–3,19 s,
+nhưng đó là các lượt trả lời sai nên không đọc lịch sử mua và không gọi model lần 2, không so được. Mức > 5 s không lặp lại; chưa biết nguyên nhân.
+
+**Lỗi mới: kẹt ở "rẻ hơn".** Sau chuỗi "rẻ hơn", model chép lại lần gọi trước (`so_voi_truoc=re_hon`, `ban_chay=true`) cho câu xin gợi ý
+mới, dù câu mới nêu đủ điều kiện. Code chạy đúng theo tham số đó nên báo "đã là món rẻ nhất". Những gì đã đo:
+
+- Gửi lại nguyên văn gói tin app đã gửi cho model: sai y hệt, 2/2 lần. Đây là lỗi của **model**.
+- Lượt sai nằm lại trong 6 lượt lịch sử nên kéo theo lượt sau: cắt còn 2 lượt đầu thì model trả lời đúng, còn 3 lượt (thêm một lượt sai) thì sai.
+- Cùng lịch sử đó, hỏi "quán mở cửa mấy giờ", "bạc xỉu giá bao nhiêu", "trà sữa dưới 35k" thì đúng.
+- Chạy lại cả cuộc chat ngoài app thường **không** gặp lỗi (menu chụp sẵn, lịch sử trong bộ nhớ). Chưa rõ vì sao lần sai đầu tiên xuất hiện trên app.
+- Firestore đọc lại tham số không đúng thứ tự lúc train. Xếp lại thứ tự không sửa được lỗi này, nên không coi là nguyên nhân.
+
+Chưa sửa. Không có trong val và test khóa, nên điểm ở hai bộ đó không cho thấy lỗi này.
+
 ## Ollama chạy trên GPU hay CPU?
 
 - `ollama ps` báo `34%/66% CPU/GPU`: model chia cho cả hai, 26/37 lớp nằm trên GPU. Card 4 GB chỉ còn trống khoảng 3,3 GB và
