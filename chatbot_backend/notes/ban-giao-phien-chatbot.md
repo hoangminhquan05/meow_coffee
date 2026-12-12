@@ -246,7 +246,7 @@ Test khóa (`scripts\eval_tools.py`) chỉ chấm, không sửa theo câu sai.
 
 ## 9. Các bước merge (CHƯA chạy, chỉ chạy khi người dùng nói)
 
-`main` đang ở `29561ee`, là gốc của nhánh, nên merge không có xung đột nếu `main` chưa đổi. Chạy trong PowerShell, từ `D:\mq\DACN2\meow_coffee`,
+`main` đang ở `29561ee`, là gốc của nhánh; đã thử merge trong bộ nhớ ngày 13/12/2026: không xung đột (nếu `main` chưa đổi). Chạy trong PowerShell, từ `D:\mq\DACN2\meow_coffee`,
 từng lệnh một, lệnh nào lỗi thì dừng.
 
 ### 9.1. Trước khi merge
@@ -254,10 +254,10 @@ từng lệnh một, lệnh nào lỗi thì dừng.
 ```powershell
 git fetch origin
 git status -sb
-git rev-parse --short main origin/main
+git rev-parse main origin/main
 ```
 
-Phải thấy: cây làm việc sạch, nhánh `feat/chatbot-tools` trùng với origin, cả hai dòng `main` đều là `29561ee`. Khác thì dừng lại xem.
+Phải thấy: cây làm việc sạch, nhánh `feat/chatbot-tools` trùng với origin, hai dòng cuối đều bắt đầu bằng `29561ee`. Khác thì dừng lại xem.
 Kiểm tra thêm: mục "Trước khi merge" ở phần 5, và test backend, test app đều qua.
 
 ### 9.2. Gắn nhãn bản dự phòng cách A
