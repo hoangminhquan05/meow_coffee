@@ -76,5 +76,7 @@ dist/
 chatbot_backend/.venv/
 chatbot_backend/**/__pycache__/
 chatbot_backend/.pytest_cache/
+# Nhật ký thử nghiệm CHAT_DEBUG_LOG (có câu khách)
+chatbot_backend/logs/
 *.gguf
 *-debug.log

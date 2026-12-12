@@ -59,10 +59,12 @@ class Deps:
     pending: PendingIntents = field(default_factory=PendingIntents)
     # lưới an toàn: câu khách → ly_do chuyển nhân viên | None. Chỉ tắt (lambda m: None) khi chấm riêng model.
     guard: Callable[[str], str | None] = safety.check
+    debug_log: object | None = None  # debug_log.DebugLog khi CHAT_DEBUG_LOG=1; None = không ghi gì
 
 
 def _production_deps() -> Deps:
     from . import config, firebase
+    from .debug_log import DebugLog
     from .llm import ToolLLM
     from .llm_endpoint import describe, source
     from .menu import watch
@@ -70,7 +72,8 @@ def _production_deps() -> Deps:
     from .purchases import PurchaseHistory
     from .weather import WeatherClient
 
-    # Log của chatbot (không bao giờ ghi nội dung câu hỏi hay token)
+    # Log của chatbot (không bao giờ ghi nội dung câu hỏi hay token). Nội dung chỉ có trong nhật ký thử nghiệm,
+    # mặc định tắt (CHAT_DEBUG_LOG, xem debug_log.py).
     logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s %(message)s")
     cfg = config.load()
     firebase.init(cfg)
@@ -80,6 +83,7 @@ def _production_deps() -> Deps:
     w = cfg.weather
     weather = WeatherClient(w.api_key, cache_seconds=w.cache_seconds) if w.api_key else None
     popular = PopularItems(firebase.orders_since, cache_seconds=cfg.popular_cache_seconds)
+    debug = DebugLog() if cfg.chat_debug_log else None
 
     def start():
         watches.extend(watch(menu, firebase))
@@ -89,6 +93,8 @@ def _production_deps() -> Deps:
             log.warning("Chưa nạp xong menu sau %ss — /assistant/chat trả 503 tới khi xong",
                         READY_TIMEOUT)
         log.info("Model: %s", describe(cfg.llm))
+        if debug:
+            log.warning("Nhật ký thử nghiệm ĐANG BẬT, có ghi câu khách: %s", debug.path)
 
     def stop():
         for w in watches:
@@ -97,7 +103,7 @@ def _production_deps() -> Deps:
     return Deps(menu=menu, llm=llm, verify_uid=firebase.verify_uid,
                 history=history.FirestoreHistory(firebase), on_startup=start, on_shutdown=stop,
                 weather=weather, purchases=PurchaseHistory(firebase.customer_orders), popular=popular,
-                thresholds=recommend.Thresholds(cold_min=w.cold_min, hot_max=w.hot_max))
+                thresholds=recommend.Thresholds(cold_min=w.cold_min, hot_max=w.hot_max), debug_log=debug)
 
 
 def _turn(item: dict) -> Turn:
@@ -183,22 +189,38 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             decision = deps.pending.take(body.pending_id, uid, body.message)
             reused = decision is not None
         bad_call = False
+        call1_s = None  # giây của lần gọi 1; None = không gọi model
+
+        def note(text: str, status: str, *, result=None, wrote="-", call2_s=None, by_model=False, error=None):
+            """Một dòng nhật ký thử nghiệm. Không truyền uid, token, tọa độ, request_id vào đây."""
+            if deps.debug_log is not None:
+                deps.debug_log.write(
+                    message=body.message, guard=reason, calls=decision.calls if decision else (), result=result,
+                    text=text, by_model=by_model, status=status, second_call=wrote, reused=reused, error=error,
+                    call1_s=call1_s, call2_s=call2_s, total_s=time.perf_counter() - started)
+
         if decision is None:
             # kèm lời gọi công cụ + kết quả của lượt cũ (nếu có): chỉ đưa chữ thì model gốc bắt chước câu gợi ý
             # trong lịch sử, tự viết gợi ý giả thay vì gọi goi_y (đo 11/12/2026)
             recent = [{k: t[k] for k in ("user", "assistant", "tools", "tool_result") if k in t}
                       for t in start.recent]
+            called = time.perf_counter()
             try:
                 decision = deps.llm.decide(recent, body.message)
+                call1_s = time.perf_counter() - called
             except tools.BadCall as e:
+                call1_s = time.perf_counter() - called
                 log.info("Lần gọi 1: công cụ sai khuôn (%s)", e)
                 decision, bad_call = Decision(), True
             except Exception as e:
+                call1_s = time.perf_counter() - called
                 log.warning("Lần gọi 1 lỗi: %s", type(e).__name__)
+                note(answers.AI_DOWN, "handoff", error=type(e).__name__)
                 return Turn(status="handoff", text=answers.AI_DOWN, created_at=now, id=None)
         names = ("guard" if reason else
                  ",".join(c.name for c in decision.calls) or ("bad_call" if bad_call else "reply"))
         wrote = "-"  # lần gọi 2: - (không cần) | ok | rejected (bộ kiểm tra loại) | error | skip
+        call2_s = None  # giây của lần gọi 2; None = không gọi
 
         # 3) chạy công cụ trên dữ liệu thật
         extra: dict = {}
@@ -217,6 +239,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 pending_id = deps.pending.put(uid, body.message, decision)
                 log.info("chat tools=%s status=ask_location %.0fms", names,
                          (time.perf_counter() - started) * 1000)
+                note(ASK_LOCATION, "ask_location")
                 return Turn(status="ask_location", text=ASK_LOCATION, created_at=now, id=None,
                             pending_id=pending_id)
             else:
@@ -231,7 +254,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                         cond = "món bán chạy" if cond == "món" else f"{cond} bán chạy"
                     facts = writer.recommend_facts(cond, r.personal + r.popular)
                     result = writer.short_result(facts)
-                    text, wrote = write(body.message, facts, text)
+                    text, wrote, call2_s = write(body.message, facts, text)
         elif decision.calls:  # tra_mon / thong_tin_quan / chuyen_nhan_vien → câu mẫu
             results = [tools.run_simple(c, deps.menu) for c in decision.calls]
             statuses = {st for st, _ in results}
@@ -239,7 +262,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             text = result = tools.join([t for _, t in results])
             facts = lookup_facts(decision.calls) if status == "reply" else None
             if facts is not None:  # D3: không thấy món / nhiều thông tin / nhiều món → model viết
-                text, wrote = write(body.message, facts, text)
+                text, wrote, call2_s = write(body.message, facts, text)
         else:  # model tự trả lời (chào hỏi, hỏi lại)
             status, text = tools.safe_reply(decision.reply)
 
@@ -254,22 +277,27 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         log.info("chat tools=%s write=%s status=%s save=%s%s %.0fms", names, wrote, status,
                  saved if isinstance(saved, str) else "dup", " pending" if reused else "",
                  (time.perf_counter() - started) * 1000)
+        own_reply = not (decision.calls or bad_call) and status == "reply"  # model tự trả lời và được dùng
+        note(text, status, result=result, wrote=wrote, call2_s=call2_s, by_model=wrote == "ok" or own_reply,
+             error="BadCall" if bad_call else None)
         if isinstance(saved, dict):  # 2 request cùng request_id chạy song song
             return _turn(saved)
         return Turn(status=status, text=text, created_at=now,
                     id=turn_id if saved == history.SAVED else None, **_cards(extra))
 
-    def write(message: str, facts: dict, fallback: str) -> tuple[str, str]:
-        """Lần gọi 2 → (câu dùng, kết quả). Lỗi / quá giờ / không qua kiểm tra → câu mẫu `fallback`."""
+    def write(message: str, facts: dict, fallback: str) -> tuple[str, str, float | None]:
+        """Lần gọi 2 → (câu dùng, kết quả, số giây). Lỗi / quá giờ / không qua kiểm tra → câu mẫu `fallback`."""
         fn = getattr(deps.llm, "write", None)
         if fn is None:
-            return fallback, "skip"
+            return fallback, "skip", None
+        called = time.perf_counter()
         try:
             text = fn(message, facts)
         except Exception as e:  # noqa: BLE001 — câu mẫu vẫn đúng, chỉ kém tự nhiên
             log.warning("Lần gọi 2 lỗi: %s", type(e).__name__)
-            return fallback, "error"
-        return (text.strip(), "ok") if writer.check(text, facts) else (fallback, "rejected")
+            return fallback, "error", time.perf_counter() - called
+        seconds = time.perf_counter() - called
+        return (text.strip(), "ok", seconds) if writer.check(text, facts) else (fallback, "rejected", seconds)
 
     def lookup_facts(calls) -> dict | None:
         """Dữ kiện cho model viết khi cần (D3): không thấy món hoặc hỏi tat_ca (nhiều thông tin 1 lúc).

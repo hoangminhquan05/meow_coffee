@@ -65,6 +65,7 @@ class Config:
     llm: LLMConfig  # nơi chạy model (xem llm_endpoint.py)
     weather: WeatherConfig = WeatherConfig(api_key=None)
     popular_cache_seconds: int = 3600  # POPULAR_CACHE_SECONDS: giữ "món bán chạy 30 ngày" bao lâu
+    chat_debug_log: bool = False  # CHAT_DEBUG_LOG=1: ghi nhật ký thử nghiệm (debug_log.py); mặc định tắt
 
 
 def _require(name: str) -> str:
@@ -148,6 +149,16 @@ def _number(name: str, default: float, low: float, high: float) -> float:
     return value
 
 
+def _switch(name: str) -> bool:
+    """Công tắc bật / tắt; trống = tắt. Ghi sai → dừng ngay, không đoán."""
+    raw = os.environ.get(name, "").strip().lower()
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("", "0", "false", "no", "off"):
+        return False
+    raise ConfigError(f"{name}={raw!r} không hợp lệ — ghi 1 (bật) hoặc 0 (tắt)")
+
+
 def _weather() -> WeatherConfig:
     cfg = WeatherConfig(
         api_key=os.environ.get("OWM_API_KEY", "").strip() or None,
@@ -177,4 +188,5 @@ def load(env_file: Path | None = None) -> Config:
         llm=_llm(),
         weather=_weather(),
         popular_cache_seconds=int(_number("POPULAR_CACHE_SECONDS", 3600, 0, 86400)),
+        chat_debug_log=_switch("CHAT_DEBUG_LOG"),
     )

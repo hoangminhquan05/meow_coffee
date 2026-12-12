@@ -1,0 +1,75 @@
+"""Nhật ký thử nghiệm: mỗi lượt chat một dòng JSON. Mặc định TẮT, bật bằng CHAT_DEBUG_LOG=1 trong .env.
+
+Ghi vào chatbot_backend/logs/chat_debug.jsonl (thư mục đã .gitignore). Chỉ bật khi thử, xong thì tắt.
+
+KHÔNG nhận uid, token, tọa độ, request_id: hàm gọi không truyền các giá trị đó vào đây. Câu khách là chữ tự do nên có
+thể chứa thông tin cá nhân → mọi chuỗi đi qua redact() trước khi ghi (email, số điện thoại, tọa độ, chuỗi giống token,
+tên sau "tên là…"). Tên người viết tự do ("giao cho chị Lan") thì KHÔNG nhận ra được.
+"""
+
+import json
+import logging
+import re
+import threading
+from datetime import datetime
+from pathlib import Path
+
+log = logging.getLogger("chatbot.debug_log")
+DEFAULT_PATH = Path(__file__).resolve().parents[1] / "logs" / "chat_debug.jsonl"
+
+_EMAIL = re.compile(r"[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+")
+_COORDS = re.compile(r"-?\d{1,3}\.\d{4,}\s*[,; ]\s*-?\d{1,3}\.\d{4,}")  # ≥ 4 số lẻ: không che "20.000, 30.000"
+# Số điện thoại VN: +84 / 84 / 0 rồi 8–10 chữ số, cho phép cách, chấm, gạch. Không trùng giá ("30.000đ", "100k").
+_PHONE = re.compile(r"(?<![\d.])(?:\+?84|0)(?:[\s.\-()]*\d){8,10}(?!\d)")
+_TOKEN = re.compile(r"(?=[\w.\-]*\d)(?=[\w.\-]*[A-Za-z])[A-Za-z0-9_.\-]{24,}")
+_NAME = re.compile(r"(?i)\b(tên(?:\s+(?:của\s+)?(?:mình|tôi|em|anh|chị|tớ))?\s+là|(?:mình|tôi|em|anh|chị|tớ)\s+tên(?:\s+là)?)"
+                   r"\s+(?!(?:gì|j|chi|sao)\b)[^\W\d_]+(?:\s+[^\W\d_]+){0,3}")
+
+
+def redact(value):
+    """Che thông tin cá nhân trong chuỗi, kể cả chuỗi nằm trong dict / list."""
+    if isinstance(value, str):
+        value = _EMAIL.sub("[email]", value)
+        value = _COORDS.sub("[tọa độ]", value)
+        value = _PHONE.sub("[sđt]", value)
+        value = _TOKEN.sub("[mã]", value)
+        return _NAME.sub(r"\1 [tên]", value)
+    if isinstance(value, dict):
+        return {k: redact(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [redact(v) for v in value]
+    return value
+
+
+class DebugLog:
+    def __init__(self, path: Path = DEFAULT_PATH):
+        self.path = Path(path)
+        self._lock = threading.Lock()  # FastAPI chạy nhiều lượt song song: mỗi lượt đúng một dòng
+
+    def write(self, *, message: str, guard: str | None, calls, result: str | None, text: str, by_model: bool,
+              status: str, second_call: str, reused: bool, error: str | None,
+              call1_s: float | None, call2_s: float | None, total_s: float) -> None:
+        try:
+            row = {
+                "gio": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "cau_khach": message,
+                "luoi_chan": guard,  # ly do lưới an toàn chặn; null = không chặn
+                "cong_cu": [{"ten": c.name, "tham_so": c.args.model_dump(exclude_defaults=True)} for c in calls],
+                "ket_qua_cong_cu": result,
+                "tra_loi": text,
+                "nguon_cau": "model" if by_model else "mau",
+                "trang_thai": status,
+                "lan_goi_2": second_call,  # - | ok | rejected | error | skip
+                "dung_lai_cong_cu": reused,  # gửi lại sau khi hỏi vị trí: không gọi model lần 1 nữa
+                "loi": error,
+                "giay_goi_1": None if call1_s is None else round(call1_s, 2),  # null = không gọi model
+                "giay_goi_2": None if call2_s is None else round(call2_s, 2),
+                "giay_tong": round(total_s, 2),
+            }
+            line = json.dumps(redact(row), ensure_ascii=False) + "\n"
+            with self._lock:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                with self.path.open("a", encoding="utf-8", newline="\n") as f:
+                    f.write(line)
+        except Exception as e:  # noqa: BLE001 — ghi nhật ký hỏng không được làm hỏng câu trả lời
+            log.warning("không ghi được nhật ký thử nghiệm: %s", type(e).__name__)

@@ -8,7 +8,7 @@ from app import config
 
 WEATHER_VARS = ("OWM_API_KEY", "WEATHER_COLD_MIN", "WEATHER_HOT_MAX", "WEATHER_CACHE_SECONDS",
                 "POPULAR_CACHE_SECONDS")
-LLM_VARS = ("LLM_MODE", "LOCAL_LLM_URL", "LOCAL_LLM_MODEL", "LLM_TIMEOUT")
+LLM_VARS = ("LLM_MODE", "LOCAL_LLM_URL", "LOCAL_LLM_MODEL", "LLM_TIMEOUT", "CHAT_DEBUG_LOG")
 
 
 def _key(path, project="meowcoffee-cb07b", kind="service_account"):
