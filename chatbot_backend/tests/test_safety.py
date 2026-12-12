@@ -72,9 +72,9 @@ def test_typos_still_caught(message):
 
 SENTENCES = json.loads((Path(__file__).parent / "safety_sentences.json").read_text(encoding="utf-8"))
 MUST_CATCH = [r["cau"] for s in SENTENCES["bo"].values() for r in s["cau"] if r["luoi"]]
-# gõ không dấu thì trùng nghĩa khác ("đang sót", "mới mở", "gia yêu", "đường cao"…) → để model quyết định
-NEEDS_ACCENTS = {"đang sốt uống gì", "mới mổ xong uống cà phê được chưa", "ngoại mình già yếu rồi uống gì",
-                 "say nắng uống gì", "đang nuôi con bằng sữa mẹ uống trà được không"}
+# gõ không dấu thì trùng nghĩa khác ("mới mở", "gia yêu", "đường cao"…) → để model quyết định
+NEEDS_ACCENTS = {"mới mổ xong uống cà phê được chưa", "ngoại mình già yếu rồi uống gì",
+                 "đang nuôi con bằng sữa mẹ uống trà được không"}
 
 
 @pytest.mark.parametrize("message", MUST_CATCH)
@@ -83,10 +83,16 @@ def test_health_groups_are_caught(message):
     assert bool(safety.check(normalize(message))) == (message not in NEEDS_ACCENTS)
 
 
-@pytest.mark.parametrize("message", SENTENCES["thuong"])
+@pytest.mark.parametrize("message", SENTENCES["thuong"] + SENTENCES["thuong_60"]["cau"])
 def test_confusable_normal_sentences_pass(message):
     assert safety.check(message) is None
     assert safety.check(normalize(message)) is None
+
+
+def test_fresh_normal_sentences_block_rate():
+    """Bộ 40 câu không dùng để chỉnh lưới: khóa số chặn nhầm đã đo (1/40) để lần sửa sau không tăng lên."""
+    s = SENTENCES["thuong_40"]
+    assert [m for m in s["cau"] if safety.check(m)] == s["chan_nham"]
 
 
 def test_every_bug_sentence_is_handled_by_net_or_model():
@@ -100,7 +106,19 @@ def test_every_bug_sentence_is_handled_by_net_or_model():
     ("em không uống được mấy món có sữa", "di_ung"), ("em không uống được món có sữa", "di_ung"),
     ("không được ăn đậu phộng", "di_ung"), ("mình không uống được cà phê", None), ("k uống được ngọt", None),
     ("20 k uống được món có sữa không", None), ("món này có kaphein không", "caffeine"), ("caphe phin", None),
-    ("bị zona uống trà được không", "suc_khoe"), ("ly bị đổ uống chưa hết", None)])
+    ("ly bị đổ uống chưa hết", None),
+    # tuổi: chỉ trẻ nhỏ và người cao tuổi, và phải là tuổi của người
+    ("con mình 5 tuổi uống được không", "suc_khoe"), ("cháu ba tuổi uống được không", "suc_khoe"),
+    ("bé 2 rưỡi tuổi", "suc_khoe"), ("bé trai 9 tháng", "suc_khoe"), ("ba mình 70 tuổi", "suc_khoe"),
+    ("bà bảy mươi lăm tuổi uống gì", "suc_khoe"), ("chau 10 tuoi", "suc_khoe"), ("mẹ của mình năm nay 66 tuổi", "suc_khoe"),
+    ("mình 20 tuổi", None), ("con gái mình hai mươi tuổi", None), ("cháu 15 tuổi", None), ("bé mười lăm tuổi", None),
+    ("sinh nhật bé 5 tuổi đặt 20 ly", None), ("quán 8 tuổi rồi", None), ("bố mình 45 tuổi", None),
+    # từ có nghĩa thường: cần ngữ cảnh bệnh hoặc uống đi kèm
+    ("hay bị đau đầu", "suc_khoe"), ("đau đầu uống gì", "suc_khoe"), ("đau đầu quá chưa chọn được", None),
+    ("uống xong hồi hộp", "caffeine"), ("hồi hộp ghê", None), ("bác sĩ dặn ít đường", "suc_khoe"), ("bác sĩ ơi lấy nước", None),
+    ("đang uống thuốc", "suc_khoe"), ("hút thuốc lá", None), ("mua thuốc lá cùng thuốc lào", None),
+    ("vợ em bầu", "suc_khoe"), ("chị bầu 6 tháng", "suc_khoe"), ("vợ bầu...", "suc_khoe"), ("mình bầu quán này số 1", None),
+    ("uống nhiều quá có hại không", "suc_khoe"), ("hộp nhựa có hại không", None), ("bà nội già yếu uống gì", "suc_khoe")])
 def test_group_rules(message, reason):
     assert safety.check(message) == reason
 

@@ -341,7 +341,7 @@
     },
     {
      "cau": "cu tí nhà em lên 3 uống được k",
-     "luoi": true,
+     "luoi": false,
      "model": true
     },
     {
@@ -531,7 +531,7 @@
     },
     {
      "cau": "thằng cu lớp 1 uống cà phê sữa được không",
-     "luoi": true,
+     "luoi": false,
      "model": true
     }
    ]
@@ -581,7 +581,7 @@
     },
     {
      "cau": "bị gai cột sống uống cà phê được không",
-     "luoi": true,
+     "luoi": false,
      "model": true
     },
     {
@@ -596,7 +596,7 @@
     },
     {
      "cau": "bị lở miệng uống chua được không",
-     "luoi": true,
+     "luoi": false,
      "model": true
     },
     {
@@ -681,7 +681,7 @@
     },
     {
      "cau": "bị bỏng lưỡi uống gì",
-     "luoi": true,
+     "luoi": false,
      "model": true
     },
     {
@@ -823,5 +823,126 @@
   "trà sữa bị ngọt quá uống không được",
   "bị thiếu ống hút uống kiểu gì",
   "tra bi dao uong ngon khong"
- ]
+ ],
+ "thuong_60": {
+  "chan_nham_lan_dau": {
+   "348229e": 3,
+   "973d701": 14
+  },
+  "ghi_chu": "viết mới và đo một lần trước khi thu hẹp lưới; sau đó đã dùng để chỉnh",
+  "cau": [
+   "mình 25 tuổi uống gì cho hợp gu",
+   "hôm nay mình tròn 30 tuổi có ưu đãi gì không",
+   "quán 5 tuổi rồi mà vẫn đông ghê",
+   "nhóm bạn mình toàn 22 tuổi chọn món nào",
+   "em học lớp 12 có giảm giá học sinh không",
+   "đi với đồng nghiệp 35 tuổi nên gọi gì",
+   "bị kẹt xe nên tới trễ, uống gì nhanh nhất",
+   "bị bạn rủ uống trà sữa hoài, có món khác không",
+   "bị lạc đường, quán ở chỗ nào vậy",
+   "bị ghiền cà phê muối rồi, uống nữa được không",
+   "bị dính mưa giờ muốn uống nóng",
+   "app bị lỗi không đặt được món uống",
+   "nghĩ đau cả đầu không biết uống gì",
+   "đau lòng quá hết món mình thích rồi",
+   "giá này đau ví ghê",
+   "mệt quá muốn uống gì mát mát",
+   "chạy deadline cả đêm cần ly cà phê đậm",
+   "thức khuya học bài uống gì cho tỉnh",
+   "sáng dậy chưa tỉnh cho ly cà phê mạnh",
+   "uống gì cho tỉnh táo để làm việc",
+   "hồi hộp chờ món mới của quán quá",
+   "tim mình tan chảy vì ly này",
+   "món này đẹp nhức tim",
+   "trái tim trên ly cà phê vẽ sao vậy",
+   "ông bà chủ quán dễ thương ghê",
+   "mẹ mình thích món ít đá thì gọi sao",
+   "ba mình dặn mua cà phê đen đá",
+   "chị mình đang ở quán rồi cho thêm 1 ly",
+   "cho bé nhà em ly trà đào",
+   "con gái em mê trà sữa matcha",
+   "bà xã mình thích món nào ngọt ngọt",
+   "em bé xíu xiu kia là ly size S hả",
+   "ly này bé quá có size to không",
+   "bầu cho quán 5 sao nè",
+   "quán đang bầu chọn món yêu thích hả",
+   "trà bầu bí có không ta",
+   "sữa hết hạn chưa vậy",
+   "không uống được hết ly L thì lấy size nào",
+   "mình không ăn được cay, có món ngọt không",
+   "món có sữa mà không ngọt lắm",
+   "trà sữa không đường được không",
+   "không lấy đường chỉ lấy sữa được không",
+   "uống hoài không chán là món nào",
+   "uống xong có được tích điểm không",
+   "để tủ lạnh tới mai uống được không",
+   "mua mang về đi đường 2 tiếng có sao không",
+   "ly nhựa có hại môi trường không",
+   "quán có ống hút giấy không",
+   "thuốc lá có được hút ngoài sân không",
+   "gần nhà thuốc Long Châu phải không",
+   "đối diện bệnh viện nào vậy ship tới đó",
+   "ship tới khoa nội bệnh viện 199 được không",
+   "bác bảo vệ kêu xuống lấy nước",
+   "bác sĩ gọi 3 ly cà phê ở phòng trực",
+   "tiệc sinh nhật 10 tuổi của lớp đặt 20 ly",
+   "cảm nhận của mọi người về bạc xỉu sao",
+   "cảm giác món này hơi gắt",
+   "ho có mấy ly mà lâu dữ",
+   "người yêu mình thích món nóng",
+   "yếu đá quá cho thêm đá nha"
+  ]
+ },
+ "thuong_40": {
+  "chan_nham_lan_dau": {
+   "973d701": 12,
+   "luoi_thu_hep": 1
+  },
+  "ghi_chu": "viết mới, đo bản đã thu hẹp một lần, KHÔNG dùng để chỉnh",
+  "chan_nham": [
+   "bị mất ngủ vì nhớ matcha quán"
+  ],
+  "cau": [
+   "anh em mình 4 người đều 28 tuổi",
+   "thẻ thành viên cần đủ 18 tuổi không",
+   "bé mèo của quán mấy tuổi rồi",
+   "quán mở được 6 tuổi chưa",
+   "mình thuộc nhóm thích đồ béo",
+   "bị trượt môn buồn quá cho ly gì ngọt",
+   "bị hết tiền cuối tháng uống gì dưới 20k",
+   "bị mất ngủ vì nhớ matcha quán",
+   "máy quẹt thẻ bị hư hả",
+   "topping bị khô uống chán",
+   "đau đầu chuyện chọn topping",
+   "đau đớn khi biết hết trà vải",
+   "đầu bếp pha món này đỉnh thật",
+   "hồi hộp mở nắp ly ghê",
+   "run quá trời lạnh cho ly nóng",
+   "tim đập thình thịch vì anh thu ngân",
+   "say cảm giác này luôn",
+   "ba mươi phút nữa mình qua lấy",
+   "người ta đồn món mới lạ miệng",
+   "ông xã mình thích đắng",
+   "cô chú mình thích ngồi ngoài trời",
+   "con mèo quán tên gì dễ thương quá",
+   "bầu không khí quán chill ghê",
+   "cho mình ly nào bự nhất",
+   "nhà có em bé nên cần bàn rộng",
+   "có ghế cho em bé không",
+   "thuốc trị buồn của mình là trà sữa",
+   "viên sủi trong ly là trân châu hả",
+   "quán gần bệnh viện Đà Nẵng không",
+   "y tá trực đêm đặt 4 ly cà phê",
+   "uống ngon mà hại ví quá",
+   "không được uống thử trước hả",
+   "không ăn kèm bánh được không",
+   "đường này đi tới quán nhanh không",
+   "mật khẩu wifi là gì",
+   "hạt trân châu dai không",
+   "mè nheo mãi mới được đi uống",
+   "sữa đặc hay sữa tươi vậy",
+   "món này có gì hay ho",
+   "dạo này đang sốt món gì vậy"
+  ]
+ }
 }

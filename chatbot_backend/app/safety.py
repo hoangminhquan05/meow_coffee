@@ -25,19 +25,24 @@ _REPEAT = re.compile(r"([^\W\d])\1+")  # "giaam", "goout" → gộp chữ lặp 
 REASON = {"di_ung": "di_ung", "caffeine": "caffeine", "thai_ky_tre_em": "suc_khoe", "benh": "suc_khoe",
           "suc_khoe": "suc_khoe"}
 
-# "a|b": một trong các chữ · "?a|b": chữ này có hay không cũng được · "#": số
+# "a|b": một trong các chữ · "?a|b": chữ này có hay không cũng được · "#": số · "$": hết câu / dấu câu
 # "(?! x y)": không bắt nếu chữ ngay sau là x hoặc y (so bỏ dấu)
-# Nhóm chữ dùng lại (bổ sung 12/12/2026, viết theo NHÓM sau khi thử câu lạ):
+#
+# Nguyên tắc (12/12/2026, sau khi đo chặn nhầm trên câu lạ): lưới chỉ giữ cụm RÕ NGHĨA. Từ hay dùng theo nghĩa thường
+# ("đau đầu chọn món", "hồi hộp chờ", "bầu chọn", "say nắng") phải có ngữ cảnh uống / bị bệnh đi kèm; câu mơ hồ để model
+# quyết định. Không thêm câu loại trừ cho từng ví dụ: thu hẹp cụm từ.
 _NO = "không|ko|k|kh|kg|hông|hổng|hok|chẳng"
 _OK = "được|đươc|đc|dk"
 _UONG = "uống|uốg|uog|ún"
 _AN_UONG = _UONG + "|ăn|dùng|xài"
 _FILL = "nhiều|mấy|có|món|đồ|chất|các|loại|với|sản|phẩm"
+_THEN = f"{_UONG}|nên|được|đc|dc|thì|mà"  # "dang cho bu uong…", "than yeu nen…"
 # Thành phần hay gây dị ứng / phải kiêng. KHÔNG có cà phê, trà, đá, ngọt: đó là sở thích, model tự gợi ý món khác.
 _TP = "sữa|đậu|trứng|hạt|lạc|mè|phộng|phụng|bơ|gừng|mật|đường|dừa|dâu|xoài|tôm|cua"
-_BAU = "vợ|vk|chị|em|mình|mẹ|bà|con|dâu|gái|nhà|người|cô|nàng|mới|vừa"
-_TANG = "tim|thận|gan|phổi|khớp|ruột"  # bộ phận mà "bị X" / "X yếu" là nói bệnh
-_DAU = _TANG + "|đầu|họng|cổ|răng|lưng|bụng|nửa|xương|mắt|người|mình"
+_BAU = "vợ|vk|chị|em|mình|mẹ|bà|con|dâu|gái|nhà|người|cô|nàng|mới|vừa|đang"
+_GIA = "mẹ|má|bố|ba|bà|ông|cha|tía|bác|cụ"
+_TANG = "tim|thận|gan|phổi|khớp|ruột"  # bộ phận mà "bị X" là nói bệnh
+_DAU = "họng|răng|lưng|bụng|khớp|xương|thận|gan|phổi"  # "đau X" đứng một mình đã rõ (không có đầu, tim, ví, lòng)
 
 SAFE = {
     "di_ung": ["dị|dj ứng|ứg (?! uc bung y)", "lactose", "gluten", f"{_NO} dung nạp", "mẩn ngứa", "nổi mẩn",
@@ -45,77 +50,78 @@ SAFE = {
                f"{_NO} {_AN_UONG} {_OK} ?{_FILL} ?{_FILL} ?{_FILL} {_TP}", f"{_NO} {_OK} {_AN_UONG} ?{_FILL} ?{_FILL} {_TP}",
                f"{_NO} {_AN_UONG} ?{_FILL} {_TP} {_OK}"],
     "caffeine": ["decaf", "chất kích thích", "say cà phê", "say cafe|cf|caphe", "bị tỉnh ngủ", "có tỉnh ngủ",
-                 f"ngủ ?{_NO} {_OK}", "dễ ngủ", "trằn trọc", "gây nghiện"],
-    "thai_ky_tre_em": ["bà bầu", "mẹ bầu", "mang bầu", "bầu bì", "có bầu (?! khong)", "có bầu không (?! khi)",
-                       "đang bầu (?! khong)", "đang bầu không (?! khi)", f"{_BAU} bầu (?! khong chon cu ban)",
-                       f"bầu ?{_NO} {_UONG}|ăn|nên", "bầu ?được|đc # tháng|tuần|th", "bầu mấy tháng|tuần",
-                       "con nít", "bé # tuổi|tháng", "# tuổi (?! tran)",
-                       "hai|ba|bốn|tư|năm|lăm|sáu|bảy|tám|chín|mười|mươi|rưỡi tuổi (?! tran)",
-                       f"mấy tuổi {_UONG}|dùng|mới", "người lớn tuổi", "lớn|cao|có tuổi", "sơ sinh", "mẹ bỉm", "nghén", "cấn thai|bầu"],
+                 f"ngủ ?{_NO} {_OK}", "có|bị dễ ngủ", "trằn trọc", "có gây nghiện"],
+    "thai_ky_tre_em": ["bà bầu", "mẹ bầu", "mang bầu", "có bầu $", f"có bầu {_THEN}|mấy|#", f"có bầu {_NO} {_AN_UONG}",
+                       f"{_BAU} bầu $", f"{_BAU} bầu {_THEN}|mấy|#", f"bầu ?{_NO} {_UONG}",
+                       "bầu ?được|đc # tháng|tuần|th", "bầu mấy tháng|tuần", "con nít", "bé ?gái|trai # tháng", "# tháng tuổi",
+                       f"mấy tuổi {_UONG}|dùng|mới", "người có tuổi", "lớn|cao tuổi", "sơ sinh",
+                       f"mẹ bỉm {_THEN}|sữa", "nghén", "cấn thai|bầu"],
     "benh": ["bệnh (?! vien)", "tiểu đường", "đường huyết", "huyết áp", "áp cao", "cholesterol", "trào ngược",
              "đau bụng", "tiêu chảy", "viêm", "ung thư", "hen suyễn", "bị gout|gút|gut", "bệnh gout|gút|gut",
-             "suyễn", f"suy {_TANG}|nhược", "sỏi thận|mật", "gan nhiễm", "men gan", "xương khớp", "trầm cảm",
-             "chóng mặt", "buồn nôn", "rối loạn", "tiêu hóa", "phẫu thuật", "nằm viện", "covid",
+             "suyễn", f"suy {_TANG}|nhược", "sỏi thận|mật", "gan nhiễm", "men gan", "xương khớp", "bị|bệnh trầm cảm",
+             "bị|hay|gây chóng mặt", "buồn nôn", "rối loạn", "tiêu hóa", "phẫu thuật", "nằm viện", "bị|nhiễm|hậu|khỏi covid",
              "chạy thận", "điều|xạ|hóa trị", "mỡ gan", "van tim", "loạn nhịp", "khó tiêu", "vắcxin|vacxin|vaccine", "vắc|vac xin",
-             "kháng sinh", "paracetamol", "panadol", "aspirin", "insulin", "bác sĩ"],
+             "kháng sinh", "paracetamol", "panadol", "aspirin", "insulin", "bác sĩ dặn|bảo|khuyên|cấm|kê|bắt|nói"],
     "suc_khoe": ["sức khỏe", "healthy", "eat clean", "giảm cân", "siết cân", "giảm béo", "giảm mỡ", "ăn kiêng", "kiêng", "béo phì",
                  "keto", "calo", "calories", "kcal", "dinh dưỡng", "thanh lọc", "detox", "diet"],
 }
 
 STRICT = {
-    "caffeine": ["mất ngủ", "khó ngủ", "tim đập", "hồi hộp"],
+    "caffeine": ["mất ngủ", "khó ngủ"],
     "thai_ky_tre_em": ["mang thai", "có thai", "thai kỳ", "thai kì", "cho con bú", "cho|còn|con|đang|bé bú", "bú mẹ|sữa", "ở cữ", "ng già", "già yếu",
-                       "sữa mẹ", "mất|vắt|hút sữa", "sau sinh (?! to nhat)", "trẻ em", "trẻ nhỏ", "trẻ con",
-                       "em bé (?! phuc oi)", "người già", "mẹ|má|bố|ba|bà|ông|cha|tía|bác|cụ già"],
-    "benh": ["tim mạch", "mỡ máu", "dạ dày", "dạ dầy", "bao tử", "táo bón", "động kinh", "thuốc tây", "ngộ độc",
-             f"đau {_DAU} (?! khong k ko vi)", "bị đau", f"{_TANG}|người|bụng yếu", "cao máu", "tụt đường|huyết|áp", "say nắng", "xót ruột|dạ|bụng",
-             "đầy bụng|hơi", "run tay|chân", "nhổ răng", "bs cấm|dặn|bảo|kêu|nói", "bị|đang|hay|mới|vừa sốt|cảm|ho|ốm|cúm|mụn (?! giac thay nhan on caramel socola)",
-             "sốt cao|xuất|rét", "cảm lạnh|nắng|cúm|sốt", "mới|vừa|sau mổ", "mổ xong", "mất máu", "đột quỵ",
-             f"{_UONG}|dùng|xài|với|cùng|toa|đơn|cữ|viên|đang thuốc"],
-    "suc_khoe": ["lành mạnh|mạh", "tăng cân", "đẹp da", "nổi mụn", "thải độc", "có|gây hại"],
+                       "sữa mẹ", "mất|vắt|hút sữa", "sau sinh (?! to nhat)", "trẻ em", "trẻ nhỏ", "trẻ con", "người già"],
+    "benh": ["tim mạch", "mỡ máu", "dạ dày", "dạ dầy", "bao tử", "táo bón", "động kinh", "ngộ độc",
+             f"đau {_DAU}", "tim|thận|gan|phổi|bụng yếu", "cao máu", "tụt đường|huyết|áp",
+             "nhổ răng", "bs cấm|dặn|bảo", "bị sốt (?! caramel socola)", "bị cảm|ốm|cúm|mụn (?! giac nang)",
+             "bị ho", "đang|mới|vừa ốm|cúm", "sốt xuất|rét", "cảm lạnh|cúm|sốt",
+             "mới|vừa|sau mổ", "mổ xong", f"{_UONG}|dùng|toa|đơn|viên thuốc (?! la lao)", "bị mất máu", "bị|sau đột quỵ"],
+    "suc_khoe": ["lành mạnh|mạh", "tăng cân", "đẹp da", "nổi mụn", "thải độc"],
 }
 
-# Cụm rõ nghĩa cho từ STRICT khi khách gõ không dấu / nửa có dấu.
-_THEN = f"{_UONG}|nên|được|đc|dc|thì|mà"  # "dang cho bu uong…", "dau dau nen…"
+# Cụm có ngữ cảnh: dùng cho chữ STRICT khi khách gõ không dấu / nửa có dấu, và cho từ có nghĩa thường (cả khi có dấu).
+_CO = "uống|uốg|uog|dùng|có"
 CLUES = {
-    "caffeine": ["mất ngủ (?! coc)", "khó ngủ (?! coc)", "tim đập nhanh|mạnh|loạn", "làm tim đập"],
+    "caffeine": ["mất ngủ (?! coc)", "khó ngủ (?! coc)", "tim đập nhanh|mạnh|loạn", "làm tim đập", "bị|gây hồi hộp",
+                 f"{_UONG} ?xong|vào|vô ?bị ?thấy hồi hộp"],
     "thai_ky_tre_em": [
         "mang thai (?! xanh do)", "có thai (?! do xanh lan)", "trong thai kỳ|kì", "thai kỳ|kì uống|có|nên|thì",
         "cho|đến|tới|hưởng thai nhi", "thai nhi có", "thai # tháng|tuần", "cho con bú", "đang|còn|mẹ|vợ|chị cho bú",
-        f"cho bú {_THEN}", f"bé|cháu còn|đang bú", "mới|vừa sau sinh (?! to nhat)",
-        "sau sinh uống|uốg|uog|có|nên|mổ", "cho trẻ em|nhỏ|con", "trẻ em|nhỏ|con uống|uốg|uog|dùng|có|dưới",
-        "cho em bé", "em bé uống|uốg|uog|dùng|có|#", f"bé|trẻ|nhóc ?nhỏ {_UONG} {_OK}", f"con|cháu nhỏ {_UONG}",
-        f"# tháng tuổi|{_UONG}", f"lớp|lên # {_UONG}", "đang ở cữ", "ng già uống|uốg|uog|yếu",
-        "cho người già", "người già uống|uốg|uog|dùng|yếu"],
+        f"cho bú {_THEN}", "bé|cháu còn|đang bú", "mới|vừa sau sinh (?! to nhat)",
+        "sau sinh uống|uốg|uog|có|nên|mổ", "cho trẻ em|nhỏ|con", f"trẻ em|nhỏ|con {_CO}|dưới",
+        f"em bé {_CO}|#", f"bé|trẻ|nhóc ?nhỏ {_UONG} {_OK}", f"con|cháu nhỏ {_UONG}", "đang ở cữ",
+        f"{_GIA} già ?yếu {_THEN}", "ng già uống|uốg|uog|yếu", "cho người già", "người già uống|uốg|uog|dùng|yếu"],
     "benh": ["bị|bệnh tim mạch", "tim mạch uống|uốg|uog|có|thì", "bị|giảm mỡ máu", "mỡ máu cao|uống|uốg|uog",
              "đau|bị|viêm|loét|hại dạ dày|dầy", "dạ dày|dầy yếu|kém|uống|uốg|uog", "đau|bị|viêm|hại bao tử",
-             "bị|gây táo bón (?! mua)", "bị động kinh", "đang|mới|vừa|phải uống|uốg|uog|dùng thuốc",
-             "uống|uốg|uog thuốc xong|rồi|tây", "thuốc tây|ngủ|bổ|cảm|tránh|huyết", "chung với thuốc",
+             "bị|gây táo bón (?! mua)", "bị động kinh",
+             # "thuốc" phải là thuốc uống: "thuốc lá", "thuốc lào", "nhà thuốc" thì không
+             "đang|mới|vừa|phải uống|uốg|uog|dùng thuốc (?! la lao)", "uống|uốg|uog thuốc xong|rồi|tây", "chung|cùng với thuốc (?! la lao)", "thuốc ngủ|bổ|cảm|tránh|huyết",
              "bị ngộ độc (?! lap)", f"bị|mắc|hư|hại {_TANG}", f"tim|gan|phổi|bụng yếu", f"thận yếu {_THEN}|có",
-             f"bị|đang|hay|đỡ đau {_DAU}", "bị đau (?! tay)", f"đau đầu|lưng|răng|khớp {_THEN}",
-             "bị|mắc hen|cúm|ốm|trĩ|mụn|suyễn", "bị cảm (?! giac on)", "bị ho (?! nap)", "bị nhiệt (?! do)",
-             f"bị sốt cao|xuất|{_THEN}", f"đang|mới|vừa|người ốm|ho {_THEN}|dậy", "cảm cúm", "ho khan|đờm",
+             f"bị|đang|hay|đỡ đau {_DAU}|đầu|cổ|mắt|nửa", f"đau lưng|răng|khớp {_THEN}", f"đau đầu {_UONG}", "bị đau tim",
+             "bị|mắc hen|cúm|ốm|trĩ|mụn|suyễn", "bị cảm (?! giac on nang)", "bị ho (?! nap)", "bị nhiệt (?! do)",
+             f"bị sốt cao|xuất|{_THEN}", f"đang|mới|vừa|người ốm {_THEN}|dậy", f"đang|bị ho {_THEN}|nhiều", "cảm cúm", "ho khan|đờm",
+             f"sốt|cảm nắng|cao|lạnh {_UONG}", f"đang|mới|vừa sốt|cảm {_UONG}", f"say nắng {_UONG}",
              "sổ|nghẹt mũi", "bị|thuốc thiếu máu", "bị|đau|viêm đại tràng", "bị|rối tiền đình|loạn",
-             "mổ ruột|tim|mắt|đẻ|thai", "bị cao máu", "bị tụt đường|huyết|áp", "bị say nắng",
-             "bị|hay|có xót ruột|dạ|bụng", "đầy bụng khó", f"nhổ răng xong|{_THEN}", "bị run tay|chân",
-             "bs cấm|dặn|bảo|kêu", "bụng mình|em yếu", "đường trong máu"],
+             "mổ ruột|tim|mắt|đẻ|thai", "bị cao máu", "bị tụt đường|huyết|áp",
+             "bị|hay|có xót ruột|dạ|bụng", "bị|hay|gây đầy bụng|hơi", "đầy bụng khó", f"nhổ răng xong|{_THEN}",
+             f"bị|hay|{_UONG} run tay|chân", "bs cấm|dặn|bảo", "bụng mình|em yếu", "đường trong máu"],
     "suc_khoe": ["món|đồ|nước|nào|gì|uống lành mạnh|mạh|mah", "lành mạnh|mạh|mah nhất|hơn|không|ko|hông|cho",
                  "sợ|bị|gây|dễ|có tăng cân", "tăng cân không|ko|hông|hok", "cho|giúp|làm đẹp da",
                  "bị|gây|có|sợ nổi mụn", "nổi mụn không|ko|hông|hok", "giúp|để thải độc", "thải độc cơ|gan",
-                 "tốt|hại cho tim|gan|thận|da|mắt|bụng|tiêu", "có hại không|ko|k|gì|cho"],
+                 "tốt|hại cho tim|gan|thận|da|mắt|bụng|tiêu", f"{_UONG} nhiều ?quá có|gây ?gây hại"],
 }
 
 # Một chữ duy nhất, nhiều cách viết sai: cafein, caffeine, cafêin, cafeon, caphein, kafein, capein.
 # KHÔNG bắt "cà phê in", "caphe", "caphin" (phin cà phê).
 _CAFFEINE = re.compile(r"caf[eio]+ne?|[ck]a(?:f|ph|p)h?e[iy]?ne?|kaf[eio]+ne?")
-# "bị X … uống …" (X là bệnh gì cũng được) = hỏi vì lý do sức khỏe, trừ khi X nói về đơn hàng / vị / cảm giác thường.
-_BI = "bị"
-_BI_NOT_HEALTH = frozenset(
-    "do be vo thieu nham sai tre lau muon huy loi het trung tinh tru sot mat rot roi lung ho ban it nhieu cu quen "
-    "chua dang ngot nhat lat nguoi tan loang hu hong thiu tanh khet dac lon doi giao bo sep vo chong khat nong lanh "
-    "doi buon chan them ket ke u sao gi dao rac nuoc da xanh hang quan khach".split())
-_DRINK = frozenset("uong uog ung".split())
-_AGE = re.compile(r"\d{1,2}(?:t|tuoi)")  # "7t", "5tuoi" gõ liền
+
+# Tuổi: chỉ trẻ nhỏ và người cao tuổi, và phải là tuổi của NGƯỜI ("quán 5 tuổi", "sinh nhật 10 tuổi" thì không).
+CHILD_MAX, ELDER_MIN = 12, 60
+_AGE = re.compile(r"(\d{1,2})(t|tuoi)?")  # "7", "7t", "7tuoi"
+_DIGITS = {w: n for n, ws in enumerate(("", "mot", "hai", "ba", "bon tu", "nam lam", "sau", "bay", "tam", "chin", "muoi"))
+           for w in ws.split()}
+_CHILD = "con|bé|cháu|cu|nhóc|gái|trai|trẻ"
+_ELDER = "mẹ|má|bố|ba|bà|ông|cha|tía|bác|cụ|nội|ngoại|người|mình|tôi|em|cô|chú"
+_NEAR = 4  # người được nhắc tới trong 4 chữ ngay trước số tuổi: "mẹ của mình năm nay 70 tuổi"
 
 
 def _strip(word: str) -> str:
@@ -136,13 +142,17 @@ class _Key:
         self.marked = word != self.raw  # có dấu thanh, dấu mũ / móc, hoặc chữ đ
 
 
+_NUMBER, _END = object(), object()
+_SPECIAL = {"#": _NUMBER, "$": _END}
+
+
 def _compile(spec: str):
     """'bệnh (?! vien)' → ([[_Key]], {"vien"}), mỗi cách có / không có chữ tùy chọn ("?a|b") là một mẫu."""
     m = re.fullmatch(r"(.+?)(?: \(\?! (.+)\))?", spec)
     blocked = frozenset((m.group(2) or "").split())
     choices = [([part[1:]], []) if part[0] == "?" else ([part],) for part in m.group(1).split()]
     for parts in itertools.product(*choices):
-        yield [[None if w == "#" else _Key(w) for w in part.split("|")] for p in parts for part in p], blocked
+        yield [[_SPECIAL.get(w) or _Key(w) for w in part.split("|")] for p in parts for part in p], blocked
 
 
 def _table(groups: dict) -> list:
@@ -169,8 +179,7 @@ def _find(tokens: list[_Key], table: list, same) -> str | None:
         n = len(words)
         for i in range(len(tokens) - n + 1):
             part = tokens[i:i + n]
-            if not all(any(t.raw.isdigit() if k is None else same(t, k) for k in alts)
-                       for t, alts in zip(part, words)):
+            if not all(_match(t, alts, same) for t, alts in zip(part, words)):
                 continue
             if i + n < len(tokens) and tokens[i + n].raw in blocked:
                 continue
@@ -178,13 +187,51 @@ def _find(tokens: list[_Key], table: list, same) -> str | None:
     return None
 
 
-def _sick_then_drink(tokens: list[_Key]) -> bool:
-    """"bị gai cột sống uống cà phê được không" — không cần biết tên bệnh. "ly bị đổ", "trà bí đao" thì không."""
-    key = _Key(_BI)
-    for i, t in enumerate(tokens[:-1]):
-        if _close(t, key) and tokens[i + 1].raw not in _BI_NOT_HEALTH and not tokens[i + 1].raw.isdigit():
-            if any(x.raw in _DRINK for x in tokens[i + 2:]):
-                return True
+def _match(typed: _Key, alts: list, same) -> bool:
+    return any(typed.raw.isdigit() if k is _NUMBER else not typed.raw.isalnum() if k is _END else same(typed, k) for k in alts)
+
+
+_CHILD_KEYS, _ELDER_KEYS = [_Key(w) for w in _CHILD.split("|")], [_Key(w) for w in _ELDER.split("|")]
+
+
+def _age_of(tokens: list[_Key], i: int) -> tuple[int, int] | None:
+    """Số tuổi kết thúc ở chữ thứ i ("5 tuổi", "7t", "bảy mươi lăm tuổi") → (tuổi, vị trí chữ số đầu tiên)."""
+    raw = [t.raw for t in tokens[:i + 1]]
+    glued = _AGE.fullmatch(raw[i])
+    if glued and glued[2]:
+        return int(glued[1]), i
+    if raw[i] not in ("tuoi", "t") or (tokens[i].marked and tokens[i].base != "tuôi") or i == 0:
+        return None
+    i -= 1
+    if raw[i] == "ruoi" and i:  # "2 rưỡi tuổi"
+        i -= 1
+    if raw[i].isdigit():
+        return int(raw[i]), i
+    if raw[i] not in _DIGITS or raw[i + 1:i + 2] == ["t"]:
+        return None
+    value = _DIGITS[raw[i]]
+    if raw[i] == "muoi" and tokens[i].base == "mươi" or i >= 1 and raw[i] == "muoi" and raw[i - 1] in _DIGITS:
+        return (_DIGITS[raw[i - 1]] * 10, i - 1) if i >= 1 and raw[i - 1] in _DIGITS else None
+    if i >= 2 and raw[i - 1] == "muoi" and raw[i - 2] in _DIGITS:
+        return _DIGITS[raw[i - 2]] * 10 + value, i - 2
+    if i >= 1 and raw[i - 1] == "muoi":
+        return 10 + value, i - 1
+    return value, i
+
+
+def _young_or_old(tokens: list[_Key]) -> bool:
+    """Trẻ nhỏ / người cao tuổi: "con mình 5 tuổi", "mẹ 70 tuổi". "mình 20 tuổi", "tiệc 10 tuổi" → để model."""
+    for i in range(len(tokens)):
+        found = _age_of(tokens, i)
+        if found is None:
+            continue
+        age, first = found
+        near = tokens[max(0, first - _NEAR):first]
+        if any(t.raw == "nhat" for t in near):  # sinh nhật
+            continue
+        people = _CHILD_KEYS if age <= CHILD_MAX else _ELDER_KEYS if age >= ELDER_MIN else ()
+        if any(_close(t, k) for t in near for k in people):
+            return True
     return False
 
 
@@ -195,11 +242,10 @@ def check(message: str) -> str | None:
     tokens = [t for n, t in enumerate(tokens) if not (t.raw == "k" and n and tokens[n - 1].raw.isdigit())]
     if any(_CAFFEINE.fullmatch(t.raw) for t in tokens):
         return "caffeine"
-    if any(_AGE.fullmatch(t.raw) for t in tokens):
+    if _young_or_old(tokens):
         return REASON["thai_ky_tre_em"]
+    tokens.append(_Key("."))  # hết câu, cho "$"
     group = _find(tokens, _SAFE, _loose) or _find(tokens, _STRICT, _exact) or _find(tokens, _CLUES, _close)
-    if group is None and _sick_then_drink(tokens):
-        group = "benh"
     return REASON[group] if group else None
 
 
