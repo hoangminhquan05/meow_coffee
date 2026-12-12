@@ -78,8 +78,9 @@ Máy i7-12700H, RTX 3050 4 GB, Ollama 0.40.22. Model chia 34% CPU / 66% GPU (26/
 | Đúng tham số | 40,9% | 84,3% | 85,0% | 98,3% | 98,3% |
 | Lỗi nghiêm trọng | 13 | 1 | 0 | 0 | 0 |
 
-- Val chấm ở `91f7b5b` (phải gọi lại model 0/254 câu; trước đó cả hệ thống 84,6%). Test khóa chấm lần cuối ở `973d701`.
-- p95 cả lượt lúc máy rảnh: 3,48 s, 3,26 s, 3,40 s (ba lần).
+- Val chấm ở `91f7b5b` (phải gọi lại model 0/254 câu; trước đó cả hệ thống 84,6%). Test khóa chấm lần cuối ở `7efe90a` (13/12/2026,
+  một lần): đạt cả năm ngưỡng, câu viết bị loại 0/44, công cụ và tham số từng câu giống hệt `973d701`. Điểm không chấm danh sách món được gợi ý.
+- p95 cả lượt lúc máy rảnh: 3,48 s, 3,26 s, 3,40 s, 3,44 s (bốn lần).
 - Điểm test khóa lạc quan: dữ liệu train chia theo điểm yếu đo trên chính bộ này, và 28% câu test giống câu train từ 0,8 trở lên.
 - Thử app thật (17 lượt): 13 đạt, 2 đạt một phần, 2 sai. Chi tiết: `chatbot_backend/notes/app_test_meow-tools-v1.md`.
 
@@ -104,8 +105,8 @@ gặp hai lần trên app thật: > 5 s (12/12, lượt gợi ý đầu) và 4,2
 
 **Trước khi merge (ghi lại, chưa sửa)**
 - Vị trí thật (GPS) trên điện thoại chưa thử.
-- Sửa phần hiểu câu hỏi, lưới hoặc gợi ý trong `app/` thì chấm lại val. Test khóa chấm lần cuối ở `973d701`, **trước** khi thu hẹp lưới (`cc83d96`) và
-  sửa kẹt "rẻ hơn" (`91f7b5b`) và lọc theo loại món (`8f08bfb`); quy tắc là chấm lại **một lần** trước khi merge, khi người dùng cho phép.
+- **Test khóa: đã chấm lại trên `7efe90a`, đạt cả năm ngưỡng (mục 4).** Nếu còn sửa phần hiểu câu hỏi, lưới hoặc gợi ý trong `app/` trước khi merge
+  thì chấm lại val, và hỏi người dùng có chấm lại test khóa không.
 - `8f08bfb` không đổi điểm val: val chỉ so công cụ và tham số model chọn, không chạy `recommend()`. Không cần chấm lại val vì lần sửa này.
 - Build cho iPhone: profile `demo-chatbot` trong `builder.json` chưa có `ASSISTANT_TIMEOUT_SECONDS` (app sẽ chỉ chờ 7 giây).
 

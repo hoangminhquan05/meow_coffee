@@ -63,8 +63,9 @@ Máy i7-12700H, RTX 3050 4 GB, Ollama 0.40.22, `temperature = 0`.
 | Lỗi nghiêm trọng | 0 | 13 | 1 | 0 | 0 | 0 |
 
 - Câu model viết bị bộ kiểm tra loại: val 2,5%, test khóa 0% (ngưỡng ≤ 10%).
-- p95 cả lượt trên test khóa: 3,26–3,48 s (ngưỡng ≤ 15 s). Trên app thật phần lớn lượt có gọi model mất 3–6,5 s.
-- Val chấm ở commit `91f7b5b`, test khóa chấm lần cuối ở `973d701` (trước khi thu hẹp lưới an toàn và sửa kẹt "rẻ hơn").
+- p95 cả lượt trên test khóa: 3,26–3,48 s qua bốn lần đo, lần cuối 3,44 s (ngưỡng ≤ 15 s). Trên app thật phần lớn lượt có gọi model mất 3–6,5 s.
+- Val chấm ở commit `91f7b5b`, test khóa chấm lần cuối ở `7efe90a` (13/12/2026, bản để merge): đạt cả năm ngưỡng.
+  Điểm này không chấm danh sách món được gợi ý.
 - App thật 12/12/2026, 17 lượt: 13 đạt, 2 đạt một phần, 2 sai. Một số lỗi sau đó đã sửa bằng code.
 
 ### Câu sức khỏe

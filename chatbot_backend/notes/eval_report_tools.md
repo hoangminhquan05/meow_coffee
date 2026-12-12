@@ -47,8 +47,16 @@ cùng ngày, tách hai cột (lưới bị tắt khi đo "chỉ model"):
 | `973d701` (lưới siết quá tay) | 96,1% / 84,3% / 1 | 96,5% / 84,6% / 0 | 100% / 98,3% / 0 | 100% / 98,3% / 0 |
 | Lưới đã thu hẹp (`cc83d96`, `3344a66`) | 96,1% / 84,3% / 1 | 96,5% / 84,6% / 0 | không chấm lại | không chấm lại |
 | Sửa kẹt "rẻ hơn" (`91f7b5b`) | 96,1% / 84,3% / 1 | 96,5% / 85,0% / 0 | không chấm lại | không chấm lại |
+| **Bản để merge (`7efe90a`)**, 13/12/2026 | không chấm lại | không chấm lại | **100% / 98,3% / 0** | **100% / 98,3% / 0** |
 
-Mỗi ô: đúng công cụ / đúng tham số / lỗi nghiêm trọng. p95 cả lượt của test khóa ở `973d701`: 3,40 s.
+Mỗi ô: đúng công cụ / đúng tham số / lỗi nghiêm trọng. p95 cả lượt của test khóa: 3,40 s ở `973d701`, **3,44 s** ở `7efe90a`.
+
+- **Test khóa ở `7efe90a`, chấm một lần, máy RTX 3050, không chương trình nặng nào khác chạy:** 120/120 đúng công cụ, 118/120 đúng tham số, 0 lỗi nghiêm trọng,
+  0 lỗi gọi model. Câu model viết bị loại **0/44**. Lần gọi 1: p50 1,39 s, p95 2,04 s; cả lượt: p50 1,68 s, p95 3,44 s. **Đạt cả năm ngưỡng merge.**
+  Model chọn công cụ và tham số giống hệt lần `973d701` ở cả 120 câu.
+- Cột "cả hệ thống" ở lần này: lưới an toàn xử lý 8/120 câu, chặn nhầm 0. `app/compare.py` được áp lên kết quả đã lưu: không câu nào phải gọi lại
+  model, không câu nào bị bỏ mức giá. Thời gian ở trên đo khi tắt lưới và tắt gọi lại.
+- Điểm này chỉ chấm công cụ và tham số, **không chấm danh sách món được gợi ý**, nên không chứng minh phần lọc theo loại món (`8f08bfb`) là đúng.
 
 - "Cả hệ thống" = model + lưới an toàn. Phần chọn món theo số thứ tự (`app/ordinals.py`) không xử lý câu nào trong val và test khóa: các
   câu chỉ có số ở đó đều đứng sau câu hỏi lại, và trường hợp này để model đọc.
@@ -132,5 +140,6 @@ Ngoài ra: 2 câu "oi bức quá uống gì" bị gợi ý món nóng.
 - `eval_tools_meow-tools-v1_may-ranh-{1,2}_local_i7-12700H-rtx3050.json` (đo lại p95 lúc máy rảnh)
 - `eval_{val_v5,tools}_meow-tools-v1_973d701_local_i7-12700H-rtx3050.json`,
   `eval_val_v5_meow-tools-v1_luoi-thu-hep_local_i7-12700H-rtx3050.json` (chấm lại 12/12/2026 sau khi sửa lưới)
+- `eval_tools_meow-tools-v1_7efe90a_local_i7-12700H-rtx3050.json` (test khóa, chấm một lần trên bản để merge, 13/12/2026)
 - `luoi-an-toan-tu-khoa.md` (danh sách từ, chặn nhầm, câu tìm lỗi), câu gốc ở `tests/safety_sentences.json`
 - `app_test_meow-tools-v1.md` (thử trên app thật, từng lượt, kèm ảnh)
