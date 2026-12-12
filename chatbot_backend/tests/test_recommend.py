@@ -472,3 +472,67 @@ def test_describe_price_ranges():
     assert describe(Constraints(min_budget=30000, min_op="gte")) == "món từ 30.000đ trở lên"
     assert describe(Constraints(min_budget=20000, min_op="gte", budget=30000, budget_op="lte")) == \
         "món từ 20.000đ đến 30.000đ"
+
+
+# ---- "rẻ hơn" / "đắt hơn" khi món vừa gợi ý đã là rẻ nhất / đắt nhất (app thật 12/12/2026) ----
+
+def test_cheaper_when_shown_is_already_the_cheapest(products):
+    first = rec(products, temp="cold", budget_text="30k")  # thẻ có Cà phê đen S 15.000đ, món đá rẻ nhất quán
+    assert "Cà phê đen" in names(all_items(first)) and first.constraints["min_price"] == 15000
+    r = rec(products, cheaper=True, previous=first.constraints)
+    assert r.status == "clarify" and r.personal == r.popular == []
+    assert r.text == "Dạ, Cà phê đen size S 15.000đ mình vừa gợi ý đã là món đá rẻ nhất của quán rồi ạ."
+
+
+def _price_of(menu, name, size):
+    return menu[name]["price"][size]
+
+
+def test_pricier_when_shown_is_already_the_most_expensive(products, menu):
+    top = max((v, s, n) for n, p in menu.items() if p.get("is_available") is not False
+              for s, v in p["price"].items() if isinstance(v, int) and v > 0)
+    price, size, _name = top
+    tops = [(p["id"], n) for n, p in menu.items() if p.get("is_available") is not False
+            and price in p["price"].values()]
+    prev = {"shown": [i for i, _n in tops], "min_price": price, "max_price": price, "tab": "popular"}
+    r = rec(products, pricier=True, previous=prev)
+    assert r.status == "clarify" and "không?" not in r.text
+    assert r.text.endswith(f"{money(price)} mình vừa gợi ý đã là món đắt nhất của quán rồi ạ.")
+    assert any(n in r.text for _i, n in tops)
+
+
+def test_other_size_of_shown_dish_is_really_cheaper_or_pricier():
+    dish = {"id": "a", "name": "Trà A", "temperature": "cold", "price": {"S": 20000, "M": 25000, "L": 30000}}
+    prev = {"shown": ["a"], "min_price": 25000, "max_price": 25000, "tab": "personal"}
+    assert rec([dish], cheaper=True, previous=prev).text == \
+        "Dạ, rẻ hơn thì còn Trà A size S 20.000đ, là món rẻ nhất của quán ạ."
+    assert rec([dish], pricier=True, previous=prev).text == \
+        "Dạ, đắt hơn thì còn Trà A size L 30.000đ, là món đắt nhất của quán ạ."
+
+
+def test_cheaper_after_shown_dish_sold_out_falls_back(products):
+    first = rec(products, temp="cold", budget_text="30k")
+    gone = [{**p, "is_available": False} if p["id"] in first.constraints["shown"] else p for p in products]
+    r = rec(gone, cheaper=True, previous=first.constraints)
+    assert "vừa gợi ý" not in r.text and "Món đá rẻ nhất là Cà phê sữa size S 17.000đ" in r.text
+
+
+def test_every_cheapest_claim_is_true(products, menu):
+    """Nói "rẻ nhất" / "đắt nhất" thì phải đúng trên cả menu (cùng nóng/đá, không cà phê)."""
+    for temp, word in ((None, "món"), ("cold", "món đá"), ("hot", "món nóng")):
+        ok = [p for p in menu.values() if p.get("is_available") is not False
+              and (temp is None or p.get("temperature") in (temp, "both"))]
+        prices = [v for p in ok for v in p["price"].values() if isinstance(v, int) and v > 0]
+        for kw, edge in (({"cheaper": True}, min(prices)), ({"pricier": True}, max(prices))):
+            shown = [p["id"] for p in ok if edge in p["price"].values()]
+            prev = {"shown": shown, "min_price": edge, "max_price": edge, "tab": "personal",
+                    **({"temp": temp} if temp else {})}
+            text = rec(products, previous=prev, **kw).text
+            assert f"{money(edge)} mình vừa gợi ý đã là {word} " in text, text
+
+
+def test_cheapest_of_a_liked_kind_stays_in_that_kind(products):
+    r = rec(products, like="trà sữa", gia="dưới 10k")
+    cheapest = min(v for p in products if "trà sữa" in (p["name"] + p.get("category", "")).lower()
+                   and p.get("is_available") is not False for v in p["price"].values())
+    assert f"Món trà sữa rẻ nhất là" in r.text and money(cheapest) in r.text and "Cà phê đen" not in r.text

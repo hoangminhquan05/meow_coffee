@@ -325,25 +325,55 @@ def _extra_reasons(p: dict, c: Constraints) -> list[str]:
     return out
 
 
+def _end_of_range(products: list[dict], c: Constraints) -> str | None:
+    """"rẻ hơn" / "đắt hơn" mà hết món: nói rõ món rẻ nhất / đắt nhất, TÍNH CẢ món vừa gợi ý.
+    (Bỏ món vừa gợi ý ra khỏi phép so thì câu "rẻ nhất là…" thành sai — app thật 12/12/2026.)
+    None = món vừa gợi ý không còn bán → để _relax() gợi ý nới như thường."""
+    cheaper = c.budget is not None
+    # "loại thích" chỉ là ưu tiên xếp hạng, món vừa gợi ý có thể khác loại → không ghi vào câu "rẻ nhất"
+    loose = replace(c, exclude=(), like=None, budget=None, budget_op=None, min_budget=None, min_op=None)
+    pick = min if cheaper else max
+    found = [(pick(prices, key=lambda sv: sv[1]), p) for p in products if (prices := _fitting_prices(p, loose))]
+    if not found:
+        return None
+    price = pick(sv[1] for sv, _p in found)
+    # cùng giá thì nhắc món khách vừa thấy
+    (size, _), p = min((x for x in found if x[0][1] == price),
+                       key=lambda x: (x[1].get("id") not in c.exclude, normalize(x[1].get("name", ""))))
+    if p.get("id") not in c.exclude:
+        return None
+    dish = f"{p.get('name')}{'' if size == 'default' else f' size {size}'} {money(price)}"
+    word = "rẻ nhất" if cheaper else "đắt nhất"
+    beyond = price < c.budget if cheaper else price > c.min_budget
+    if beyond:  # cùng món vừa gợi ý nhưng size khác: có thật sự rẻ / đắt hơn
+        return f"Dạ, {'rẻ hơn' if cheaper else 'đắt hơn'} thì còn {dish}, là {describe(loose)} {word} của quán ạ."
+    return f"Dạ, {dish} mình vừa gợi ý đã là {describe(loose)} {word} của quán rồi ạ."
+
+
+def _edge(products: list[dict], c: Constraints, loose: Constraints, pick) -> tuple[str, str, int] | None:
+    """(mô tả, món + size + giá, giá) của món rẻ nhất (pick=min) / đắt nhất (pick=max) khi bỏ điều kiện giá.
+    Khách nêu loại ("món trà") → chỉ so trong loại đó; không có món loại đó thì không nhắc loại."""
+    found = [(pick(prices, key=lambda sv: sv[1]), p) for p in products if (prices := _fitting_prices(p, loose))]
+    if c.like:
+        liked = [x for x in found if _likes(x[1], c.like)]
+        found, loose = (liked, loose) if liked else (found, replace(loose, like=None))
+    if not found:
+        return None
+    (size, price), p = pick(found, key=lambda x: (x[0][1], normalize(x[1].get("name", ""))))
+    return describe(loose).capitalize(), f"{p.get('name')}{'' if size == 'default' else f' size {size}'} {money(price)}", price
+
+
 def _relax(products: list[dict], c: Constraints) -> str:
     """Không có món nào: gợi ý nới ĐÚNG 1 ràng buộc (ngân sách → nóng/đá → không cà phê)."""
+    if c.exclude and (text := _end_of_range(products, c)):
+        return text
     head = f"Dạ, hiện quán không có {describe(c)}."
-    if c.budget is not None:
-        loose = replace(c, budget=None, budget_op=None)
-        found = [(fp, p) for p in products if (fp := fit(p, loose))]
-        if found:
-            (size, price), p = min(found, key=lambda x: (x[0][1], normalize(x[1].get("name", ""))))
-            size_text = "" if size == "default" else f" size {size}"
-            return (f"{head} {describe(loose).capitalize()} rẻ nhất là {p.get('name')}{size_text} "
-                    f"{money(price)}. Bạn muốn xem các món tối đa {money(price)} không?")
-    if c.min_budget is not None:
-        loose = replace(c, min_budget=None, min_op=None)
-        found = [(max(ps, key=lambda sv: sv[1]), p) for p in products if (ps := _fitting_prices(p, loose))]
-        if found:
-            (size, price), p = max(found, key=lambda x: (x[0][1], normalize(x[1].get("name", ""))))
-            size_text = "" if size == "default" else f" size {size}"
-            return (f"{head} {describe(loose).capitalize()} đắt nhất là {p.get('name')}{size_text} "
-                    f"{money(price)}. Bạn muốn xem các món từ {money(price)} trở xuống không?")
+    if c.budget is not None and (edge := _edge(products, c, replace(c, budget=None, budget_op=None), min)):
+        what, dish, price = edge
+        return f"{head} {what} rẻ nhất là {dish}. Bạn muốn xem các món tối đa {money(price)} không?"
+    if c.min_budget is not None and (edge := _edge(products, c, replace(c, min_budget=None, min_op=None), max)):
+        what, dish, price = edge
+        return f"{head} {what} đắt nhất là {dish}. Bạn muốn xem các món từ {money(price)} trở xuống không?"
     for name, word in (("temp", {"hot": "nóng", "cold": "đá"}.get(c.temp or "")),
                        ("no_coffee", "không cà phê" if c.no_coffee else "")):
         if not word:
