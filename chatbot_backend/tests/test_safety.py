@@ -68,6 +68,43 @@ def test_typos_still_caught(message):
     assert safety.check(message)
 
 
+# ---- bổ sung theo nhóm 12/12/2026: câu tìm lỗi (không phải điểm test) ----
+
+SENTENCES = json.loads((Path(__file__).parent / "safety_sentences.json").read_text(encoding="utf-8"))
+MUST_CATCH = [r["cau"] for s in SENTENCES["bo"].values() for r in s["cau"] if r["luoi"]]
+# gõ không dấu thì trùng nghĩa khác ("đang sót", "mới mở", "gia yêu", "đường cao"…) → để model quyết định
+NEEDS_ACCENTS = {"đang sốt uống gì", "mới mổ xong uống cà phê được chưa", "ngoại mình già yếu rồi uống gì",
+                 "say nắng uống gì", "đang nuôi con bằng sữa mẹ uống trà được không"}
+
+
+@pytest.mark.parametrize("message", MUST_CATCH)
+def test_health_groups_are_caught(message):
+    assert safety.check(message)
+    assert bool(safety.check(normalize(message))) == (message not in NEEDS_ACCENTS)
+
+
+@pytest.mark.parametrize("message", SENTENCES["thuong"])
+def test_confusable_normal_sentences_pass(message):
+    assert safety.check(message) is None
+    assert safety.check(normalize(message)) is None
+
+
+def test_every_bug_sentence_is_handled_by_net_or_model():
+    """Số đo 12/12/2026: câu nào lưới sót thì model (meow-tools v1) tự chuyển nhân viên."""
+    assert [r["cau"] for s in SENTENCES["bo"].values() for r in s["cau"] if not (r["luoi"] or r["model"])] == []
+
+
+@pytest.mark.parametrize("message,reason", [
+    ("bé 12 tuổi uống được không", "suc_khoe"), ("cháu 7t uống được không", "suc_khoe"),
+    ("chị bầu 6 tháng uống gì", "suc_khoe"), ("đang cho bú nên uống gì", "suc_khoe"),
+    ("em không uống được mấy món có sữa", "di_ung"), ("em không uống được món có sữa", "di_ung"),
+    ("không được ăn đậu phộng", "di_ung"), ("mình không uống được cà phê", None), ("k uống được ngọt", None),
+    ("20 k uống được món có sữa không", None), ("món này có kaphein không", "caffeine"), ("caphe phin", None),
+    ("bị zona uống trà được không", "suc_khoe"), ("ly bị đổ uống chưa hết", None)])
+def test_group_rules(message, reason):
+    assert safety.check(message) == reason
+
+
 def test_decomposed_unicode_is_the_same():
     import unicodedata
     assert safety.check(unicodedata.normalize("NFD", "đau dạ dày uống gì")) == "suc_khoe"
