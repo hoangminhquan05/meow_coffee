@@ -46,16 +46,16 @@ def test_llm_mode_local_defaults(env, value):
     env[0].setenv("LLM_MODE", value)
     llm = config.load().llm
     assert (llm.mode, llm.local_url, llm.local_model) == (
-        "local", "http://127.0.0.1:11434", "meow-intent")
+        "local", "http://127.0.0.1:11434", "meow-tools")
 
 
 def test_llm_mode_local_custom(env):
     for name, value in (("LLM_MODE", "local"), ("LOCAL_LLM_URL", "http://localhost:11500/"),
-                        ("LOCAL_LLM_MODEL", "meow-intent-v3"), ("LLM_TIMEOUT", "30")):
+                        ("LOCAL_LLM_MODEL", "meow-tools-v2"), ("LLM_TIMEOUT", "30")):
         env[0].setenv(name, value)
     llm = config.load().llm
     assert (llm.local_url, llm.local_model, llm.timeout) == (
-        "http://localhost:11500/", "meow-intent-v3", 30)
+        "http://localhost:11500/", "meow-tools-v2", 30)
 
 
 @pytest.mark.parametrize("value", ["locl", "colab", "mock"])

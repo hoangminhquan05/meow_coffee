@@ -104,7 +104,7 @@ def test_source_by_mode(tmp_path):
 def test_local_mode_never_reads_kaggle_file(tmp_path):
     """Chế độ local không cần kaggle_llm.json (file có thể không tồn tại)."""
     loc = source(LLMConfig(mode="local", file=tmp_path / "missing.json"))
-    assert loc.get().model == "meow-intent"
+    assert loc.get().model == "meow-tools"
 
 
 def test_describe_has_no_token(tmp_path):

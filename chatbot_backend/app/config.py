@@ -37,7 +37,7 @@ class ConfigError(RuntimeError):
 DEFAULT_LLM_FILE = r"D:\mq\DACN2\secrets\kaggle_llm.json"
 LLM_MODES = ("kaggle", "local")
 DEFAULT_LOCAL_URL = "http://127.0.0.1:11434"
-DEFAULT_LOCAL_MODEL = "meow-intent"
+DEFAULT_LOCAL_MODEL = "meow-tools"
 DEFAULT_LLM_TIMEOUT = 5.0
 
 

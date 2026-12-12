@@ -71,7 +71,7 @@ def check_local(client, ep) -> bool:
         return False
     names = {m.get("name", "") for m in tags}
     if ep.model not in names and f"{ep.model}:latest" not in names:
-        print(f"[STOP] Ollama chưa có model {ep.model!r} — chạy scripts\\setup_local_model.ps1 "
+        print(f"[STOP] Ollama chưa có model {ep.model!r} — chạy scripts\\setup_tools_model.ps1 (meow-tools) "
               f"(đang có: {', '.join(sorted(names)) or 'không có model nào'})")
         return False
     print(f"[OK] Ollama {version} trên máy này, có model {ep.model}; đi-về ≈ {rtt:.0f} ms")
