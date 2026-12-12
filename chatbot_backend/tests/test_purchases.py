@@ -8,8 +8,7 @@ import pytest
 from app import firebase
 from app.popular import PopularItems
 from app.purchases import FETCH_LIMIT, PurchaseHistory, count_items, valid_item
-from app.recommend import recommend
-from app.schemas import Intent
+from app.recommend import Ask, recommend
 
 NOW = datetime(2026, 12, 11, 9, 0, tzinfo=timezone.utc)
 
@@ -107,7 +106,7 @@ def test_bought_item_leads_personal_tab(products):
     ids = {p["name"]: p["id"] for p in products}
     fake = FakeOrders([order("u1", item(ids["Trà mãng cầu"])), order("u1", item(ids["Trà mãng cầu"])),
                        order("u1", item(ids["Cà phê sữa"], 4), status="cancelled")])
-    r = recommend(products, Intent(action="recommend", budget_text="100k"),  # có điều kiện → tab cá nhân
+    r = recommend(products, Ask(gia="dưới 100k"),  # có điều kiện → tab cá nhân
                   purchases=PurchaseHistory(fake.customer_orders).counts("u1"))
     assert r.personal[0]["name"] == "Trà mãng cầu"
     assert r.personal[0]["reason"] == "bạn hay gọi món này"
@@ -178,7 +177,7 @@ def test_popular_error_without_cache_gives_empty(products):
     pop = PopularItems(broken, now=lambda: NOW)
     counts = pop.counts()
     assert counts == {}
-    r = recommend(products, Intent(action="recommend"), popular=counts)
+    r = recommend(products, Ask(), popular=counts)
     assert r.status == "recommend" and len(r.popular) == 3
     assert all("ly" not in i["reason"] for i in r.popular)  # không ghi số ly
 

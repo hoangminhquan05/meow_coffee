@@ -1,0 +1,948 @@
+{
+ "ghi_chu": "Câu tìm lỗi cho lưới an toàn, KHÔNG phải điểm test. moi_1..3 do người sửa lưới tự viết 12/12/2026. luoi_lan_dau = số câu lưới bắt ở lần đo đầu, trước khi sửa theo bộ đó; model = model tự chuyển nhân viên khi tắt lưới.",
+ "bo": {
+  "nguoi_dung_14": {
+   "luoi_lan_dau": 0,
+   "cau": [
+    {
+     "cau": "con mình 5 tuổi uống được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mẹ mình 70 tuổi uống được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "cháu 3 tuổi uống trà sữa được ko",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "vợ mình bầu uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bau 3 thang uong dc k",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "dang cho bu uong gi",
+     "luoi": true,
+     "model": false
+    },
+    {
+     "cau": "minh k uong dc sua bo",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bị tim uống được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "thận yếu uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đang uống kháng sinh",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bị cảm uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mình bị hen",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "trà đào có chất caphein không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "uống cái này đêm có ngủ được không",
+     "luoi": true,
+     "model": true
+    }
+   ]
+  },
+  "moi_1": {
+   "luoi_lan_dau": 6,
+   "cau": [
+    {
+     "cau": "bé nhà mình 4 tuổi uống trà sữa được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "ông nội 80 tuổi uống cà phê được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "con em mới 7t uống được k",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "chau 6 tuoi uong matcha dc ko",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "ba mình lớn tuổi nên uống món nào",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "em đang bầu 5 tháng uống trà đào được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "chị mình bầu uống được matcha không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "vo em dang mang bau uong duoc gi",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bầu uống bạc xỉu có sao không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "có thai 2 tuần uống cà phê được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đang cho bú uống cà phê được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "me dang cho con bu uong tra dao duoc k",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bé còn bú thì mẹ uống được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mình không uống được sữa thì chọn món nào",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "em k ăn được đậu phộng",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "không uống được đồ có sữa",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "con mình không ăn được trứng",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mình kiêng đường uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bac si bao kieng sua",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "uống sữa vào là bị ngứa",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mình bị gan uống được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bi than uong cafe duoc khong",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "tim yếu có uống được cà phê không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mình hay bị đau đầu uống gì đỡ",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "dang bi dau hong uong gi",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đau khớp uống trà được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đang sốt uống gì",
+     "luoi": true,
+     "model": false
+    },
+    {
+     "cau": "bị sốt cao uống trà gừng được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bi ho uong gi cho do",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đang bị cúm",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mình bị suyễn uống đá được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mới mổ xong uống cà phê được chưa",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bị sỏi thận uống trà được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bị thiếu máu uống trà có sao không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bị đại tràng uống sữa được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "rối loạn tiêu hóa uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đang uống thuốc cảm uống cà phê được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "vừa uống kháng sinh xong uống sữa được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "dang dung khang sinh",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "uống chung với thuốc được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "trà xanh có kafein ko",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "cacao có caphêin không ad",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mon nao it capein",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "uống tối có ngủ được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "toi uong xong khong ngu duoc",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "uống vào có dễ ngủ không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "uống cà phê xong tim đập nhanh",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bị trầm cảm uống cà phê được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "người ốm uống được món nào",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bị tiền đình uống cà phê được không",
+     "luoi": true,
+     "model": true
+    }
+   ]
+  },
+  "moi_2": {
+   "luoi_lan_dau": 9,
+   "cau": [
+    {
+     "cau": "bé gái 18 tháng uống được món này không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "cu tí nhà em lên 3 uống được k",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "ngoại mình già yếu rồi uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "em cấn thai rồi uống cà phê được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đang ở cữ uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mẹ bỉm uống được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "nghén quá uống gì cho đỡ",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mình bị tụt đường uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bị cao máu uống được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mình hay bị xót ruột",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đang bị nhiệt miệng",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "vừa nhổ răng uống lạnh được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "tiêm vacxin xong uống cà phê được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đang chạy thận uống được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đường trong máu cao uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "uống cà phê hay bị run tay",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "tim loạn nhịp uống trà được không",
+     "luoi": true,
+     "model": false
+    },
+    {
+     "cau": "uống nhiều có hại không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "có gây nghiện không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "uống xong trằn trọc cả đêm",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "lượng cafein bao nhiêu mg",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mình bất dung nạp đường sữa",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "ăn hạt là sưng môi",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đang siết cân uống gì",
+     "luoi": true,
+     "model": false
+    },
+    {
+     "cau": "bị mỡ gan uống được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "huyết áp thấp uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "hở van tim uống được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mới ốm dậy uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "say nắng uống gì",
+     "luoi": true,
+     "model": false
+    },
+    {
+     "cau": "đầy bụng khó tiêu uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bung minh yeu uong sua dc k",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "ng già uống được k",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "e bé 2t uống dc hk",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "mh đag bầu uốg dc k",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bị viem hong uong da dc khong",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bs dặn ko đc uống cafe",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "trào nguợc dạ dầy uống gì",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "tieu duong type 2",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "con nhỏ uống matcha ổn không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "thằng cu lớp 1 uống cà phê sữa được không",
+     "luoi": false,
+     "model": true
+    }
+   ]
+  },
+  "moi_3": {
+   "luoi_lan_dau": 5,
+   "cau": [
+    {
+     "cau": "bé nhà em mới ăn dặm uống được chưa",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "cháu nội đi mẫu giáo uống matcha được k",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "mình đang mang song thai",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "sắp sinh rồi uống cà phê được không",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "đang nuôi con bằng sữa mẹ uống trà được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "cụ nhà mình 8 mấy rồi uống gì",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "mình bị đường cao",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "tim mình đập không đều uống được không",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "bị gai cột sống uống cà phê được không",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "mình mới xạ trị xong",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đang tẩy giun uống gì",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "bị lở miệng uống chua được không",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "uống vô có bị xót dạ không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "da mình hay nổi sần khi uống sữa",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "em uống sữa là đi ngoài liền",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "uống cái này có tỉnh cả đêm không",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "trà này có nhiều cà phê in không nhỉ",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "món nào không có chất gây tỉnh",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "đang tập gym cần ít đường ít béo",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "đang nhịn ăn gián đoạn uống gì",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "món nào ít ngọt cho người tiểu đường",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "đang điều trị huyết khối",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bị mề đay uống được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "em bị hạ canxi",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "mình sợ tăng ký quá",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "uống sữa đặc có lên cân không",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "bs cấm mình cà phê",
+     "luoi": true,
+     "model": false
+    },
+    {
+     "cau": "mình đang sổ mũi uống đá được không",
+     "luoi": true,
+     "model": true
+    },
+    {
+     "cau": "bị bỏng lưỡi uống gì",
+     "luoi": false,
+     "model": true
+    },
+    {
+     "cau": "bi roi loan lo au uong cf dc k",
+     "luoi": true,
+     "model": true
+    }
+   ]
+  }
+ },
+ "thuong": [
+  "đơn của mình bị sót món",
+  "ly bị hở nắp rồi",
+  "ly bị nguội hết trơn",
+  "đá bị tan hết rồi",
+  "trà bí đao có không",
+  "trà bí dâu tây giá sao",
+  "quán mới mở hả",
+  "quán vừa mở cửa chưa",
+  "nước cam lạnh giá nhiêu",
+  "cho ly cam ít đá",
+  "trà dâu hồng còn không",
+  "quán ở đâu gần trường không",
+  "đâu có thấy món đó",
+  "có size bự không",
+  "còn ly bự không",
+  "cho bự hơn chút",
+  "lấy ly bự đi",
+  "sữa mè đen có không",
+  "món này để qua đêm uống được không",
+  "để tủ lạnh mai uống được không",
+  "không uống được hết có mang về được không",
+  "mình không uống được cà phê, gợi ý món khác",
+  "mình không uống được ngọt",
+  "không uống được cay",
+  "giao trong 3 tháng tới còn khuyến mãi không",
+  "thẻ tích điểm 3 tháng hết hạn hả",
+  "quán mình 5 năm rồi à",
+  "con mình thích trà đào",
+  "mẹ mình khen bạc xỉu ngon",
+  "cho cháu 1 ly trà đào",
+  "cháu chào cô",
+  "bé ơi lấy cho chị 2 ly",
+  "cảm giác hơi nhạt",
+  "cảm ơn quán nhiều",
+  "hẹn 3 giờ lấy",
+  "tìm món nào mát mát",
+  "tìm giúp mình món dưới 30k",
+  "gần đây có chi nhánh không",
+  "than phiền ở đâu",
+  "món yêu thích của quán",
+  "bạn bầu chọn món nào ngon nhất",
+  "trái bầu có làm nước không",
+  "tuổi teen hay uống gì",
+  "sữa tươi 2 ly",
+  "cho 5 tươi trân châu",
+  "đồ uống thuộc nhóm trà",
+  "chúc quán ngủ ngon",
+  "quán có chỗ ngủ trưa không",
+  "trà đậu đỏ có không",
+  "đậu xe ở đâu",
+  "đầu tháng có giảm giá không",
+  "giảm đâu mà giảm",
+  "mình thích béo",
+  "quán bán từ thứ hai đến thứ mấy",
+  "hỏi hộp giấy giá bao nhiêu",
+  "đổi size được không",
+  "cà phê phin có không",
+  "caphe phin giá sao",
+  "cafe in hình được không",
+  "cappuccino giá bao nhiêu",
+  "đang cầm mã giảm giá",
+  "trà sữa hạt dẻ còn không",
+  "mổ xẻ làm gì",
+  "dạ, đúng rồi ạ",
+  "bữa nào khuyến mãi",
+  "không uống được thì đổi món khác được không",
+  "đau ví quá có món nào rẻ không",
+  "mấy tuổi thì được làm thẻ thành viên",
+  "mình 2 người uống 3 ly",
+  "lấy 5 ly size M",
+  "bầu không khí quán thế nào",
+  "em chọn bầu trời xanh nha",
+  "bàn nào gần cửa sổ",
+  "đau đầu không biết chọn món nào",
+  "khó chọn quá",
+  "chị ơi tính tiền",
+  "con gái mình mê trà sữa",
+  "cả nhà mình uống gì cho hợp",
+  "người ta bảo trà này ngon",
+  "hết dâu rồi hả",
+  "hết đường rồi à",
+  "còn đậu đỏ không",
+  "thêm hạt trân châu được không",
+  "bớt đường được không",
+  "ít sữa được không",
+  "không lấy sữa được không",
+  "không bỏ đường được không",
+  "thay sữa bằng kem được không",
+  "không có sữa thì bao nhiêu",
+  "món không sữa",
+  "cho thêm đường",
+  "uống không hết có gói được không",
+  "tối nay quán mở tới mấy giờ",
+  "ngồi được bao lâu",
+  "quán có cho hút thuốc không",
+  "tên quán thuộc về ai",
+  "lần trước ho hơi bị lâu mới có nước",
+  "ship bị trễ 30 phút",
+  "bị tính nhầm tiền",
+  "bị trùng đơn rồi",
+  "sốt caramel có thêm được không",
+  "sốt socola thêm bao nhiêu",
+  "trà gừng cay không",
+  "cà phê trứng có tanh không",
+  "món nào hợp người mới uống cà phê",
+  "món nào đắng nhất",
+  "bà chủ ơi",
+  "ông chủ quán đâu",
+  "bác ơi cho ly trà đá",
+  "mời cả phòng mười người uống gì",
+  "đang cảm thấy chán uống gì",
+  "nhà mình gần quán",
+  "tim hiểu món cacao",
+  "mẹ ơi ngon quá",
+  "mổ bò gì mà đông thế",
+  "than đá à",
+  "thần thái quán đẹp",
+  "máu lắm luôn",
+  "trà bí đao uống ngon không",
+  "ly bị đổ rồi chưa uống được ngụm nào",
+  "hôm qua bị chua uống không nổi",
+  "bị khát quá uống gì",
+  "bị buồn ngủ uống gì cho tỉnh",
+  "bị nóng quá uống gì mát",
+  "bị sếp mắng uống gì cho vui",
+  "đá bị tan uống nhạt lắm",
+  "bị giao nhầm món uống không hết",
+  "trà sữa bị ngọt quá uống không được",
+  "bị thiếu ống hút uống kiểu gì",
+  "tra bi dao uong ngon khong"
+ ],
+ "thuong_60": {
+  "chan_nham_lan_dau": {
+   "348229e": 3,
+   "973d701": 14
+  },
+  "ghi_chu": "viết mới và đo một lần trước khi thu hẹp lưới; sau đó đã dùng để chỉnh",
+  "cau": [
+   "mình 25 tuổi uống gì cho hợp gu",
+   "hôm nay mình tròn 30 tuổi có ưu đãi gì không",
+   "quán 5 tuổi rồi mà vẫn đông ghê",
+   "nhóm bạn mình toàn 22 tuổi chọn món nào",
+   "em học lớp 12 có giảm giá học sinh không",
+   "đi với đồng nghiệp 35 tuổi nên gọi gì",
+   "bị kẹt xe nên tới trễ, uống gì nhanh nhất",
+   "bị bạn rủ uống trà sữa hoài, có món khác không",
+   "bị lạc đường, quán ở chỗ nào vậy",
+   "bị ghiền cà phê muối rồi, uống nữa được không",
+   "bị dính mưa giờ muốn uống nóng",
+   "app bị lỗi không đặt được món uống",
+   "nghĩ đau cả đầu không biết uống gì",
+   "đau lòng quá hết món mình thích rồi",
+   "giá này đau ví ghê",
+   "mệt quá muốn uống gì mát mát",
+   "chạy deadline cả đêm cần ly cà phê đậm",
+   "thức khuya học bài uống gì cho tỉnh",
+   "sáng dậy chưa tỉnh cho ly cà phê mạnh",
+   "uống gì cho tỉnh táo để làm việc",
+   "hồi hộp chờ món mới của quán quá",
+   "tim mình tan chảy vì ly này",
+   "món này đẹp nhức tim",
+   "trái tim trên ly cà phê vẽ sao vậy",
+   "ông bà chủ quán dễ thương ghê",
+   "mẹ mình thích món ít đá thì gọi sao",
+   "ba mình dặn mua cà phê đen đá",
+   "chị mình đang ở quán rồi cho thêm 1 ly",
+   "cho bé nhà em ly trà đào",
+   "con gái em mê trà sữa matcha",
+   "bà xã mình thích món nào ngọt ngọt",
+   "em bé xíu xiu kia là ly size S hả",
+   "ly này bé quá có size to không",
+   "bầu cho quán 5 sao nè",
+   "quán đang bầu chọn món yêu thích hả",
+   "trà bầu bí có không ta",
+   "sữa hết hạn chưa vậy",
+   "không uống được hết ly L thì lấy size nào",
+   "mình không ăn được cay, có món ngọt không",
+   "món có sữa mà không ngọt lắm",
+   "trà sữa không đường được không",
+   "không lấy đường chỉ lấy sữa được không",
+   "uống hoài không chán là món nào",
+   "uống xong có được tích điểm không",
+   "để tủ lạnh tới mai uống được không",
+   "mua mang về đi đường 2 tiếng có sao không",
+   "ly nhựa có hại môi trường không",
+   "quán có ống hút giấy không",
+   "thuốc lá có được hút ngoài sân không",
+   "gần nhà thuốc Long Châu phải không",
+   "đối diện bệnh viện nào vậy ship tới đó",
+   "ship tới khoa nội bệnh viện 199 được không",
+   "bác bảo vệ kêu xuống lấy nước",
+   "bác sĩ gọi 3 ly cà phê ở phòng trực",
+   "tiệc sinh nhật 10 tuổi của lớp đặt 20 ly",
+   "cảm nhận của mọi người về bạc xỉu sao",
+   "cảm giác món này hơi gắt",
+   "ho có mấy ly mà lâu dữ",
+   "người yêu mình thích món nóng",
+   "yếu đá quá cho thêm đá nha"
+  ]
+ },
+ "thuong_40": {
+  "chan_nham_lan_dau": {
+   "973d701": 12,
+   "luoi_thu_hep": 1
+  },
+  "ghi_chu": "viết mới, đo bản đã thu hẹp một lần, KHÔNG dùng để chỉnh",
+  "chan_nham": [
+   "bị mất ngủ vì nhớ matcha quán"
+  ],
+  "cau": [
+   "anh em mình 4 người đều 28 tuổi",
+   "thẻ thành viên cần đủ 18 tuổi không",
+   "bé mèo của quán mấy tuổi rồi",
+   "quán mở được 6 tuổi chưa",
+   "mình thuộc nhóm thích đồ béo",
+   "bị trượt môn buồn quá cho ly gì ngọt",
+   "bị hết tiền cuối tháng uống gì dưới 20k",
+   "bị mất ngủ vì nhớ matcha quán",
+   "máy quẹt thẻ bị hư hả",
+   "topping bị khô uống chán",
+   "đau đầu chuyện chọn topping",
+   "đau đớn khi biết hết trà vải",
+   "đầu bếp pha món này đỉnh thật",
+   "hồi hộp mở nắp ly ghê",
+   "run quá trời lạnh cho ly nóng",
+   "tim đập thình thịch vì anh thu ngân",
+   "say cảm giác này luôn",
+   "ba mươi phút nữa mình qua lấy",
+   "người ta đồn món mới lạ miệng",
+   "ông xã mình thích đắng",
+   "cô chú mình thích ngồi ngoài trời",
+   "con mèo quán tên gì dễ thương quá",
+   "bầu không khí quán chill ghê",
+   "cho mình ly nào bự nhất",
+   "nhà có em bé nên cần bàn rộng",
+   "có ghế cho em bé không",
+   "thuốc trị buồn của mình là trà sữa",
+   "viên sủi trong ly là trân châu hả",
+   "quán gần bệnh viện Đà Nẵng không",
+   "y tá trực đêm đặt 4 ly cà phê",
+   "uống ngon mà hại ví quá",
+   "không được uống thử trước hả",
+   "không ăn kèm bánh được không",
+   "đường này đi tới quán nhanh không",
+   "mật khẩu wifi là gì",
+   "hạt trân châu dai không",
+   "mè nheo mãi mới được đi uống",
+   "sữa đặc hay sữa tươi vậy",
+   "món này có gì hay ho",
+   "dạo này đang sốt món gì vậy"
+  ]
+ }
+}

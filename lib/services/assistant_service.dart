@@ -71,25 +71,42 @@ class RecommendTabs {
   final List<RecommendItem> popular;
   final RecommendTab defaultTab;
 
+  /// Yếu tố backend thật sự đã dùng cho các thẻ "Dành cho bạn" (`based_on`).
+  final bool usedWeather;
+  final bool usedPurchases;
+
   const RecommendTabs({
     this.personal = const [],
     this.popular = const [],
     this.defaultTab = RecommendTab.popular,
+    this.usedWeather = false,
+    this.usedPurchases = false,
   });
 
   bool get isEmpty => personal.isEmpty && popular.isEmpty;
 
-  /// `tabs` + `default_tab` trong JSON của backend; không có → null.
-  static RecommendTabs? fromJson(Object? tabs, Object? defaultTab) {
+  /// Dòng chú thích dưới tab "Dành cho bạn"; null = không dùng yếu tố nào → không hiện.
+  String? get note {
+    if (personal.isEmpty) return null;
+    final used = [if (usedWeather) 'thời tiết', if (usedPurchases) 'các món bạn từng mua'];
+    return used.isEmpty ? null : 'Gợi ý dựa trên ${used.join(' và ')}';
+  }
+
+  /// `tabs` + `default_tab` + `based_on` trong JSON của backend; không có tabs → null.
+  /// Lượt cũ (hoặc backend cũ) không có `based_on` → không biết đã dùng gì → không có chú thích.
+  static RecommendTabs? fromJson(Object? tabs, Object? defaultTab, [Object? basedOn]) {
     if (tabs is! Map) return null;
     List<RecommendItem> list(Object? v) => [
           for (final e in v is List ? v : const [])
             if (e is Map<String, dynamic>) RecommendItem.fromJson(e),
         ];
+    final used = basedOn is List ? basedOn : const [];
     final t = RecommendTabs(
       personal: list(tabs['personal']),
       popular: list(tabs['popular']),
       defaultTab: RecommendTab.parse(defaultTab),
+      usedWeather: used.contains('weather'),
+      usedPurchases: used.contains('purchases'),
     );
     return t.isEmpty ? null : t;
   }
@@ -131,7 +148,7 @@ class AssistantPair {
         assistant: j['assistant'] as String? ?? '',
         status: AssistantStatus.parse(j['status']),
         createdAt: DateTime.tryParse(j['created_at'] as String? ?? ''),
-        tabs: RecommendTabs.fromJson(j['tabs'], j['default_tab']),
+        tabs: RecommendTabs.fromJson(j['tabs'], j['default_tab'], j['based_on']),
       );
 }
 
@@ -161,7 +178,7 @@ class AssistantTurn {
         status: AssistantStatus.parse(j['status']),
         text: j['text'] as String? ?? '',
         id: j['id'] as String?,
-        tabs: RecommendTabs.fromJson(j['tabs'], j['default_tab']),
+        tabs: RecommendTabs.fromJson(j['tabs'], j['default_tab'], j['based_on']),
         pendingId: j['pending_id'] as String?,
       );
 }

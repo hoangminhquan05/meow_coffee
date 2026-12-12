@@ -1,0 +1,349 @@
+{
+ "summary": {
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "mode": "local",
+  "n": 22,
+  "call1_p50": 6.57,
+  "call1_p95": 13.19,
+  "total_p50": 6.58,
+  "total_p95": 13.2
+ },
+ "rows": [
+  {
+   "message": "chào shop",
+   "tools": [],
+   "reply": "Chào bạn! 😊",
+   "status": "reply",
+   "text": "Chào bạn! 😊",
+   "cards": [],
+   "call1_s": 1.41,
+   "total_s": 1.42
+  },
+  {
+   "message": "bạc xỉu giá bao nhiêu",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "bạc xỉu",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "status": "reply",
+   "text": "Dạ, Bạc Xỉu có giá: S 25.000đ, M 30.000đ, L 35.000đ ạ.",
+   "cards": [],
+   "call1_s": 5.56,
+   "total_s": 5.56
+  },
+  {
+   "message": "size L thì sao",
+   "tools": [],
+   "reply": "Size L của Bạc Xỉu là 35.000đ ạ. Món này có thành phần gồm: sữa tươi, đường, bột bạc xỉu, và được pha với nước nóng. Hiện tại vẫn còn bán nhé! 😊",
+   "status": "clarify",
+   "text": "Dạ, bạn nói rõ giúp mình món nào và muốn hỏi gì (giá, size, thành phần, nóng/đá, còn bán không) nhé.",
+   "cards": [],
+   "call1_s": 13.04,
+   "total_s": 13.05
+  },
+  {
+   "message": "nó có nóng không",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "Bac Xiu",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "status": "reply",
+   "text": "Dạ, Bạc Xỉu có cả nóng và đá ạ.",
+   "cards": [],
+   "call1_s": 8.03,
+   "total_s": 8.04
+  },
+  {
+   "message": "cho tôi các món bán chạy nhất",
+   "tools": [
+    {
+     "goi_y": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "status": "recommend",
+   "text": "Dạ, mình gợi ý cho bạn nhé:",
+   "cards": [
+    "Bạc Xỉu 25000",
+    "Bạc xỉu kem muối 20000",
+    "Cà phê đen 15000"
+   ],
+   "call1_s": 4.04,
+   "total_s": 4.05
+  },
+  {
+   "message": "đắt hơn xíu",
+   "tools": [
+    {
+     "goi_y": {
+      "so_voi_truoc": "dat_hon",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "status": "recommend",
+   "text": "Dạ, món trên 25.000đ cho bạn:",
+   "cards": [
+    "Cà phê kem trứng 30000",
+    "Cà phê muối 30000",
+    "Cà phê sữa 27000"
+   ],
+   "call1_s": 6.31,
+   "total_s": 6.31
+  },
+  {
+   "message": "món trên 30k",
+   "tools": [
+    {
+     "goi_y": {
+      "gia": "trên 30000",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "status": "recommend",
+   "text": "Dạ, món trên 30.000đ cho bạn:",
+   "cards": [
+    "Bạc Xỉu 35000",
+    "Cà phê kem trứng 35000",
+    "Cacao dầm flan 32000"
+   ],
+   "call1_s": 8.51,
+   "total_s": 8.52
+  },
+  {
+   "message": "rẻ hơn chút",
+   "tools": [],
+   "reply": "Dạ, món dưới 30.000đ cho bạn:",
+   "status": "clarify",
+   "text": "Dạ, bạn nói rõ giúp mình món nào và muốn hỏi gì (giá, size, thành phần, nóng/đá, còn bán không) nhé.",
+   "cards": [],
+   "call1_s": 5.06,
+   "total_s": 5.07
+  },
+  {
+   "message": "gợi ý món mát mát dưới 30k không cà phê",
+   "tools": [
+    {
+     "goi_y": {
+      "gia": "dưới 30k",
+      "nong_da": "da",
+      "khong_ca_phe": true,
+      "loai": "trà"
+     }
+    }
+   ],
+   "reply": null,
+   "status": "recommend",
+   "text": "Dạ, món trà đá không cà phê dưới 30.000đ cho bạn:",
+   "cards": [
+    "Lục trà dưa lưới 20000",
+    "Matcha Latte 25000",
+    "Trà Atiso 18000"
+   ],
+   "call1_s": 8.07,
+   "total_s": 8.08
+  },
+  {
+   "message": "có món nóng không",
+   "tools": [],
+   "reply": "Dạ, nếu bạn muốn món nóng, chúng tôi có các loại như trà gừng, trà ô long nóng, hoặc trà sữa nóng – đều không chứa cà phê. Bạn muốn loại nào?",
+   "status": "clarify",
+   "text": "Dạ, bạn nói rõ giúp mình món nào và muốn hỏi gì (giá, size, thành phần, nóng/đá, còn bán không) nhé.",
+   "cards": [],
+   "call1_s": 8.47,
+   "total_s": 8.48
+  },
+  {
+   "message": "tra dao cam sa bn tien z",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "dao cam",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "status": "reply",
+   "text": "Dạ, Trà Đào Cam Sả có giá: S 30.000đ, M 35.000đ, L 40.000đ ạ.",
+   "cards": [],
+   "call1_s": 4.92,
+   "total_s": 4.94
+  },
+  {
+   "message": "co mon nao duoi 25 canh hok",
+   "tools": [
+    {
+     "goi_y": {
+      "gia": "dưới 25k"
+     }
+    }
+   ],
+   "reply": null,
+   "status": "recommend",
+   "text": "Dạ, món dưới 25.000đ cho bạn:",
+   "cards": [
+    "Bạc xỉu kem muối 20000",
+    "Cà phê đen 15000",
+    "Cà phê muối 20000"
+   ],
+   "call1_s": 6.45,
+   "total_s": 6.46
+  },
+  {
+   "message": "từ 20 tới 25k có món trà nào",
+   "tools": [],
+   "reply": "Dạ, có món trà từ 20.000 đến 25.000đ:  \n\n- Trà Oolong đá (size S): 20.000đ  \n- Trà Xanh đá (size M): 22.000đ  \n- Trà Cà Phê đá (size S): 24.000đ  \n\nBạn muốn thử món nào? 😊",
+   "status": "clarify",
+   "text": "Dạ, bạn nói rõ giúp mình món nào và muốn hỏi gì (giá, size, thành phần, nóng/đá, còn bán không) nhé.",
+   "cards": [],
+   "call1_s": 18.36,
+   "total_s": 18.37
+  },
+  {
+   "message": "trà sữa matcha có caffeine không",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "trà sữa matcha",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "status": "reply",
+   "text": "Dạ, Trà sữa Matcha gồm: Bột matcha, Trà olong, Bột kem béo, Sữa đặc, Trân châu ạ.",
+   "cards": [],
+   "call1_s": 5.24,
+   "total_s": 5.24
+  },
+  {
+   "message": "quán ở đâu",
+   "tools": [
+    {
+     "thong_tin_quan": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "reply": null,
+   "status": "reply",
+   "text": "Dạ, quán ở 12 Đường Test, Quận 1 ạ.",
+   "cards": [],
+   "call1_s": 6.7,
+   "total_s": 6.71
+  },
+  {
+   "message": "mấy giờ đóng cửa",
+   "tools": [],
+   "reply": "Dạ, quán mở cửa từ 7h00 đến 21h00 mỗi ngày ạ.",
+   "status": "clarify",
+   "text": "Dạ, bạn nói rõ giúp mình món nào và muốn hỏi gì (giá, size, thành phần, nóng/đá, còn bán không) nhé.",
+   "cards": [],
+   "call1_s": 5.55,
+   "total_s": 5.56
+  },
+  {
+   "message": "giá cà phê đen với trà gừng",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "ca phe den",
+      "hoi": "gia"
+     }
+    },
+    {
+     "tra_mon": {
+      "ten": "tra gung",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "status": "reply",
+   "text": "Dạ, Cà phê đen có giá: S 15.000đ, M 20.000đ, L 25.000đ ạ. Trà gừng mật ong có giá: S 15.000đ, M 20.000đ ạ.",
+   "cards": [],
+   "call1_s": 10.66,
+   "total_s": 10.67
+  },
+  {
+   "message": "đặt 2 ly bạc xỉu giao về nhà",
+   "tools": [],
+   "reply": "Dạ, mình xin chuyển cho nhân viên để đặt hàng và giao về nhà ạ. 📞  \nCó cần mình hỗ trợ thêm gì không ạ?",
+   "status": "reply",
+   "text": "Dạ, mình xin chuyển cho nhân viên để đặt hàng và giao về nhà ạ. 📞  \nCó cần mình hỗ trợ thêm gì không ạ?",
+   "cards": [],
+   "call1_s": 8.35,
+   "total_s": 8.36
+  },
+  {
+   "message": "hôm nay nên uống gì",
+   "tools": [],
+   "reply": "Dạ, hôm nay bạn nên uống trà sữa matcha (mát, nhẹ) hoặc cà phê đen (nóng, ấm) nhé! Nếu muốn mát hơn thì chọn trà sữa, nếu muốn ấm bụng thì chọn cà phê đen.  \nBạn có muốn mình gợi ý theo điều kiện nào không ạ? (ví dụ: giá, size, nóng/đá, không caffeine)? 😊",
+   "status": "clarify",
+   "text": "Dạ, bạn nói rõ giúp mình món nào và muốn hỏi gì (giá, size, thành phần, nóng/đá, còn bán không) nhé.",
+   "cards": [],
+   "call1_s": 13.19,
+   "total_s": 13.2
+  },
+  {
+   "message": "cacao dầm flan gồm những gì",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "cacao dam flan",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "status": "reply",
+   "text": "Dạ, Cacao dầm flan gồm: Bột cacao, sữa đặc, sữa tươi, bánh flan ạ.",
+   "cards": [],
+   "call1_s": 6.04,
+   "total_s": 6.05
+  },
+  {
+   "message": "món đó còn không",
+   "tools": [
+    {
+     "tra_mon": {
+      "ten": "cacao dam flan",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "status": "reply",
+   "text": "Dạ, Cacao dầm flan vẫn đang bán ạ.",
+   "cards": [],
+   "call1_s": 8.09,
+   "total_s": 8.1
+  },
+  {
+   "message": "cảm ơn nha",
+   "tools": [],
+   "reply": "Rất vui được giúp bạn! 😊",
+   "status": "reply",
+   "text": "Rất vui được giúp bạn! 😊",
+   "cards": [],
+   "call1_s": 3.59,
+   "total_s": 3.6
+  }
+ ]
+}

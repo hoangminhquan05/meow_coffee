@@ -16,7 +16,7 @@ from app import answers
 from app.catalog import match
 from app.llm import SYSTEM_PROMPT, user_prompt
 from app.menu import Menu
-from app.recommend import Weather, parse_budget, recommend
+from app.recommend import Weather, ask_from_intent, parse_budget, recommend
 from app.schemas import Intent, checked
 
 from . import seeds
@@ -152,7 +152,8 @@ class Builder:
         weather = self.rng.choice([None, Weather(18), Weather(26), Weather(33), Weather(24, True)])
         bought = {p["id"]: 2 for p in self.rng.sample(self.products, self.rng.choice([0, 0, 2]))}
         popular = {p["id"]: n for p, n in zip(self.rng.sample(self.products, 4), (40, 25, 12, 5))}
-        r = recommend(self.products, intent, weather=weather, purchases=bought, popular=popular)
+        r = recommend(self.products, ask_from_intent(intent), weather=weather, purchases=bought,
+                      popular=popular)
         return r.status, r.text
 
     def make_message(self, template, fill, real_name=None, generic=False, fillers=True):

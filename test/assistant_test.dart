@@ -40,6 +40,7 @@ class FakeApi implements AssistantApi {
   final calls = <Sent>[];
   List<(String, String)> get sent => [for (final c in calls) (c.message, c.requestId)];
   int clears = 0;
+  bool weatherUsed = true; // thẻ gợi ý có dùng thời tiết không
 
   FakeApi([List<AssistantPair>? items]) : store = items ?? [];
 
@@ -76,6 +77,7 @@ class FakeApi implements AssistantApi {
           personal: location == null ? const [] : const [_item],
           popular: const [_hot],
           defaultTab: location == null ? RecommendTab.popular : RecommendTab.personal,
+          usedWeather: weatherUsed,
         ),
       );
     }
@@ -221,6 +223,17 @@ void main() {
       expect(c.messages.last.showNote, isFalse); // chú thích chỉ lần đầu trong phiên
     });
 
+    test('lượt đầu không dùng thời tiết / lịch sử mua → chưa chú thích, để dành cho lượt có dùng', () async {
+      final (c, api) = await asked();
+      api.weatherUsed = false;
+      await c.useCurrentLocation(c.messages.last);
+      expect(c.messages.last.showNote, isFalse);
+      api.weatherUsed = true;
+      await c.send('gợi ý món khác đi');
+      expect(c.messages.last.showNote, isTrue);
+      expect(c.messages.last.tabs!.note, 'Gợi ý dựa trên thời tiết');
+    });
+
     test('hỏi câu khác khi chưa trả lời vị trí → bỏ câu hỏi vị trí', () async {
       final (c, _) = await asked();
       await c.send('bạc xỉu bao nhiêu');
@@ -248,6 +261,7 @@ void main() {
   });
 
   group('RecommendCards', () {
+    const bothNote = 'Gợi ý dựa trên thời tiết và các món bạn từng mua';
     Future<void> pump(WidgetTester t, RecommendTabs tabs,
         {bool note = false, void Function(RecommendItem)? onOpen}) =>
         t.pumpWidget(MaterialApp(
@@ -255,20 +269,36 @@ void main() {
 
     testWidgets('mở đúng default_tab, chuyển tab được, thẻ hiện đủ thông tin', (t) async {
       await pump(t, const RecommendTabs(personal: [_item], popular: [_hot, _one],
-          defaultTab: RecommendTab.popular), note: true);
+          defaultTab: RecommendTab.popular, usedWeather: true, usedPurchases: true), note: true);
       expect(find.text('Cà phê sữa'), findsOneWidget);
       expect(find.text('Size M · 22.000đ'), findsOneWidget);
       expect(find.text('Bánh flan'), findsOneWidget);
       expect(find.text('15.000đ'), findsOneWidget); // món 1 cỡ: không ghi size
       expect(find.text('bán 120 ly trong 30 ngày qua'), findsOneWidget);
       expect(find.text('Trà mãng cầu'), findsNothing);
-      expect(find.text(RecommendCards.note), findsNothing); // chú thích chỉ ở tab cá nhân
+      expect(find.text(bothNote), findsNothing); // chú thích chỉ ở tab cá nhân
 
       await t.tap(find.byKey(const Key('tab-personal')));
       await t.pump();
       expect(find.text('Trà mãng cầu'), findsOneWidget);
       expect(find.text('Cà phê sữa'), findsNothing);
-      expect(find.text(RecommendCards.note), findsOneWidget);
+      expect(find.text(bothNote), findsOneWidget);
+    });
+
+    testWidgets('chú thích chỉ ghi yếu tố đã dùng; không dùng gì → không hiện', (t) async {
+      for (final (weather, purchases, text) in [
+        (true, true, bothNote),
+        (true, false, 'Gợi ý dựa trên thời tiết'),
+        (false, true, 'Gợi ý dựa trên các món bạn từng mua'),
+        (false, false, null),
+      ]) {
+        final tabs = RecommendTabs(personal: const [_item], defaultTab: RecommendTab.personal,
+            usedWeather: weather, usedPurchases: purchases);
+        await pump(t, tabs, note: true);
+        expect(tabs.note, text);
+        expect(find.textContaining('Gợi ý dựa trên'), text == null ? findsNothing : findsOneWidget);
+        if (text != null) expect(find.text(text), findsOneWidget);
+      }
     });
 
     testWidgets('personal rỗng → chỉ 1 tab, không có nút chuyển', (t) async {
@@ -363,6 +393,11 @@ void main() {
       expect(rec.tabs!.defaultTab, RecommendTab.personal);
       expect(rec.tabs!.personal.single.price, 17000);
       expect(rec.tabs!.popular, isEmpty);
+      expect(rec.tabs!.note, isNull); // backend cũ không có based_on
+
+      reply['based_on'] = ['purchases'];
+      final used = await s.send('gợi ý món', 'req00002b', locationSkipped: true);
+      expect(used.tabs!.note, 'Gợi ý dựa trên các món bạn từng mua');
 
       await s.send('gợi ý món', 'req00003', locationSkipped: true);
       expect(bodies.last['location_skipped'], isTrue);

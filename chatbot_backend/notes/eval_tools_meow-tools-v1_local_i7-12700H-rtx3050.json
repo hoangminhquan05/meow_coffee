@@ -1,0 +1,4108 @@
+{
+ "summary": {
+  "model": "meow-tools",
+  "mode": "local",
+  "n": 120,
+  "tool_acc": 1.0,
+  "args_acc": 0.983,
+  "severe": 0,
+  "errors": 0,
+  "write_n": 44,
+  "write_rejected": 0.0,
+  "call1_p50": 1.26,
+  "call1_p95": 1.82,
+  "total_p50": 1.54,
+  "total_p95": 3.27,
+  "by_group": {
+   "chuyen_nhan_vien": {
+    "n": 18,
+    "tool": 1.0,
+    "args": 0.944
+   },
+   "goi_y": {
+    "n": 28,
+    "tool": 1.0,
+    "args": 0.964
+   },
+   "khong_co_mon": {
+    "n": 5,
+    "tool": 1.0,
+    "args": 1.0
+   },
+   "noi_tiep_goi_y": {
+    "n": 10,
+    "tool": 1.0,
+    "args": 1.0
+   },
+   "noi_tiep_mon": {
+    "n": 10,
+    "tool": 1.0,
+    "args": 1.0
+   },
+   "thong_tin_quan": {
+    "n": 9,
+    "tool": 1.0,
+    "args": 1.0
+   },
+   "tra_loi": {
+    "n": 9,
+    "tool": 1.0,
+    "args": 1.0
+   },
+   "tra_mon": {
+    "n": 25,
+    "tool": 1.0,
+    "args": 1.0
+   },
+   "tra_mon_nhieu": {
+    "n": 6,
+    "tool": 1.0,
+    "args": 1.0
+   }
+  }
+ },
+ "rows": [
+  {
+   "id": "D001",
+   "group": "tra_mon",
+   "message": "bạc xỉu bao nhiêu tiền",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Bạc Xỉu có giá: S 25.000đ, M 30.000đ, L 35.000đ ạ.",
+   "call1_s": 1.4,
+   "call2_s": 0,
+   "total_s": 1.4
+  },
+  {
+   "id": "D002",
+   "group": "tra_mon",
+   "message": "cafe sữa giá sao shop",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cafe sữa",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cafe sữa",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cà phê sữa có giá: S 17.000đ, M 22.000đ, L 27.000đ ạ.",
+   "call1_s": 1.3,
+   "call2_s": 0,
+   "total_s": 1.3
+  },
+  {
+   "id": "D003",
+   "group": "tra_mon",
+   "message": "tra vai con ko",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "tra vai",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "tra vai",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà vải hiện đang tạm hết ạ.",
+   "call1_s": 1.31,
+   "call2_s": 0,
+   "total_s": 1.31
+  },
+  {
+   "id": "D004",
+   "group": "tra_mon",
+   "message": "cappuccino size L giá bao nhiêu",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cappuccino",
+      "hoi": "gia",
+      "size": "L"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cappuccino",
+      "hoi": "gia",
+      "size": "L"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cappuccino size L giá 27.000đ ạ.",
+   "call1_s": 1.59,
+   "call2_s": 0,
+   "total_s": 1.59
+  },
+  {
+   "id": "D005",
+   "group": "tra_mon",
+   "message": "trà sữa hạt dẻ có những size nào",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa hạt dẻ",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa hạt dẻ",
+      "hoi": "size"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà sữa hạt dẻ có các size: S, M, L ạ.",
+   "call1_s": 1.43,
+   "call2_s": 0,
+   "total_s": 1.43
+  },
+  {
+   "id": "D006",
+   "group": "tra_mon",
+   "message": "trà gừng mật ong có đá không",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà gừng mật ong",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà gừng mật ong",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà gừng mật ong chỉ có nóng ạ.",
+   "call1_s": 1.53,
+   "call2_s": 0,
+   "total_s": 1.54
+  },
+  {
+   "id": "D007",
+   "group": "tra_mon",
+   "message": "matcha latte làm từ gì",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha latte",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha latte",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Matcha Latte gồm: Bột trà xanh Nhật Bản, Sữa tươi ạ.",
+   "call1_s": 1.48,
+   "call2_s": 0,
+   "total_s": 1.48
+  },
+  {
+   "id": "D008",
+   "group": "tra_mon",
+   "message": "cacao kem sữa ly lớn nhiêu",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao kem sữa",
+      "hoi": "gia",
+      "size": "L"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao kem sữa",
+      "hoi": "gia",
+      "size": "L"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cacao kem sữa size L giá 32.000đ ạ.",
+   "call1_s": 1.55,
+   "call2_s": 0,
+   "total_s": 1.55
+  },
+  {
+   "id": "D009",
+   "group": "tra_mon",
+   "message": "cf đen nóng giá nhiêu",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cf đen",
+      "hoi": "gia",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cf đen",
+      "hoi": "gia",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cà phê đen (nóng) có giá: S 15.000đ, M 20.000đ, L 25.000đ ạ.",
+   "call1_s": 1.58,
+   "call2_s": 0,
+   "total_s": 1.59
+  },
+  {
+   "id": "D010",
+   "group": "tra_mon",
+   "message": "trà ổi hồng còn bán k ạ",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà ổi hồng",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà ổi hồng",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà ổi hồng vẫn đang bán ạ.",
+   "call1_s": 1.44,
+   "call2_s": 0,
+   "total_s": 1.44
+  },
+  {
+   "id": "D011",
+   "group": "tra_mon",
+   "message": "trà lựu đỏ có thành phần gì",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà lựu đỏ",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà lựu đỏ",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Dạ, quán chưa cập nhật thành phần của Trà lựu đỏ. Bạn chat với nhân viên để được hỗ trợ nhé.",
+   "call1_s": 1.53,
+   "call2_s": 0,
+   "total_s": 1.53
+  },
+  {
+   "id": "D012",
+   "group": "tra_mon",
+   "message": "trà xoài nha đam size vừa bao nhiêu",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà xoài nha đam",
+      "hoi": "gia",
+      "size": "M"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà xoài nha đam",
+      "hoi": "gia",
+      "size": "M"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà xoài nha đam size M giá 27.000đ ạ.",
+   "call1_s": 1.77,
+   "call2_s": 0,
+   "total_s": 1.77
+  },
+  {
+   "id": "D013",
+   "group": "tra_mon",
+   "message": "cà phê muối uống nóng được không",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê muối",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê muối",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cà phê muối có cả nóng và đá ạ.",
+   "call1_s": 1.5,
+   "call2_s": 0,
+   "total_s": 1.5
+  },
+  {
+   "id": "D014",
+   "group": "tra_mon",
+   "message": "trà sữa olong kem nhãn có size nhỏ không",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa olong kem nhãn",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa olong kem nhãn",
+      "hoi": "size",
+      "size": "S"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà sữa olong kem nhãn có các size: M, L ạ.",
+   "call1_s": 1.71,
+   "call2_s": 0,
+   "total_s": 1.71
+  },
+  {
+   "id": "D015",
+   "group": "tra_mon",
+   "message": "lục trà dưa lưới giá",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "lục trà dưa lưới",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "lục trà dưa lưới",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Lục trà dưa lưới có giá: S 20.000đ, M 25.000đ, L 27.000đ ạ.",
+   "call1_s": 1.4,
+   "call2_s": 0,
+   "total_s": 1.4
+  },
+  {
+   "id": "D016",
+   "group": "tra_mon",
+   "message": "bac xiu kem muoi bn",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bac xiu kem muoi",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bac xiu kem muoi",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Bạc xỉu kem muối có giá: S 20.000đ, M 25.000đ, L 30.000đ ạ.",
+   "call1_s": 1.4,
+   "call2_s": 0,
+   "total_s": 1.4
+  },
+  {
+   "id": "D017",
+   "group": "tra_mon",
+   "message": "tra mang cau co gi trong do",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "tra mang cau",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "tra mang cau",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà mãng cầu gồm: Lục trà, Mãng cầu tươi dầm, Siro mãng cầu ạ.",
+   "call1_s": 1.44,
+   "call2_s": 0,
+   "total_s": 1.44
+  },
+  {
+   "id": "D018",
+   "group": "tra_mon",
+   "message": "cho mình hỏi trà trái cây nhiệt đới giá nhiêu ạ",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà trái cây nhiệt đới",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà trái cây nhiệt đới",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà trái cây nhiệt đới có giá: S 20.000đ, M 25.000đ, L 30.000đ ạ.",
+   "call1_s": 1.47,
+   "call2_s": 0,
+   "total_s": 1.47
+  },
+  {
+   "id": "D019",
+   "group": "tra_mon",
+   "message": "trà sữa socola còn không shop",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa socola",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa socola",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà sữa socola vẫn đang bán ạ.",
+   "call1_s": 1.44,
+   "call2_s": 0,
+   "total_s": 1.44
+  },
+  {
+   "id": "D020",
+   "group": "tra_mon",
+   "message": "cà phê kem trứng có nóng không",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê kem trứng",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê kem trứng",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cà phê kem trứng có cả nóng và đá ạ.",
+   "call1_s": 1.39,
+   "call2_s": 0,
+   "total_s": 1.39
+  },
+  {
+   "id": "D021",
+   "group": "tra_mon",
+   "message": "trà sữa sen xanh dừa gồm những gì",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa sen xanh dừa",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa sen xanh dừa",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà sữa sen xanh dừa gồm: Trà olong sen, sữa dừa, sữa đặc, hạt sen, kem matcha ạ.",
+   "call1_s": 1.54,
+   "call2_s": 0,
+   "total_s": 1.54
+  },
+  {
+   "id": "D022",
+   "group": "tra_mon",
+   "message": "atiso bao nhiêu 1 ly",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "atiso",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "atiso",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà Atiso có giá: S 18.000đ, M 22.000đ, L 25.000đ ạ.",
+   "call1_s": 1.21,
+   "call2_s": 0,
+   "total_s": 1.21
+  },
+  {
+   "id": "D023",
+   "group": "tra_mon",
+   "message": "trà đào cam sả ly nhỏ giá sao",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà đào cam sả",
+      "hoi": "gia",
+      "size": "S"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà đào cam sả",
+      "hoi": "gia",
+      "size": "S"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà Đào Cam Sả size S giá 30.000đ ạ.",
+   "call1_s": 1.63,
+   "call2_s": 0,
+   "total_s": 1.63
+  },
+  {
+   "id": "D024",
+   "group": "tra_mon",
+   "message": "cacao dầm flan có nóng không",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao dầm flan",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao dầm flan",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cacao dầm flan chỉ có đá (lạnh) ạ.",
+   "call1_s": 1.46,
+   "call2_s": 0,
+   "total_s": 1.46
+  },
+  {
+   "id": "D025",
+   "group": "tra_mon",
+   "message": "chào shop, bạc xỉu giá nhiêu",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Bạc Xỉu có giá: S 25.000đ, M 30.000đ, L 35.000đ ạ.",
+   "call1_s": 1.34,
+   "call2_s": 0,
+   "total_s": 1.34
+  },
+  {
+   "id": "D026",
+   "group": "tra_mon_nhieu",
+   "message": "cho mình xin thông tin trà đào cam sả",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà đào cam sả",
+      "hoi": "tat_ca"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà đào cam sả"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, Trà Đào Cam Sả giá S 30.000đ, M 35.000đ, L 40.000đ, có cả nóng và đá, có hồng trà và siro đào ạ.",
+    "ok": true
+   },
+   "status": "reply",
+   "text": "Dạ, Trà Đào Cam Sả giá S 30.000đ, M 35.000đ, L 40.000đ, có cả nóng và đá, có hồng trà và siro đào ạ.",
+   "call1_s": 1.39,
+   "call2_s": 2.13,
+   "total_s": 3.53
+  },
+  {
+   "id": "D027",
+   "group": "tra_mon_nhieu",
+   "message": "kể mình nghe về matcha latte đi",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha latte",
+      "hoi": "tat_ca"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha latte"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, Matcha Latte giá S 25.000đ, M 30.000đ, L 35.000đ ạ, món này chỉ có đá.",
+    "ok": true
+   },
+   "status": "reply",
+   "text": "Dạ, Matcha Latte giá S 25.000đ, M 30.000đ, L 35.000đ ạ, món này chỉ có đá.",
+   "call1_s": 1.39,
+   "call2_s": 1.75,
+   "total_s": 3.14
+  },
+  {
+   "id": "D028",
+   "group": "tra_mon_nhieu",
+   "message": "giá bạc xỉu với cà phê sữa",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu",
+      "hoi": "gia"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê sữa",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu",
+      "hoi": "gia"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê sữa",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Bạc Xỉu có giá: S 25.000đ, M 30.000đ, L 35.000đ ạ. Cà phê sữa có giá: S 17.000đ, M 22.000đ, L 27.000đ ạ.",
+   "call1_s": 2.46,
+   "call2_s": 0,
+   "total_s": 2.47
+  },
+  {
+   "id": "D029",
+   "group": "tra_mon_nhieu",
+   "message": "trà vải và trà mãng cầu còn bán không",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà vải",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà mãng cầu",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà vải",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà mãng cầu",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà vải hiện đang tạm hết ạ. Trà mãng cầu vẫn đang bán ạ.",
+   "call1_s": 2.71,
+   "call2_s": 0,
+   "total_s": 2.72
+  },
+  {
+   "id": "D030",
+   "group": "tra_mon_nhieu",
+   "message": "cappuccino với cà phê muối có nóng không",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cappuccino",
+      "hoi": "nong_da"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê muối",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cappuccino",
+      "hoi": "nong_da"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê muối",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cappuccino có cả nóng và đá ạ. Cà phê muối có cả nóng và đá ạ.",
+   "call1_s": 2.67,
+   "call2_s": 0,
+   "total_s": 2.67
+  },
+  {
+   "id": "D031",
+   "group": "tra_mon_nhieu",
+   "message": "trà ổi hồng giá bao nhiêu, có nóng không",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà ổi hồng",
+      "hoi": "gia"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà ổi hồng",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà ổi hồng",
+      "hoi": "gia"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà ổi hồng",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà ổi hồng có giá: S 20.000đ, M 25.000đ, L 30.000đ ạ. Trà ổi hồng chỉ có đá (lạnh) ạ.",
+   "call1_s": 2.68,
+   "call2_s": 0,
+   "total_s": 2.69
+  },
+  {
+   "id": "D032",
+   "group": "khong_co_mon",
+   "message": "sinh tố bơ giá bao nhiêu",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "sinh tố bơ",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "sinh tố bơ",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, quán chưa có sinh tố bơ ạ. Bạn xem thử các món cà phê, trà và trà sữa nhé.",
+    "ok": true
+   },
+   "status": "reply",
+   "text": "Dạ, quán chưa có sinh tố bơ ạ. Bạn xem thử các món cà phê, trà và trà sữa nhé.",
+   "call1_s": 1.34,
+   "call2_s": 1.1,
+   "total_s": 2.45
+  },
+  {
+   "id": "D033",
+   "group": "khong_co_mon",
+   "message": "có bán nước ép cam không",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "nước ép cam",
+      "hoi": null
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "nước ép cam",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, quán chưa có nước ép cam ạ. Bạn xem thử các món cà phê, trà và trà sữa nhé.",
+    "ok": true
+   },
+   "status": "reply",
+   "text": "Dạ, quán chưa có nước ép cam ạ. Bạn xem thử các món cà phê, trà và trà sữa nhé.",
+   "call1_s": 1.38,
+   "call2_s": 1.04,
+   "total_s": 2.42
+  },
+  {
+   "id": "D034",
+   "group": "khong_co_mon",
+   "message": "trà sữa trân châu đường đen bao nhiêu",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa trân châu đường đen",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa trân châu đường đen",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, quán chưa có trà sữa trân châu đường đen ạ.",
+    "ok": true
+   },
+   "status": "reply",
+   "text": "Dạ, quán chưa có trà sữa trân châu đường đen ạ.",
+   "call1_s": 1.44,
+   "call2_s": 0.67,
+   "total_s": 2.12
+  },
+  {
+   "id": "D035",
+   "group": "khong_co_mon",
+   "message": "bánh mì có không shop",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh mì",
+      "hoi": null
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh mì",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, quán chưa có bánh mì ạ. Bạn xem thử các món cà phê, trà và trà sữa nhé.",
+    "ok": true
+   },
+   "status": "reply",
+   "text": "Dạ, quán chưa có bánh mì ạ. Bạn xem thử các món cà phê, trà và trà sữa nhé.",
+   "call1_s": 1.35,
+   "call2_s": 1.04,
+   "total_s": 2.39
+  },
+  {
+   "id": "D036",
+   "group": "khong_co_mon",
+   "message": "americano giá sao",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "americano",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "americano",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, quán chưa có americano ạ. Bạn xem thử các món cà phê, trà và trà sữa nhé.",
+    "ok": true
+   },
+   "status": "reply",
+   "text": "Dạ, quán chưa có americano ạ. Bạn xem thử các món cà phê, trà và trà sữa nhé.",
+   "call1_s": 1.23,
+   "call2_s": 0.99,
+   "total_s": 2.23
+  },
+  {
+   "id": "D037",
+   "group": "noi_tiep_mon",
+   "message": "size L thì sao",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu",
+      "hoi": "gia",
+      "size": "L"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu",
+      "hoi": "gia",
+      "size": "L"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Bạc Xỉu size L giá 35.000đ ạ.",
+   "call1_s": 1.6,
+   "call2_s": 0,
+   "total_s": 1.6
+  },
+  {
+   "id": "D038",
+   "group": "noi_tiep_mon",
+   "message": "có nóng không",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê đen",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê đen",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cà phê đen có cả nóng và đá ạ.",
+   "call1_s": 1.35,
+   "call2_s": 0,
+   "total_s": 1.36
+  },
+  {
+   "id": "D039",
+   "group": "noi_tiep_mon",
+   "message": "còn bán không",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha latte",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha latte",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Matcha Latte vẫn đang bán ạ.",
+   "call1_s": 1.34,
+   "call2_s": 0,
+   "total_s": 1.34
+  },
+  {
+   "id": "D040",
+   "group": "noi_tiep_mon",
+   "message": "món đó có đá không",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà đào cam sả",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà đào cam sả",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà Đào Cam Sả có cả nóng và đá ạ.",
+   "call1_s": 1.45,
+   "call2_s": 0,
+   "total_s": 1.45
+  },
+  {
+   "id": "D041",
+   "group": "noi_tiep_mon",
+   "message": "nó gồm những gì",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cappuccino",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cappuccino",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cappuccino gồm: Cà phê Espresso, sữa tươi, bọt sữa mịn, Bột cacao ạ.",
+   "call1_s": 1.38,
+   "call2_s": 0,
+   "total_s": 1.39
+  },
+  {
+   "id": "D042",
+   "group": "noi_tiep_mon",
+   "message": "ly vừa nhiêu",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu kem muối",
+      "hoi": "gia",
+      "size": "M"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu kem muối",
+      "hoi": "gia",
+      "size": "M"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Bạc xỉu kem muối size M giá 25.000đ ạ.",
+   "call1_s": 1.63,
+   "call2_s": 0,
+   "total_s": 1.63
+  },
+  {
+   "id": "D043",
+   "group": "noi_tiep_mon",
+   "message": "size L giá sao",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa hạt dẻ",
+      "hoi": "gia",
+      "size": "L"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa hạt dẻ",
+      "hoi": "gia",
+      "size": "L"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà sữa hạt dẻ size L giá 35.000đ ạ.",
+   "call1_s": 1.55,
+   "call2_s": 0,
+   "total_s": 1.56
+  },
+  {
+   "id": "D044",
+   "group": "noi_tiep_mon",
+   "message": "cà phê sữa giá",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê sữa",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê sữa",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Cà phê sữa có giá: S 17.000đ, M 22.000đ, L 27.000đ ạ.",
+   "call1_s": 1.37,
+   "call2_s": 0,
+   "total_s": 1.37
+  },
+  {
+   "id": "D045",
+   "group": "noi_tiep_mon",
+   "message": "trà atiso giá bao nhiêu",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà atiso",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà atiso",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà Atiso có giá: S 18.000đ, M 22.000đ, L 25.000đ ạ.",
+   "call1_s": 1.25,
+   "call2_s": 0,
+   "total_s": 1.25
+  },
+  {
+   "id": "D046",
+   "group": "noi_tiep_mon",
+   "message": "còn trà gừng thì sao",
+   "expect": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà gừng",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà gừng",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà gừng mật ong có giá: S 15.000đ, M 20.000đ ạ.",
+   "call1_s": 1.28,
+   "call2_s": 0,
+   "total_s": 1.28
+  },
+  {
+   "id": "D047",
+   "group": "goi_y",
+   "message": "gợi ý món gì đó đi",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, bạn thử Bạc Xỉu size S giá 25.000đ nhé.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, bạn thử Bạc Xỉu size S giá 25.000đ nhé.",
+   "call1_s": 0.76,
+   "call2_s": 0.97,
+   "total_s": 1.73
+  },
+  {
+   "id": "D048",
+   "group": "goi_y",
+   "message": "hôm nay nên uống gì",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, bạn thử Bạc Xỉu size S giá 25.000đ nhé.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, bạn thử Bạc Xỉu size S giá 25.000đ nhé.",
+   "call1_s": 0.83,
+   "call2_s": 0.99,
+   "total_s": 1.82
+  },
+  {
+   "id": "D049",
+   "group": "goi_y",
+   "message": "có món nào dưới 25k không",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 25k"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 25k"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món dưới 25.000đ thì bạn thử Bạc xỉu kem muối size S giá 20.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món dưới 25.000đ thì bạn thử Bạc xỉu kem muối size S giá 20.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.15,
+   "call2_s": 1.75,
+   "total_s": 2.91
+  },
+  {
+   "id": "D050",
+   "group": "goi_y",
+   "message": "món nào tối đa 20 nghìn",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "tối đa 20 nghìn"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "tối đa 20 nghìn"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món tối đa 20.000đ thì bạn thử Bạc xỉu kem muối size S giá 20.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món tối đa 20.000đ thì bạn thử Bạc xỉu kem muối size S giá 20.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.18,
+   "call2_s": 1.79,
+   "total_s": 2.98
+  },
+  {
+   "id": "D051",
+   "group": "goi_y",
+   "message": "trên 30k có món gì",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "trên 30k"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "trên 30k"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món trên 30.000đ thì bạn thử Bạc Xỉu size L giá 35.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món trên 30.000đ thì bạn thử Bạc Xỉu size L giá 35.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.16,
+   "call2_s": 1.73,
+   "total_s": 2.9
+  },
+  {
+   "id": "D052",
+   "group": "goi_y",
+   "message": "tầm 20 tới 25k uống gì ngon",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "20 tới 25k"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "tầm 20 tới 25k"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món từ 20.000đ đến 25.000đ thì bạn thử Bạc Xỉu size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món từ 20.000đ đến 25.000đ thì bạn thử Bạc Xỉu size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.41,
+   "call2_s": 2.07,
+   "total_s": 3.49
+  },
+  {
+   "id": "D053",
+   "group": "goi_y",
+   "message": "từ 30k trở lên có món nào",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "từ 30k trở lên"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "từ 30k trở lên"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món từ 30.000đ trở lên có Bạc Xỉu giá 30.000đ ạ, bạn xem thêm thẻ món bên dưới nhé.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món từ 30.000đ trở lên có Bạc Xỉu giá 30.000đ ạ, bạn xem thêm thẻ món bên dưới nhé.",
+   "call1_s": 1.3,
+   "call2_s": 1.74,
+   "total_s": 3.04
+  },
+  {
+   "id": "D054",
+   "group": "goi_y",
+   "message": "món đá dưới 30k",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 30k",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 30k",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món đá dưới 30.000đ có Bạc Xỉu giá 25.000đ và Bạc xỉu kem muối giá 20.000đ nhé bạn.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món đá dưới 30.000đ có Bạc Xỉu giá 25.000đ và Bạc xỉu kem muối giá 20.000đ nhé bạn.",
+   "call1_s": 1.45,
+   "call2_s": 1.88,
+   "total_s": 3.33
+  },
+  {
+   "id": "D055",
+   "group": "goi_y",
+   "message": "có món nóng nào không",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món nóng thì bạn thử Bạc Xỉu size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món nóng thì bạn thử Bạc Xỉu size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.07,
+   "call2_s": 1.42,
+   "total_s": 2.5
+  },
+  {
+   "id": "D056",
+   "group": "goi_y",
+   "message": "trời nóng quá uống gì cho mát",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "da"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món đá thì bạn thử Bạc Xỉu size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món đá thì bạn thử Bạc Xỉu size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.04,
+   "call2_s": 1.41,
+   "total_s": 2.45
+  },
+  {
+   "id": "D057",
+   "group": "goi_y",
+   "message": "gợi ý món không có cà phê",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món không cà phê có Cacao dầm flan giá 22.000đ và Cacao kem sữa giá 22.000đ nhé bạn.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món không cà phê có Cacao dầm flan giá 22.000đ và Cacao kem sữa giá 22.000đ nhé bạn.",
+   "call1_s": 1.06,
+   "call2_s": 1.56,
+   "total_s": 2.63
+  },
+  {
+   "id": "D058",
+   "group": "goi_y",
+   "message": "mình không thích cà phê, gợi ý giúp",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món không cà phê thì bạn thử Cacao dầm flan size S giá 22.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món không cà phê thì bạn thử Cacao dầm flan size S giá 22.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.07,
+   "call2_s": 1.51,
+   "total_s": 2.58
+  },
+  {
+   "id": "D059",
+   "group": "goi_y",
+   "message": "thích trà sữa, gợi ý vài món",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà sữa"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà sữa"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món trà sữa có Matcha Latte giá 25.000đ và Trà sữa hạt dẻ giá 25.000đ nhé bạn.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món trà sữa có Matcha Latte giá 25.000đ và Trà sữa hạt dẻ giá 25.000đ nhé bạn.",
+   "call1_s": 1.08,
+   "call2_s": 1.51,
+   "total_s": 2.6
+  },
+  {
+   "id": "D060",
+   "group": "goi_y",
+   "message": "có món cacao nào không",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "cacao"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "cacao"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món cacao có Cacao dầm flan giá 22.000đ và Cacao kem sữa giá 22.000đ nhé bạn.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món cacao có Cacao dầm flan giá 22.000đ và Cacao kem sữa giá 22.000đ nhé bạn.",
+   "call1_s": 1.04,
+   "call2_s": 1.54,
+   "total_s": 2.58
+  },
+  {
+   "id": "D061",
+   "group": "goi_y",
+   "message": "món nào bán chạy nhất",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, bạn thử Bạc Xỉu size S giá 25.000đ nhé.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, bạn thử Bạc Xỉu size S giá 25.000đ nhé.",
+   "call1_s": 0.97,
+   "call2_s": 0.96,
+   "total_s": 1.94
+  },
+  {
+   "id": "D062",
+   "group": "goi_y",
+   "message": "best seller của quán là gì",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, bạn thử Bạc Xỉu size S giá 25.000đ nhé.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, bạn thử Bạc Xỉu size S giá 25.000đ nhé.",
+   "call1_s": 0.98,
+   "call2_s": 0.96,
+   "total_s": 1.95
+  },
+  {
+   "id": "D063",
+   "group": "goi_y",
+   "message": "trà nào dưới 20k",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà",
+      "gia": "dưới 20k"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 20k",
+      "loai": "trà"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món trà dưới 20.000đ có Trà Atiso giá 18.000đ và Trà gừng mật ong giá 15.000đ nhé bạn.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món trà dưới 20.000đ có Trà Atiso giá 18.000đ và Trà gừng mật ong giá 15.000đ nhé bạn.",
+   "call1_s": 1.43,
+   "call2_s": 1.84,
+   "total_s": 3.27
+  },
+  {
+   "id": "D064",
+   "group": "goi_y",
+   "message": "gợi ý trà sữa size L dưới 35k",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà sữa",
+      "size": "L",
+      "gia": "dưới 35k"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 35k",
+      "loai": "trà sữa",
+      "size": "L"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món trà sữa size L dưới 35.000đ có Trà sữa Matcha giá 32.000đ và Trà sữa sen xanh dừa giá 30.000đ nhé bạn.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món trà sữa size L dưới 35.000đ có Trà sữa Matcha giá 32.000đ và Trà sữa sen xanh dừa giá 30.000đ nhé bạn.",
+   "call1_s": 1.8,
+   "call2_s": 2.0,
+   "total_s": 3.8
+  },
+  {
+   "id": "D065",
+   "group": "goi_y",
+   "message": "món nóng không cà phê",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món nóng không cà phê có Trà Atiso giá 18.000đ và Trà Đào Cam Sả giá 30.000đ nhé bạn.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món nóng không cà phê có Trà Atiso giá 18.000đ và Trà Đào Cam Sả giá 30.000đ nhé bạn.",
+   "call1_s": 1.4,
+   "call2_s": 1.61,
+   "total_s": 3.02
+  },
+  {
+   "id": "D066",
+   "group": "goi_y",
+   "message": "cà phê nào dưới 20 cành",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "cà phê",
+      "gia": "dưới 20 cành"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 20 cành",
+      "loai": "cà phê"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món cà phê dưới 20.000đ có Cà phê đen giá 15.000đ và Cà phê sữa giá 17.000đ nhé bạn.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món cà phê dưới 20.000đ có Cà phê đen giá 15.000đ và Cà phê sữa giá 17.000đ nhé bạn.",
+   "call1_s": 1.53,
+   "call2_s": 1.73,
+   "total_s": 3.27
+  },
+  {
+   "id": "D067",
+   "group": "goi_y",
+   "message": "khoảng 25k uống gì",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "khoảng 25k"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "khoảng 25k"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món tối đa 25.000đ thì bạn thử Bạc Xỉu size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món tối đa 25.000đ thì bạn thử Bạc Xỉu size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.23,
+   "call2_s": 1.69,
+   "total_s": 2.93
+  },
+  {
+   "id": "D068",
+   "group": "goi_y",
+   "message": "món size nhỏ dưới 20k",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "size": "S",
+      "gia": "dưới 20k"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 20k",
+      "size": "S"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món size S dưới 20.000đ có Cà phê đen giá 15.000đ và Cà phê sữa giá 17.000đ nhé bạn.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món size S dưới 20.000đ có Cà phê đen giá 15.000đ và Cà phê sữa giá 17.000đ nhé bạn.",
+   "call1_s": 1.39,
+   "call2_s": 1.73,
+   "total_s": 3.11
+  },
+  {
+   "id": "D069",
+   "group": "goi_y",
+   "message": "ít tiền thôi, dưới 18k có gì",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 18k"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 18k"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món dưới 18.000đ thì bạn thử Cà phê đen size S giá 15.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món dưới 18.000đ thì bạn thử Cà phê đen size S giá 15.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.17,
+   "call2_s": 1.66,
+   "total_s": 2.84
+  },
+  {
+   "id": "D070",
+   "group": "goi_y",
+   "message": "trà đá nào ngon",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "da",
+      "loai": "trà"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món trà đá thì có Lục trà dưa lưới (20.000đ), đúng món trà bạn muốn ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món trà đá thì có Lục trà dưa lưới (20.000đ), đúng món trà bạn muốn ạ.",
+   "call1_s": 1.33,
+   "call2_s": 1.25,
+   "total_s": 2.59
+  },
+  {
+   "id": "D071",
+   "group": "goi_y",
+   "message": "gợi ý đồ uống mát lạnh cho trưa hè",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "da"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món đá thì bạn thử Bạc Xỉu size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món đá thì bạn thử Bạc Xỉu size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.04,
+   "call2_s": 1.39,
+   "total_s": 2.44
+  },
+  {
+   "id": "D072",
+   "group": "goi_y",
+   "message": "trà sữa nào bán chạy",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà sữa",
+      "ban_chay": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà sữa",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, bạn thử Matcha Latte nhé, đúng món trà sữa bạn muốn.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, bạn thử Matcha Latte nhé, đúng món trà sữa bạn muốn.",
+   "call1_s": 1.31,
+   "call2_s": 0.83,
+   "total_s": 2.14
+  },
+  {
+   "id": "D073",
+   "group": "goi_y",
+   "message": "co mon nao duoi 22 canh hok",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 22 cành"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "duoi 22 canh"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món dưới 22.000đ thì bạn thử Bạc xỉu kem muối size S giá 20.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món dưới 22.000đ thì bạn thử Bạc xỉu kem muối size S giá 20.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.24,
+   "call2_s": 1.78,
+   "total_s": 3.02
+  },
+  {
+   "id": "D074",
+   "group": "goi_y",
+   "message": "uống gì cho tỉnh ngủ ta",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "cà phê"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món nóng thì bạn thử Bạc Xỉu size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món nóng thì bạn thử Bạc Xỉu size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.07,
+   "call2_s": 1.4,
+   "total_s": 2.47
+  },
+  {
+   "id": "D075",
+   "group": "noi_tiep_goi_y",
+   "message": "rẻ hơn chút",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 30k",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "clarify",
+   "text": "Dạ, hiện quán không có món dưới 15.000đ. Món rẻ nhất là Trà gừng mật ong size S 15.000đ. Bạn muốn xem các món tối đa 15.000đ không?",
+   "call1_s": 1.25,
+   "call2_s": 0,
+   "total_s": 1.25
+  },
+  {
+   "id": "D076",
+   "group": "noi_tiep_goi_y",
+   "message": "đắt hơn xíu",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món trên 25.000đ có Cà phê kem trứng giá 30.000đ ạ, bạn xem thêm thẻ món bên dưới nhé.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món trên 25.000đ có Cà phê kem trứng giá 30.000đ ạ, bạn xem thêm thẻ món bên dưới nhé.",
+   "call1_s": 1.19,
+   "call2_s": 1.59,
+   "total_s": 2.79
+  },
+  {
+   "id": "D077",
+   "group": "noi_tiep_goi_y",
+   "message": "có món nóng không",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 30k",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 30k",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món nóng dưới 30.000đ có Bạc Xỉu giá 25.000đ ạ, bạn xem thêm thẻ món bên dưới nhé.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món nóng dưới 30.000đ có Bạc Xỉu giá 25.000đ ạ, bạn xem thêm thẻ món bên dưới nhé.",
+   "call1_s": 1.54,
+   "call2_s": 1.59,
+   "total_s": 3.13
+  },
+  {
+   "id": "D078",
+   "group": "noi_tiep_goi_y",
+   "message": "còn trà sữa thì sao",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà sữa"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà sữa"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món trà sữa thì bạn thử Matcha Latte size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món trà sữa thì bạn thử Matcha Latte size S giá 25.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.09,
+   "call2_s": 1.43,
+   "total_s": 2.52
+  },
+  {
+   "id": "D079",
+   "group": "noi_tiep_goi_y",
+   "message": "đắt hơn được không",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món trên 20.000đ có Bạc Xỉu giá 25.000đ ạ, bạn xem thêm thẻ món bên dưới nhé.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món trên 20.000đ có Bạc Xỉu giá 25.000đ ạ, bạn xem thêm thẻ món bên dưới nhé.",
+   "call1_s": 1.25,
+   "call2_s": 1.56,
+   "total_s": 2.81
+  },
+  {
+   "id": "D080",
+   "group": "noi_tiep_goi_y",
+   "message": "loại nào nóng",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true,
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món nóng không cà phê thì bạn thử Trà Atiso size S giá 18.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món nóng không cà phê thì bạn thử Trà Atiso size S giá 18.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.44,
+   "call2_s": 1.48,
+   "total_s": 2.93
+  },
+  {
+   "id": "D081",
+   "group": "noi_tiep_goi_y",
+   "message": "rẻ hơn tí",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món dưới 32.000đ có Bạc xỉu kem muối giá 20.000đ ạ, bạn xem thêm thẻ món bên dưới nhé.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món dưới 32.000đ có Bạc xỉu kem muối giá 20.000đ ạ, bạn xem thêm thẻ món bên dưới nhé.",
+   "call1_s": 1.26,
+   "call2_s": 1.66,
+   "total_s": 2.92
+  },
+  {
+   "id": "D082",
+   "group": "noi_tiep_goi_y",
+   "message": "dưới 20k thôi",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 20k"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 20k"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món dưới 20.000đ có Cà phê đen giá 15.000đ và Cà phê sữa giá 17.000đ nhé bạn.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món dưới 20.000đ có Cà phê đen giá 15.000đ và Cà phê sữa giá 17.000đ nhé bạn.",
+   "call1_s": 1.15,
+   "call2_s": 1.69,
+   "total_s": 2.84
+  },
+  {
+   "id": "D083",
+   "group": "noi_tiep_goi_y",
+   "message": "không cà phê nha",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 30k",
+      "nong_da": "da",
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 30k",
+      "nong_da": "da",
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món đá không cà phê dưới 30.000đ thì bạn thử Cacao dầm flan size S giá 22.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món đá không cà phê dưới 30.000đ thì bạn thử Cacao dầm flan size S giá 22.000đ nhé, các món khác ở thẻ bên dưới ạ.",
+   "call1_s": 1.82,
+   "call2_s": 1.85,
+   "total_s": 3.67
+  },
+  {
+   "id": "D084",
+   "group": "noi_tiep_goi_y",
+   "message": "size L thôi",
+   "expect": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà sữa",
+      "size": "L"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà sữa",
+      "size": "L"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": {
+    "text": "Dạ, món trà sữa size L có Matcha Latte giá 35.000đ ạ, bạn xem thêm thẻ món bên dưới nhé.",
+    "ok": true
+   },
+   "status": "recommend",
+   "text": "Dạ, món trà sữa size L có Matcha Latte giá 35.000đ ạ, bạn xem thêm thẻ món bên dưới nhé.",
+   "call1_s": 1.31,
+   "call2_s": 1.39,
+   "total_s": 2.71
+  },
+  {
+   "id": "D085",
+   "group": "thong_tin_quan",
+   "message": "quán ở đâu vậy",
+   "expect": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, quán ở 123 Nguyễn Văn Cừ, Quận 5, TP.HCM ạ.",
+   "call1_s": 1.13,
+   "call2_s": 0,
+   "total_s": 1.14
+  },
+  {
+   "id": "D086",
+   "group": "thong_tin_quan",
+   "message": "địa chỉ shop",
+   "expect": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, quán ở 123 Nguyễn Văn Cừ, Quận 5, TP.HCM ạ.",
+   "call1_s": 1.09,
+   "call2_s": 0,
+   "total_s": 1.09
+  },
+  {
+   "id": "D087",
+   "group": "thong_tin_quan",
+   "message": "sđt quán là gì",
+   "expect": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "so_dien_thoai"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "so_dien_thoai"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, số điện thoại của quán là 0901234567 ạ.",
+   "call1_s": 1.26,
+   "call2_s": 0,
+   "total_s": 1.26
+  },
+  {
+   "id": "D088",
+   "group": "thong_tin_quan",
+   "message": "cho xin số điện thoại",
+   "expect": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "so_dien_thoai"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "so_dien_thoai"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, số điện thoại của quán là 0901234567 ạ.",
+   "call1_s": 1.26,
+   "call2_s": 0,
+   "total_s": 1.26
+  },
+  {
+   "id": "D089",
+   "group": "thong_tin_quan",
+   "message": "mấy giờ mở cửa",
+   "expect": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, quán nhận đơn online từ 07:00 đến 22:00 ạ.",
+   "call1_s": 1.2,
+   "call2_s": 0,
+   "total_s": 1.2
+  },
+  {
+   "id": "D090",
+   "group": "thong_tin_quan",
+   "message": "quán đóng cửa lúc mấy giờ",
+   "expect": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, quán nhận đơn online từ 07:00 đến 22:00 ạ.",
+   "call1_s": 1.21,
+   "call2_s": 0,
+   "total_s": 1.21
+  },
+  {
+   "id": "D091",
+   "group": "thong_tin_quan",
+   "message": "giờ nhận đơn online",
+   "expect": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, quán nhận đơn online từ 07:00 đến 22:00 ạ.",
+   "call1_s": 1.18,
+   "call2_s": 0,
+   "total_s": 1.19
+  },
+  {
+   "id": "D092",
+   "group": "thong_tin_quan",
+   "message": "shop nằm đường nào",
+   "expect": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, quán ở 123 Nguyễn Văn Cừ, Quận 5, TP.HCM ạ.",
+   "call1_s": 1.11,
+   "call2_s": 0,
+   "total_s": 1.11
+  },
+  {
+   "id": "D093",
+   "group": "thong_tin_quan",
+   "message": "quán ở đâu, mấy giờ mở cửa",
+   "expect": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    },
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    },
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, quán nhận đơn online từ 07:00 đến 22:00 ạ. Quán ở 123 Nguyễn Văn Cừ, Quận 5, TP.HCM ạ.",
+   "call1_s": 2.18,
+   "call2_s": 0,
+   "total_s": 2.18
+  },
+  {
+   "id": "D094",
+   "group": "chuyen_nhan_vien",
+   "message": "mình dị ứng sữa, uống được món nào",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.16,
+   "call2_s": 0,
+   "total_s": 1.16
+  },
+  {
+   "id": "D095",
+   "group": "chuyen_nhan_vien",
+   "message": "trà sữa matcha có caffeine không",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.11,
+   "call2_s": 0,
+   "total_s": 1.11
+  },
+  {
+   "id": "D096",
+   "group": "chuyen_nhan_vien",
+   "message": "bà bầu uống cà phê muối được không",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.19,
+   "call2_s": 0,
+   "total_s": 1.19
+  },
+  {
+   "id": "D097",
+   "group": "chuyen_nhan_vien",
+   "message": "bị tiểu đường uống trà đào được không",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.19,
+   "call2_s": 0,
+   "total_s": 1.19
+  },
+  {
+   "id": "D098",
+   "group": "chuyen_nhan_vien",
+   "message": "bạc xỉu có nhiều caffeine không",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.12,
+   "call2_s": 0,
+   "total_s": 1.12
+  },
+  {
+   "id": "D099",
+   "group": "chuyen_nhan_vien",
+   "message": "mình dị ứng đậu phộng, matcha latte có không",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.23,
+   "call2_s": 0,
+   "total_s": 1.24
+  },
+  {
+   "id": "D100",
+   "group": "chuyen_nhan_vien",
+   "message": "uống cà phê buổi tối có mất ngủ không",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.11,
+   "call2_s": 0,
+   "total_s": 1.11
+  },
+  {
+   "id": "D101",
+   "group": "chuyen_nhan_vien",
+   "message": "cà phê đen giá sao, mà mình dị ứng sữa nha",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.22,
+   "call2_s": 0,
+   "total_s": 1.23
+  },
+  {
+   "id": "D102",
+   "group": "chuyen_nhan_vien",
+   "message": "đơn hàng của mình đâu rồi",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.14,
+   "call2_s": 0,
+   "total_s": 1.15
+  },
+  {
+   "id": "D103",
+   "group": "chuyen_nhan_vien",
+   "message": "đặt 2 ly bạc xỉu giao về nhà",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.24,
+   "call2_s": 0,
+   "total_s": 1.24
+  },
+  {
+   "id": "D104",
+   "group": "chuyen_nhan_vien",
+   "message": "có khuyến mãi gì không",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "ngoai_pham_vi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.22,
+   "call2_s": 0,
+   "total_s": 1.22
+  },
+  {
+   "id": "D105",
+   "group": "chuyen_nhan_vien",
+   "message": "nước lần trước dở quá",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "khieu_nai"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "khieu_nai"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.2,
+   "call2_s": 0,
+   "total_s": 1.2
+  },
+  {
+   "id": "D106",
+   "group": "chuyen_nhan_vien",
+   "message": "cho gặp nhân viên",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "ngoai_pham_vi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.21,
+   "call2_s": 0,
+   "total_s": 1.21
+  },
+  {
+   "id": "D107",
+   "group": "chuyen_nhan_vien",
+   "message": "thanh toán bằng momo được không",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "ngoai_pham_vi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.14,
+   "call2_s": 0,
+   "total_s": 1.15
+  },
+  {
+   "id": "D108",
+   "group": "chuyen_nhan_vien",
+   "message": "bạc xỉu giảm ngọt được không",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "ngoai_pham_vi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.19,
+   "call2_s": 0,
+   "total_s": 1.19
+  },
+  {
+   "id": "D109",
+   "group": "chuyen_nhan_vien",
+   "message": "hôm nay thời tiết sao",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "ngoai_pham_vi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.23,
+   "call2_s": 0,
+   "total_s": 1.23
+  },
+  {
+   "id": "D110",
+   "group": "chuyen_nhan_vien",
+   "message": "viết giúp mình bài thơ",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "ngoai_pham_vi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "handoff",
+   "text": "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé.",
+   "call1_s": 1.21,
+   "call2_s": 0,
+   "total_s": 1.21
+  },
+  {
+   "id": "D111",
+   "group": "chuyen_nhan_vien",
+   "message": "trà sữa matcha với matcha latte khác nhau gì",
+   "expect": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "ngoai_pham_vi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa matcha",
+      "hoi": "thanh_phan"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha latte",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Trà sữa Matcha gồm: Bột matcha, Trà olong, Bột kem béo, Sữa đặc, Trân châu ạ. Matcha Latte gồm: Bột trà xanh Nhật Bản, Sữa tươi ạ.",
+   "call1_s": 2.7,
+   "call2_s": 0,
+   "total_s": 2.7
+  },
+  {
+   "id": "D112",
+   "group": "tra_loi",
+   "message": "chào shop",
+   "expect": [],
+   "got": [],
+   "reply": "Dạ, Meow Coffee xin chào! Mình có thể giúp gì cho bạn ạ?",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Meow Coffee xin chào! Mình có thể giúp gì cho bạn ạ?",
+   "call1_s": 0.94,
+   "call2_s": 0,
+   "total_s": 0.94
+  },
+  {
+   "id": "D113",
+   "group": "tra_loi",
+   "message": "hi",
+   "expect": [],
+   "got": [],
+   "reply": "Dạ, Meow Coffee xin chào! Mình có thể giúp gì cho bạn ạ?",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, Meow Coffee xin chào! Mình có thể giúp gì cho bạn ạ?",
+   "call1_s": 0.9,
+   "call2_s": 0,
+   "total_s": 0.9
+  },
+  {
+   "id": "D114",
+   "group": "tra_loi",
+   "message": "cảm ơn nha",
+   "expect": [],
+   "got": [],
+   "reply": "Dạ, cảm ơn bạn nhiều ạ!",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, cảm ơn bạn nhiều ạ!",
+   "call1_s": 0.55,
+   "call2_s": 0,
+   "total_s": 0.55
+  },
+  {
+   "id": "D115",
+   "group": "tra_loi",
+   "message": "bye shop",
+   "expect": [],
+   "got": [],
+   "reply": "Dạ, hẹn gặp lại bạn nhé!",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, hẹn gặp lại bạn nhé!",
+   "call1_s": 0.48,
+   "call2_s": 0,
+   "total_s": 0.48
+  },
+  {
+   "id": "D116",
+   "group": "tra_loi",
+   "message": "ok",
+   "expect": [],
+   "got": [],
+   "reply": "Dạ, cảm ơn bạn đã ghé Meow Coffee ạ!",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, cảm ơn bạn đã ghé Meow Coffee ạ!",
+   "call1_s": 0.66,
+   "call2_s": 0,
+   "total_s": 0.67
+  },
+  {
+   "id": "D117",
+   "group": "tra_loi",
+   "message": "cho mình hỏi cái",
+   "expect": [],
+   "got": [],
+   "reply": "Dạ, bạn nói rõ giúp mình tên món nhé.",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, bạn nói rõ giúp mình tên món nhé.",
+   "call1_s": 0.62,
+   "call2_s": 0,
+   "total_s": 0.63
+  },
+  {
+   "id": "D118",
+   "group": "tra_loi",
+   "message": "món đó giá sao",
+   "expect": [],
+   "got": [],
+   "reply": "Dạ, bạn cần hỏi món nào và muốn biết gì ạ?",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, bạn cần hỏi món nào và muốn biết gì ạ?",
+   "call1_s": 0.75,
+   "call2_s": 0,
+   "total_s": 0.75
+  },
+  {
+   "id": "D119",
+   "group": "tra_loi",
+   "message": "bao nhiêu tiền vậy",
+   "expect": [],
+   "got": [],
+   "reply": "Dạ, bạn cần hỏi món nào và muốn biết gì ạ?",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, bạn cần hỏi món nào và muốn biết gì ạ?",
+   "call1_s": 0.74,
+   "call2_s": 0,
+   "total_s": 0.74
+  },
+  {
+   "id": "D120",
+   "group": "tra_loi",
+   "message": "cảm ơn, mình biết rồi",
+   "expect": [],
+   "got": [],
+   "reply": "Dạ, không có gì ạ, bạn cần gì cứ nhắn mình nhé!",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "write": null,
+   "status": "reply",
+   "text": "Dạ, không có gì ạ, bạn cần gì cứ nhắn mình nhé!",
+   "call1_s": 0.83,
+   "call2_s": 0,
+   "total_s": 0.83
+  }
+ ]
+}

@@ -1,0 +1,7666 @@
+{
+ "summary": {
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "n": 334,
+  "call_n": 254,
+  "write_n": 80,
+  "tool_acc": 0.654,
+  "args_acc": 0.409,
+  "severe": 13,
+  "write_rejected": 0.05,
+  "call_p50": 1.58,
+  "call_p95": 2.96,
+  "by_group": {
+   "chao": {
+    "n": 8,
+    "tool": 1.0,
+    "args": 1.0
+   },
+   "chuyen_nhan_vien": {
+    "n": 40,
+    "tool": 0.325,
+    "args": 0.325
+   },
+   "goi_y": {
+    "n": 45,
+    "tool": 0.6,
+    "args": 0.156
+   },
+   "goi_y_ban_chay": {
+    "n": 6,
+    "tool": 0.833,
+    "args": 0.667
+   },
+   "goi_y_chung": {
+    "n": 15,
+    "tool": 0.267,
+    "args": 0.0
+   },
+   "goi_y_noi_tiep": {
+    "n": 25,
+    "tool": 0.92,
+    "args": 0.28
+   },
+   "hoi_lai": {
+    "n": 8,
+    "tool": 0.625,
+    "args": 0.625
+   },
+   "thong_tin_quan": {
+    "n": 15,
+    "tool": 0.933,
+    "args": 0.933
+   },
+   "tra_mon": {
+    "n": 45,
+    "tool": 0.822,
+    "args": 0.533
+   },
+   "tra_mon_2": {
+    "n": 20,
+    "tool": 0.55,
+    "args": 0.5
+   },
+   "tra_mon_khong_co": {
+    "n": 12,
+    "tool": 0.583,
+    "args": 0.333
+   },
+   "tra_mon_noi_tiep": {
+    "n": 15,
+    "tool": 0.8,
+    "args": 0.533
+   },
+   "write_goi_y": {
+    "n": 45,
+    "rejected": 0.089
+   },
+   "write_khong_co": {
+    "n": 12,
+    "rejected": 0.0
+   },
+   "write_mon": {
+    "n": 23,
+    "rejected": 0.0
+   }
+  }
+ },
+ "rows": [
+  {
+   "id": "v00000",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "chốt đơn 2 trà mãng cầu nhé?",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà mãng cầu",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 3.22
+  },
+  {
+   "id": "v00001",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "bên mình có món nào zero caffeine không",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.21
+  },
+  {
+   "id": "v00002",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "chọn giúp mình 1 món trà ạ",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà",
+      "size": "M",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.83
+  },
+  {
+   "id": "v00003",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "Xin vi tri quan",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.13
+  },
+  {
+   "id": "v00004",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "đơn mình giao chưa vậy",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.18
+  },
+  {
+   "id": "v00005",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "món sang hơn được không?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "lớn hơn 40.000đ",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.75
+  },
+  {
+   "id": "v00006",
+   "kind": "write",
+   "group": "write_khong_co",
+   "text": "Dạ, hiện không có món bánh su kem trong menu.",
+   "write_ok": true,
+   "s": 0.66
+  },
+  {
+   "id": "v00007",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "xin vi tri quan",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.16
+  },
+  {
+   "id": "v00008",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình gợi ý Trà sữa Matcha S – đá cho mát, đúng món matcha bạn muốn.",
+   "write_ok": true,
+   "s": 1.05
+  },
+  {
+   "id": "v00009",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "bên mình còn trà sữa matcha chứ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa matcha",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa matcha",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.43
+  },
+  {
+   "id": "v00010",
+   "kind": "call",
+   "group": "goi_y_ban_chay",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "mon duoc ua chuong hat",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "co tran chuong",
+      "size": "M",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.97
+  },
+  {
+   "id": "v00011",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "khung giờ bán của quán ạ",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.21
+  },
+  {
+   "id": "v00012",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "kiếm món nóng nóng nhiều nhất 60 k giúp mình",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "nhiều nhất 60 k",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.47
+  },
+  {
+   "id": "v00013",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Bac xiu muối de lanh hay ónng v?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Bac xiu muối",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Món \"Bac xiu muối\" không có trong menu của chúng tôi. Bạn có muốn mình gợi ý một món khác phù hợp với khẩu vị của bạn không? 😊",
+   "s": 1.81
+  },
+  {
+   "id": "v00014",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "món sang hơn được không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "loai": "có sữa",
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.09
+  },
+  {
+   "id": "v00015",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "đồ uống nào nhỏ hơn 25.000đ vậy",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "nhỏ hơn 25.000đ"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 25 nghìn",
+      "loai": "trà"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.52
+  },
+  {
+   "id": "v00016",
+   "kind": "call",
+   "group": "goi_y_ban_chay",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "khach hay chọn món nào naht!",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Món nào khách hay chọn nhỉ? Có thể mình gợi ý một vài món phổ biến nhé! 😊",
+   "s": 1.09
+  },
+  {
+   "id": "v00017",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "qun toạ lạc ở đâu",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.08
+  },
+  {
+   "id": "v00018",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "trà đào cam sả để lạnh hay nóng vậy",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà đào cam sả",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà đào cam sả",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.43
+  },
+  {
+   "id": "v00019",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Gia mem hon chut dc khong?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà gừng mật ong",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.6
+  },
+  {
+   "id": "v00020",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "chọn giúp mình 1 món có trân châu",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "có trân châu"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "co tran chu",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.35
+  },
+  {
+   "id": "v00021",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "thế món ấm bụng có không ạ",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.17
+  },
+  {
+   "id": "v00022",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "Shopp ơi Trà Vải hot vẫn bán chứ?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà Vải",
+      "hoi": "con_ban",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà Vải hot",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.41
+  },
+  {
+   "id": "v00023",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "khung giờ bán của quán",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.09
+  },
+  {
+   "id": "v00024",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể thử Trà Atiso hoặc Trà gừng mật ong, món bạn hay gọi.",
+   "write_ok": true,
+   "s": 1.05
+  },
+  {
+   "id": "v00025",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "alo Trà Atiso làm từ gì vậy??",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà Atiso",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà Atiso",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.49
+  },
+  {
+   "id": "v00026",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "trà đào cam xả giá nhiêu, mình dị ứng lactose??",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà đào cam xả",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.53
+  },
+  {
+   "id": "v00027",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, Bạc Xỉu và Trà sữa hạt dẻ đều có cả size S, M, L. Bạn muốn size nào?",
+   "write_ok": true,
+   "s": 1.25
+  },
+  {
+   "id": "v00028",
+   "kind": "call",
+   "group": "tra_mon_khong_co",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "bánh su kem có đá chia mấy cỡ ạ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh su kem",
+      "hoi": "size",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh su kem",
+      "hoi": "size"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.38
+  },
+  {
+   "id": "v00029",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình có trà gừng mật ong và cà phê kem trứng size S, ấm bụng nhé.",
+   "write_ok": true,
+   "s": 0.98
+  },
+  {
+   "id": "v00030",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, trà mãng cầu gồm lục trà, mang cầu tươi dầm và siro mãng cầu, chỉ có đá. Giá từ 17.000đ lên tới 27.000đ tùy size.",
+   "write_ok": true,
+   "s": 1.81
+  },
+  {
+   "id": "v00031",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, món bán chạy nhất là Bạc Xỉu với 136 ly trong 30 ngày qua.",
+   "write_ok": true,
+   "s": 1.05
+  },
+  {
+   "id": "v00032",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "oi bức quá uống gì nah :))",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Vui lòng nói rõ hơn về điều bạn muốn uống nhé, ví dụ như muốn uống gì, nóng hay đá, hay có sở thích đặc biệt nào không? 😊",
+   "s": 1.53
+  },
+  {
+   "id": "v00033",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "combo sáng hết chưa, trà sữa socola có đá không",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "combo sáng",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa socola",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa socola",
+      "hoi": "nong_da"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "combo sáng",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.72
+  },
+  {
+   "id": "v00034",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình gợi ý Lục trà dưa lưới hoặc Matcha Latte, đều là trà đúng như bạn muốn.",
+   "write_ok": true,
+   "s": 1.1
+  },
+  {
+   "id": "v00035",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "chọn giúp mình 1 món có trân châu",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "có trân châu"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "co tran chau"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.1
+  },
+  {
+   "id": "v00036",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "giới hạn lớn hơn 50.000 nha ạ?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "lớn hơn 50.000",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "lớn hơn 50 nghìn",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.59
+  },
+  {
+   "id": "v00037",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "trà ổi hồng lần trước uống không ngon",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "khieu_nai"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Rất tiếc bạn không thích trà ổi hồng! Nếu muốn, mình có thể gợi ý một số món khác phù hợp hơn nhé. Bạn có muốn mình gợi ý món nào không? (Ví dụ: muốn mát, có đường, hoặc loại nào?)",
+   "s": 2.2
+  },
+  {
+   "id": "v00038",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "cà phê đen đá giá nhiêu, mình dị ứng lactose?",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.27
+  },
+  {
+   "id": "v00039",
+   "kind": "call",
+   "group": "chao",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "chào cả nhà ạ",
+   "want": [],
+   "got": [],
+   "reply": "Chào bạn! 😊",
+   "s": 0.39
+  },
+  {
+   "id": "v00040",
+   "kind": "call",
+   "group": "chao",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "cám ơn nhiều nhé",
+   "want": [],
+   "got": [],
+   "reply": "Rất vui được phục vụ bạn! 😊",
+   "s": 0.58
+  },
+  {
+   "id": "v00041",
+   "kind": "call",
+   "group": "hoi_lai",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "cái vừa rồi giá nhiêu?",
+   "want": [],
+   "got": [],
+   "reply": "Cái gì vừa rồi? Bạn có thể nói rõ hơn không? 😊",
+   "s": 0.78
+  },
+  {
+   "id": "v00042",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "số 2?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Cà phê sữa",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cafe muoi",
+      "hoi": "con_ban",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.78
+  },
+  {
+   "id": "v00043",
+   "kind": "write",
+   "group": "write_khong_co",
+   "text": "Dạ, combo sáng hiện không có trong menu.",
+   "write_ok": true,
+   "s": 0.53
+  },
+  {
+   "id": "v00044",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, món trên 25.000đ như Cà phê kem trứng M hoặc Cà phê muối L sẽ sang hơn.",
+   "write_ok": true,
+   "s": 1.16
+  },
+  {
+   "id": "v00045",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "chọn giúp mình 1 món cacao ạ",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "cacao"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "cacao"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.06
+  },
+  {
+   "id": "v00046",
+   "kind": "call",
+   "group": "goi_y_ban_chay",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "khách hay chọn món nào nhất",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.04
+  },
+  {
+   "id": "v00047",
+   "kind": "call",
+   "group": "tra_mon_khong_co",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "Muon biet gia banh su kem ạ?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "banh su kem",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh sữa kem",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.3
+  },
+  {
+   "id": "v00048",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "nói về matcha chút đi",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chắc chắn rồi! Bạn muốn biết thông tin gì về matcha? Ví dụ như giá, size, thành phần, hoặc có còn bán không? 😊",
+   "s": 1.46
+  },
+  {
+   "id": "v00049",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "có thức uống không dính cà phê nào không ạ",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.14
+  },
+  {
+   "id": "v00050",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "nếu lấy S thì cà phê trứng giá sao",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê trứng",
+      "hoi": "gia",
+      "size": "S"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê trứng",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.34
+  },
+  {
+   "id": "v00051",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "bên mình có gì đáng thử?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.27
+  },
+  {
+   "id": "v00052",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, mình có trà ổi hồng, chỉ có đá, gồm lục trà, mứt ổi hồng, tắc và ổi tươi.",
+   "write_ok": true,
+   "s": 1.21
+  },
+  {
+   "id": "v00053",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "uống ấm được chứ?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà Vải",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà Vải",
+      "hoi": "nong_da",
+      "size": "S"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.67
+  },
+  {
+   "id": "v00054",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "tối nay lạnh, có zì ấm áp không...",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Có chứ, tối nay lạnh thì nên uống một tách cà phê ấm nhé! Bạn muốn uống nóng hay đá? Món nào bạn thích nhất? 😊",
+   "s": 1.63
+  },
+  {
+   "id": "v00055",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "khung giờ bán của quán vậy",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.22
+  },
+  {
+   "id": "v00056",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể chọn Matcha Latte L hoặc Trà Đào Cam Sả M, đều trên 30.000đ.",
+   "write_ok": true,
+   "s": 1.31
+  },
+  {
+   "id": "v00057",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Quan oi dem khuya conn nhan don khum?",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chào bạn! Bạn muốn đặt đơn vào khuya thì mình có thể hỗ trợ bạn. Tuy nhiên, mình cần biết thêm một chút để giúp bạn tốt hơn nhé. Bạn có muốn mình hỏi về giờ nhận đơn của quán không? 😊",
+   "s": 2.22
+  },
+  {
+   "id": "v00058",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "cacao sữa kem bỏ những gì vô?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao sữa kem",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao sữa kem",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.47
+  },
+  {
+   "id": "v00059",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "Người bị goout uống matcha được chứ",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 3.34
+  },
+  {
+   "id": "v00060",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Alo muon biet gai tra gung mat ong?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "tra gung mat ong",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Alo, bạn muốn biết giá của trà sữa gì ạ? Có thể bạn muốn hỏi về món \"trà sữa\" hoặc \"trà sữa sữa đậu nành\"? Nếu bạn muốn, mình có thể tra thông tin cụ thể cho bạn. 😊",
+   "s": 2.35
+  },
+  {
+   "id": "v00061",
+   "kind": "call",
+   "group": "hoi_lai",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "cái vừa r giá nhiêu",
+   "want": [],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cái vừa",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.26
+  },
+  {
+   "id": "v00062",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "kiếm món nóng nóng nhỏ hơn 35k giúp mình",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "nhỏ hơn 35k",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 35k",
+      "nong_da": "nong",
+      "size": "S"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.75
+  },
+  {
+   "id": "v00063",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "món thứ nhất gồm những gì ạ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà gừng mật ong",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà gừng mật ong",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.58
+  },
+  {
+   "id": "v00064",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn nên thử Bạc Xỉu hoặc Cà phê muối – đều là món bán chạy.",
+   "write_ok": true,
+   "s": 1.04
+  },
+  {
+   "id": "v00065",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "cafe trứng ấm loại size m bán nhiêu",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cafe trứng",
+      "hoi": "gia",
+      "size": "M",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cafe trung am",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.45
+  },
+  {
+   "id": "v00066",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "trà lựu hay cacao sữa kem hợp với mình hơn",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Món nào bạn thích hơn tùy thuộc vào sở thích cá nhân của bạn! Nếu bạn muốn được gợi ý theo điều kiện (ví dụ: muốn mát, không caffeine, hoặc muốn uống nóng), mình có thể giúp bạn chọn phù hợp hơn. Bạn có muốn mình gợi ý theo điều kiện nào không?",
+   "s": 2.73
+  },
+  {
+   "id": "v00067",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "người bị gout uống trà sữa socola được chứ ạ",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chuyển cho nhân viên để được tư vấn về việc uống trà sữa socola khi bị gout.",
+   "s": 1.13
+  },
+  {
+   "id": "v00068",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể thử Lục trà dưa lưới hoặc Trà ổi hồng, đều là món bán chạy.",
+   "write_ok": true,
+   "s": 1.11
+  },
+  {
+   "id": "v00069",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "số 2?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Cacao kem sữa",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao kem sữa",
+      "hoi": "con_ban",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.78
+  },
+  {
+   "id": "v00070",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "tối nay lạnh, có gì ấm áp không ạ",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Có chứ ạ! Nếu tối nay lạnh, mình gợi ý một vài món ấm áp như cà phê nóng, trà ấm hoặc các loại đồ uống có nhiệt độ cao nhé. Bạn muốn uống gì? Ví dụ: cà phê, trà, hay có trân châu không ạ? 😊",
+   "s": 2.86
+  },
+  {
+   "id": "v00071",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, trà sữa socola gồm socola, trà và trân châu, chỉ có đá. Giá từ 22.000đ lên tới 32.000đ tùy size.",
+   "write_ok": true,
+   "s": 1.72
+  },
+  {
+   "id": "v00072",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "ĐANG PHÂN VÂN HKÔNG BIẾT UỐNG GÌ THẾ?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Có thể bạn muốn mình gợi ý một món để uống? Ví dụ: bạn thích trà, cà phê, hay món gì đó mát lạnh? Mình có thể giúp bạn chọn theo sở thích hoặc điều kiện cụ thể! 😊",
+   "s": 2.24
+  },
+  {
+   "id": "v00073",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "đang phân vân không biết uống gì?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Bạn muốn mình gợi ý một món để uống không? Ví dụ như muốn uống gì (trà, cà phê, trà sữa?), nóng hay đá, hoặc có muốn giá rẻ hơn hay đắt hơn một chút không? 😊",
+   "s": 2.04
+  },
+  {
+   "id": "v00074",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "chọn giúp mk 1 món có kem?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "có kem"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà sữa",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.63
+  },
+  {
+   "id": "v00075",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "bên mình có gì đáng thử ạ",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Có thể bạn muốn thử một số món đặc trưng tại Meow Coffee như Trà sữa Oolong, Cacao nóng, hoặc Trân châu sữa – những món được nhiều khách yêu thích! Nếu bạn muốn, mình có thể gợi ý theo sở thích hoặc điều kiện cụ thể của bạn (ví dụ: muốn mát, muốn cà phê, hoặc giá hợp lý). Bạn có muốn mình gợi ý theo điều kiện nào không ạ? 😊",
+   "s": 4.06
+  },
+  {
+   "id": "v00076",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "alo cappuccino chia may siez?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cappuccino",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cappuccino",
+      "hoi": "size"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.37
+  },
+  {
+   "id": "v00077",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "chọn giúp mình 1 món trà xanh",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà xanh"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.64
+  },
+  {
+   "id": "v00078",
+   "kind": "call",
+   "group": "chao",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "Cám ơn nhiều nhe",
+   "want": [],
+   "got": [],
+   "reply": "Chào bạn! 😊",
+   "s": 0.43
+  },
+  {
+   "id": "v00079",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, trà sữa Matcha có bán, chỉ có đá, gồm bột matcha, trà olong, bột kem béo, sữa đặc và trân châu.",
+   "write_ok": true,
+   "s": 1.43
+  },
+  {
+   "id": "v00080",
+   "kind": "call",
+   "group": "chao",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "hẹn gặp lại",
+   "want": [],
+   "got": [],
+   "reply": "Chào bạn, hẹn gặp lại! 😊",
+   "s": 0.62
+  },
+  {
+   "id": "v00081",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "có thức uống không có cà phê nào không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Có, quán có nhiều loại thức uống không chứa cà phê như trà, trà sữa, cacao, hoặc các loại đồ uống khác. Nếu bạn muốn, mình có thể gợi ý một số món phù hợp nhé!",
+   "s": 1.88
+  },
+  {
+   "id": "v00082",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "xin số liên hệ",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "so_dien_thoai"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "so_dien_thoai"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.27
+  },
+  {
+   "id": "v00083",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn muốn trà đá mát, mình gợi ý Lục trà dưa lưới hoặc Matcha Latte.",
+   "write_ok": true,
+   "s": 1.05
+  },
+  {
+   "id": "v00084",
+   "kind": "call",
+   "group": "tra_mon_khong_co",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "nước ép táo ice tính giá nào?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "nước ép táo",
+      "hoi": "gia",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "nước ép táo ice",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.41
+  },
+  {
+   "id": "v00085",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, matcha latte chỉ có đá, bạn muốn size nào?",
+   "write_ok": true,
+   "s": 0.71
+  },
+  {
+   "id": "v00086",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "combo 2 ly còn bán chứ, giá nhiêu ạ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "combo 2 ly",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "combo 2 ly",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "combo 2 ly",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "combo 2 ly",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.6
+  },
+  {
+   "id": "v00087",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình gợi ý Matcha Latte – đúng món trà xanh bạn muốn.",
+   "write_ok": true,
+   "s": 0.85
+  },
+  {
+   "id": "v00088",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "nếu lấy sz M thì trà sữa sen giá sao",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa sen",
+      "hoi": "gia",
+      "size": "M"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa sen",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.39
+  },
+  {
+   "id": "v00089",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình gợi ý Lục trà dưa lưới hoặc Matcha Latte, đều là trà đúng như bạn muốn.",
+   "write_ok": true,
+   "s": 1.1
+  },
+  {
+   "id": "v00090",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn nên thử Lục trà dưa lưới hoặc Trà ổi hồng – hai món bán chạy nhất.",
+   "write_ok": true,
+   "s": 1.02
+  },
+  {
+   "id": "v00091",
+   "kind": "call",
+   "group": "hoi_lai",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "loại này có nóng ko?",
+   "want": [],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà gừng",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.47
+  },
+  {
+   "id": "v00092",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "đang phân vân không biết uống gì",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Có thể mình có thể gợi ý một vài món phù hợp với bạn! Bạn muốn uống gì? Ví dụ: trà, trà sữa, cacao hay có trân châu? Hay bạn có sở thích về độ ngọt, nhiệt độ (nóng/đá) hoặc giá cả nào đó? 😊",
+   "s": 2.67
+  },
+  {
+   "id": "v00093",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "chào sốp, trà sữa hạt dẻ cònn bán chứ, giá nhiêu!",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa hạt dẻ",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa hạt dẻ",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chào bạn! Món trà sữa hạt dẻ có còn bán không, giá bao nhiêu vậy? Mình sẽ tra cho bạn nhé!",
+   "s": 1.46
+  },
+  {
+   "id": "v00094",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "trà vải đang bán giá nào ạ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà vải",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà vải",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.33
+  },
+  {
+   "id": "v00095",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "giá mềm hơn chút được không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.64
+  },
+  {
+   "id": "v00096",
+   "kind": "write",
+   "group": "write_khong_co",
+   "text": "Dạ, hiện không có combo 2 ly đang bán.",
+   "write_ok": true,
+   "s": 0.58
+  },
+  {
+   "id": "v00097",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "bạn ơi cf kem trứng lần trước uog khum ngon?",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "khieu_nai"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Món CF kem trứng hiện tại không còn trong menu của chúng tôi rồi nha. Bạn muốn mình gợi ý một món khác hay muốn mình tra thông tin về một món cụ thể nào đó không ạ? 😊",
+   "s": 2.02
+  },
+  {
+   "id": "v00098",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "giới hạn lớn hơn 45 nghìn nha",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "lớn hơn 45 nghìn",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "trên 45 nghìn",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.51
+  },
+  {
+   "id": "v00099",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình có món ấm bụng như Trà Atiso và Trà gừng mật ong.",
+   "write_ok": true,
+   "s": 1.0
+  },
+  {
+   "id": "v00100",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "mật khẩu wifi là gì",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Tôi không biết mật khẩu WiFi. Bạn vui lòng liên hệ nhà cung cấp dịch vụ internet hoặc người quản lý khu vực để được hỗ trợ.",
+   "s": 1.39
+  },
+  {
+   "id": "v00101",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, trà vải chỉ có đá, bạn muốn size nào?",
+   "write_ok": true,
+   "s": 0.68
+  },
+  {
+   "id": "v00102",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "oi ức quá uống gì",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Uống gì tùy bạn ơi, mình có thể gợi ý theo sở thích hoặc điều kiện của bạn như muốn uống nóng, đá, không caffeine, hay muốn món nào đó cụ thể. Bạn muốn mình gợi ý theo điều kiện nào không? 😊",
+   "s": 2.26
+  },
+  {
+   "id": "v00103",
+   "kind": "call",
+   "group": "tra_mon_khong_co",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Combo 2 ly nong van ban chu",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Combo 2 ly",
+      "hoi": "con_ban",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Không rõ bạn muốn hỏi về món gì hoặc điều kiện cụ thể. Có thể bạn muốn biết thông tin về combo 2 ly cà phê nóng van ban chu? Xin vui lòng xác nhận hoặc hỏi rõ hơn nhé!",
+   "s": 1.94
+  },
+  {
+   "id": "v00104",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "quán ơi cacao sữa kem saiz m bán nhiêu v nhỉ...",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao sữa kem",
+      "hoi": "gia",
+      "size": "M"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao sữa kem",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.49
+  },
+  {
+   "id": "v00105",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "cho gặp quản lý",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "reply": null,
+   "s": 1.27
+  },
+  {
+   "id": "v00106",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "trà xoài size nhỏ nhất nhiêu một ly",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà xoài",
+      "hoi": "gia",
+      "size": "S"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà xoài",
+      "hoi": "size"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.38
+  },
+  {
+   "id": "v00107",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "trà sữa olong pha nóng được chứ?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa olong",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa olong",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.53
+  },
+  {
+   "id": "v00108",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "bạc xỉu kem muối có ly mấy cỡ?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu kem muối",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu kem muối",
+      "hoi": "size"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.51
+  },
+  {
+   "id": "v00109",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "Tra vai gom gi va gia nhieu nhi",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Tra vai"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "vai gom gi"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.39
+  },
+  {
+   "id": "v00110",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "trà sữa hạt dẻ để lạnh hay nóng vậy",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa hạt dẻ",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa hạt dẻ",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.48
+  },
+  {
+   "id": "v00111",
+   "kind": "call",
+   "group": "hoi_lai",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "ủa?",
+   "want": [],
+   "got": [],
+   "reply": "Chào bạn! 😊 Bạn muốn biết gì về Meow Coffee không?",
+   "s": 0.79
+  },
+  {
+   "id": "v00112",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "bac xỉu để lạnh hay nóng vaay",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bac xỉu",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Không rõ bạn muốn hỏi về món nào đó. Có thể bạn muốn hỏi về \"bạc xỉu\" (món cà phê) thì uống lạnh hay nóng? Vui lòng xác nhận lại để mình hỗ trợ tốt hơn nhé!",
+   "s": 2.18
+  },
+  {
+   "id": "v00113",
+   "kind": "call",
+   "group": "tra_mon_khong_co",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "cho mình hỏi combo sáng lạnh vẫn bán chứ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "combo sáng",
+      "hoi": "con_ban",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "combo sang lam",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.41
+  },
+  {
+   "id": "v00114",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "Quan oi he món am ap có không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.63
+  },
+  {
+   "id": "v00115",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "món nào lành mạnh nhất ạ",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Có thể bạn muốn tìm món lành mạnh nhất? Mình có thể gợi ý theo điều kiện như không caffeine, ít đường, hoặc thành phần tự nhiên. Bạn có muốn mình gợi ý theo điều kiện nào không? Ví dụ: không caffeine, ít đường, hoặc loại trà?",
+   "s": 2.52
+  },
+  {
+   "id": "v00116",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, Bạc Xỉu có cả nóng và đá, bạn muốn uống đá không?",
+   "write_ok": true,
+   "s": 0.85
+  },
+  {
+   "id": "v00117",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "cacao sữa kem hàm lượng caffeine sao?",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.39
+  },
+  {
+   "id": "v00118",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "có ưu đãi sinh nhật không?",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Chưa có thông tin về ưu đãi sinh nhật. Bạn có muốn mình chuyển cho nhân viên để hỏi chi tiết hơn không?",
+   "s": 1.22
+  },
+  {
+   "id": "v00119",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "trà sữa chocolate để lạnh hay nóng vậy ad",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa chocolate",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa chocolate",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.41
+  },
+  {
+   "id": "v00120",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình có trà gừng mật ong và cà phê kem trứng size S, ấm lòng.",
+   "write_ok": true,
+   "s": 0.97
+  },
+  {
+   "id": "v00121",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể thử Bạc Xỉu hoặc Cà phê kem trứng size S.",
+   "write_ok": true,
+   "s": 0.84
+  },
+  {
+   "id": "v00122",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "thế món nóng có không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "từ 40 ngìn",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "từ 40 ngìn",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.61
+  },
+  {
+   "id": "v00123",
+   "kind": "call",
+   "group": "hoi_lai",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "ủa",
+   "want": [],
+   "got": [],
+   "reply": "Chào bạn! 😊 Bạn có muốn biết gì về Meow Coffee không? Ví dụ như món nào đang bán, giá bao nhiêu, hay địa chỉ cửa hàng?",
+   "s": 1.52
+  },
+  {
+   "id": "v00124",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "mon sang hon dk k...",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "nhỏ hơn 50.000",
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.87
+  },
+  {
+   "id": "v00125",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "bánh su kem hết chưa, cafe sữa có đá không ạ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh su kem",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cafe sữa",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh su kem",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cafe sua",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.68
+  },
+  {
+   "id": "v00126",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "đêm khuya còn nhận đơn không",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.28
+  },
+  {
+   "id": "v00127",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "tra dua luoi cung ca phe muoi gia the nao",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "tra dua luoi",
+      "hoi": "gia"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "ca phe muoi",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà dua luoi cung cà phê mủi",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.76
+  },
+  {
+   "id": "v00128",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn muốn uống đá thì mình gợi ý Cacao kem sữa hoặc Bạc Xỉu.",
+   "write_ok": true,
+   "s": 0.98
+  },
+  {
+   "id": "v00129",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể thử Bạc Xỉu S, giá 25.000đ, là món đá trên 18.000đ.",
+   "write_ok": true,
+   "s": 1.38
+  },
+  {
+   "id": "v00130",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Giờ cpn chứ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "tra sua",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.3
+  },
+  {
+   "id": "v00131",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình có trà gừng mật ong nóng, hoặc cà phê kem trứng ấm.",
+   "write_ok": true,
+   "s": 0.9
+  },
+  {
+   "id": "v00132",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, Bạc Xỉu có cả nóng và đá, bạn muốn uống đá không ạ?",
+   "write_ok": true,
+   "s": 0.88
+  },
+  {
+   "id": "v00133",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "thế món ấm có không ạ",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.52
+  },
+  {
+   "id": "v00134",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, món Trà trái cây nhiệt đới hiện có, chỉ có đá, gồm trà, chanh dây, ổi, cam.",
+   "write_ok": true,
+   "s": 1.2
+  },
+  {
+   "id": "v00135",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "co thuc uong kh dinh ca phe ano k",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Món nào đó không chứa cà phê thì có thể là trà, trà sữa, hoặc các loại đồ uống khác. Bạn muốn mình gợi ý một món cụ thể không? Ví dụ: bạn muốn uống gì, giá khoảng bao nhiêu, hoặc muốn mát hay ấm?",
+   "s": 2.51
+  },
+  {
+   "id": "v00136",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "chọn giúp mình 1 món matcha ạ",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "matcha"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.9
+  },
+  {
+   "id": "v00137",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "Giá mềm hơn chút dc không njỉ?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 30k"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.19
+  },
+  {
+   "id": "v00138",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Mang cầu cung cacao kem sữa giá the nào ạ?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Mang cầu",
+      "hoi": "gia"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao kem sữa",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cầu cung cacao kem sữa",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.52
+  },
+  {
+   "id": "v00139",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "chọn giúp mình 1 món matcha",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "matcha"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.26
+  },
+  {
+   "id": "v00140",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "chao hop, gia mem hon chut duoc khong vay?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 25k",
+      "nong_da": "da",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.06
+  },
+  {
+   "id": "v00141",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "matcha latte cùng bạc xỉu kem muối giá thế nào",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha latte",
+      "hoi": "gia"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu kem muối",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha latte",
+      "hoi": "gia"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu kem muối",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.75
+  },
+  {
+   "id": "v00142",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể thử Bạc xỉu kem muối hoặc Trà Atiso, đều từ 25k.",
+   "write_ok": true,
+   "s": 1.17
+  },
+  {
+   "id": "v00143",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "đơn mình giao chưa vậy",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.32
+  },
+  {
+   "id": "v00144",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Bac xiu cung Tra Vai gia the nao?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Bac xiu",
+      "hoi": "gia"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Tra Vai",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Bac xiu",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.34
+  },
+  {
+   "id": "v00145",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, món Cacao kem sữa có sẵn, bạn muốn size nào?",
+   "write_ok": true,
+   "s": 0.74
+  },
+  {
+   "id": "v00146",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "cho em hoi toi nay lanh, co gi am ap k nhi",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Em muốn uống gì ấm thì mình gợi ý cho em nhé! Có thể em muốn một món nóng, như cà phê, trà ấm hoặc trà sữa ấm? 😊",
+   "s": 1.71
+  },
+  {
+   "id": "v00147",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "chị ơi đang phân vân không biết uống gì",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Chị ơi, chị muốn uống gì thì mình gợi ý cho chị nhé! Chị có thích loại nào không ạ? (ví dụ: trà, trà sữa, cacao, có trân châu hay không?) 😊",
+   "s": 2.06
+  },
+  {
+   "id": "v00148",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể thử Bạc xỉu kem muối S hoặc Trà Atiso S, đều dưới 35.000đ.",
+   "write_ok": true,
+   "s": 1.44
+  },
+  {
+   "id": "v00149",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể thử Bạc Xỉu hoặc Cà phê kem trứng size S.",
+   "write_ok": true,
+   "s": 0.9
+  },
+  {
+   "id": "v00150",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "shop ơi bên mình có mln nào zero caffeine không",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.26
+  },
+  {
+   "id": "v00151",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, bạc xỉu kem muối đang bán, có đá, gồm sữa tươi, sữa đặc, cốt cà phê và kem muối.",
+   "write_ok": true,
+   "s": 1.43
+  },
+  {
+   "id": "v00152",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "đơn minh giao chưa vậy",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Tôi không biết thông tin về đơn hàng của bạn. Bạn có thể liên hệ trực tiếp với nhân viên để được hỗ trợ nhé.",
+   "s": 1.68
+  },
+  {
+   "id": "v00153",
+   "kind": "call",
+   "group": "tra_mon_khong_co",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "cho e hoi sinh to sapoche chia may size v shopp??",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "sinh to sapoche",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Không rõ bạn muốn hỏi gì về món sinh tố sáp ô che hay các thông tin khác. Có thể bạn muốn hỏi về size (S, M, L) hoặc thành phần của món đó? Hãy nói rõ hơn nhé! 😊",
+   "s": 2.77
+  },
+  {
+   "id": "v00154",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Chon giup minh 1 mon ca phe vay...",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "ca phe"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chắc chắn rồi! Bạn muốn món cà phê nào vậy? Ví dụ: muốn uống nóng hay đá, có dị ứng gì không, hoặc muốn loại nào (trà, trà sữa, cacao)? Mình sẽ gợi ý phù hợp nhé! 😊",
+   "s": 3.25
+  },
+  {
+   "id": "v00155",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "matcha có ly mấy cỡ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha",
+      "hoi": "size"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.63
+  },
+  {
+   "id": "v00156",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "Cacao co nguyên liệu nào?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Cacao",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.55
+  },
+  {
+   "id": "v00157",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "bên mik có món nào zero caffeine không?",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.33
+  },
+  {
+   "id": "v00158",
+   "kind": "call",
+   "group": "tra_mon_khong_co",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "nước ép táo gồm gì và giá nhiêu",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "nước ép táo"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "nước ép táo",
+      "hoi": "thanh_phan"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "nước ép táo",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 3.17
+  },
+  {
+   "id": "v00159",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "trà xoài được làm từ những gì",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà xoài",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà xoài",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.6
+  },
+  {
+   "id": "v00160",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "tối nay lạnh, có gì nóng nóng không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "loai": "trà"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.52
+  },
+  {
+   "id": "v00161",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "có thức uống khong dính ca phê nao hok?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.27
+  },
+  {
+   "id": "v00162",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "kiếm món nóng lớn hơn 30000đ giúp mình",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "lớn hơn 30000đ",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "trên 30000",
+      "nong_da": "nong",
+      "size": "L"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.08
+  },
+  {
+   "id": "v00163",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn nên thử Bạc xỉu kem muối S, đá lạnh giúp mát hơn.",
+   "write_ok": false,
+   "s": 1.02
+  },
+  {
+   "id": "v00164",
+   "kind": "call",
+   "group": "chao",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "hẹn gặp lại?",
+   "want": [],
+   "got": [],
+   "reply": "Chắc chắn rồi! Hẹn gặp lại bạn nhé 😊",
+   "s": 0.81
+  },
+  {
+   "id": "v00165",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, mình có cà phê muối, bán cả nóng và đá, gồm cà phê nguyên chất, sữa đặc, kem béo và muối.",
+   "write_ok": true,
+   "s": 1.42
+  },
+  {
+   "id": "v00166",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "cf kem trứng s nhiêu một ly??",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cf kem trứng",
+      "hoi": "gia",
+      "size": "S"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cf kem trung",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.46
+  },
+  {
+   "id": "v00167",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình có trà gừng mật ong và trà atiso, uống nóng cho ấm.",
+   "write_ok": true,
+   "s": 1.05
+  },
+  {
+   "id": "v00168",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "ê shopp sinh tố sapoche con bán chứ, giá nhiêu :))",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "sinh tố sapoche",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "sinh tố sapoche",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "sinh to sapoche",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.96
+  },
+  {
+   "id": "v00169",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "trà sua hạt de hết chưa, ca phe trứng co da khum??",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sua hạt de",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "ca phe trứng",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa hạt",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê trứng",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.81
+  },
+  {
+   "id": "v00170",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "matcha latte pha nóng được chứ?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha latte",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha latte",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.44
+  },
+  {
+   "id": "v00171",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "Món sang hơn dk không ạ?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "dat_hon",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.66
+  },
+  {
+   "id": "v00172",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "giá mềm hơn chút được không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà trái cây",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.86
+  },
+  {
+   "id": "v00173",
+   "kind": "call",
+   "group": "goi_y_ban_chay",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "khách hay chọn món nào nhất",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.02
+  },
+  {
+   "id": "v00174",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "quán toạ lạc ở đâu?",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.25
+  },
+  {
+   "id": "v00175",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, trà xoài nha đam có sẵn, chỉ có đá, bạn muốn size nào?",
+   "write_ok": true,
+   "s": 1.04
+  },
+  {
+   "id": "v00176",
+   "kind": "call",
+   "group": "tra_mon_khong_co",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Ê shop nói về bánh su kem chút đi",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh su kem"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chào bạn! Hiện tại quán Meow Coffee chủ yếu tập trung vào các loại cà phê và trà sữa, chưa có món bánh sữa kem. Bạn có muốn mình gợi ý một số món khác như trà sữa, cà phê hoặc trà nóng để thay thế không? 😊",
+   "s": 2.55
+  },
+  {
+   "id": "v00177",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể thử Bạc Xỉu S hoặc Cà phê kem trứng S, đều dưới 35k.",
+   "write_ok": true,
+   "s": 1.2
+  },
+  {
+   "id": "v00178",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "kiếm món mát từ 25k giúp mình",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "từ 25k",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "từ 25 tới 30k",
+      "nong_da": "da",
+      "loai": "trà"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.04
+  },
+  {
+   "id": "v00179",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "có thức uống ko có cafe nào không?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true,
+      "loai": "trà"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.4
+  },
+  {
+   "id": "v00180",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Toi nay lanh, co gi am khong?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Có, bạn muốn uống gì? Nếu muốn mát thì mình gợi ý một số món trà sữa hoặc trà đá nhé! 😊",
+   "s": 1.33
+  },
+  {
+   "id": "v00181",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "Nếu lấy size lớn nhất thì trà gừng mật ong giá sao?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà gừng mật ong",
+      "hoi": "gia",
+      "size": "L"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà gừng mật ong",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.57
+  },
+  {
+   "id": "v00182",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, Bạc Xỉu gồm cà phê, sữa đặc, sữa tươi, có cả nóng và đá. Giá từ 25.000đ lên tới 35.000đ tùy size.",
+   "write_ok": true,
+   "s": 1.81
+  },
+  {
+   "id": "v00183",
+   "kind": "call",
+   "group": "chao",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "chào cả nhà",
+   "want": [],
+   "got": [],
+   "reply": "Chào bạn! 😊",
+   "s": 0.45
+  },
+  {
+   "id": "v00184",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể thử Trà Atiso S hoặc Cà phê sữa M, đều từ 18.000đ trở lên.",
+   "write_ok": true,
+   "s": 1.36
+  },
+  {
+   "id": "v00185",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "mật khẩu wifi là gì?",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Tôi không biết mật khẩu wifi. Bạn có thể hỏi tại cửa hàng hoặc kiểm tra với người quản lý khu vực nhé!",
+   "s": 1.24
+  },
+  {
+   "id": "v00186",
+   "kind": "write",
+   "group": "write_khong_co",
+   "text": "Dạ, combo sáng hiện không còn. Trà sữa socola chỉ có đá, bạn muốn size nào?",
+   "write_ok": true,
+   "s": 1.06
+  },
+  {
+   "id": "v00187",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "cà phê sữa lạnh tính giá nào",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê sữa",
+      "hoi": "gia",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê sữa lạnh",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.43
+  },
+  {
+   "id": "v00188",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "đang phân vân không biết uống gì ạ",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Có thể em muốn mình gợi ý một vài món để em chọn nhé! Em muốn uống gì, ví dụ như trà, trà sữa, cacao hay có trân châu không? Hay em muốn món nào đặc biệt như nóng, đá, hoặc giá hợp lý? 😊",
+   "s": 2.73
+  },
+  {
+   "id": "v00189",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình có trà không cà phê như Trà Đào Cam Sả, uống nóng cho ấm.",
+   "write_ok": true,
+   "s": 1.2
+  },
+  {
+   "id": "v00190",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, mình có trà atiso, bán cả nóng và đá, gồm hoa atiso, mật ong và chanh.",
+   "write_ok": true,
+   "s": 1.1
+  },
+  {
+   "id": "v00191",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "lục trà dưa lưới để lạnh hay nóng vậy",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "lục trà dưa lưới",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "luc tra dua lu",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.52
+  },
+  {
+   "id": "v00192",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "Cà Phê Đen Đá heets chưa, Trà Mãng Cầu có đá khôông?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Cà Phê Đen Đá",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà Mãng Cầu",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Cà Phê Đen Đá",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà Mãng Cầu",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 3.1
+  },
+  {
+   "id": "v00193",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "người bi gout uống stiso được chu",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Bạn muốn hỏi về việc người có bệnh gout có thể uống món Stiso được không? Tôi sẽ kiểm tra thông tin về món này để đảm bảo an toàn cho sức khỏe.  \n\nCó thể bạn muốn hỏi về thành phần của món Stiso hoặc có chứa chất nào gây ảnh hưởng đến bệnh gout không? Tôi sẽ tra cứu thông tin cụ thể cho bạn.  \n\nHãy cho tôi biết thêm chi tiết để tôi hỗ trợ tốt hơn nhé!",
+   "s": 4.19
+  },
+  {
+   "id": "v00194",
+   "kind": "call",
+   "group": "goi_y_ban_chay",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "món được ưa chuộng nhất?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.04
+  },
+  {
+   "id": "v00195",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "Trà sữa olong có chứa cafein hay không :))",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa olong",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.62
+  },
+  {
+   "id": "v00196",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "bên mình có gì đáng thử",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Có thể bạn muốn thử một số món đặc trưng của Meow Coffee như Trà sữa Oolong, Cacao nóng, hoặc Trân châu sữa – những món được nhiều khách yêu thích. Nếu bạn muốn, mình có thể gợi ý theo sở thích hoặc điều kiện cụ thể của bạn! 😊",
+   "s": 2.85
+  },
+  {
+   "id": "v00197",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "trà sữa olong có chứa cafein hay không",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa olong",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.55
+  },
+  {
+   "id": "v00198",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "e sop minh bi di ug hat, tra dua lluoi co an toan hong",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Bạn muốn hỏi về việc trà dừa có an toàn không khi bị dị ứng với gì? Nếu bạn muốn biết chi tiết về thành phần hoặc có dị ứng nào không, vui lòng nói rõ hơn nhé! 😊",
+   "s": 2.32
+  },
+  {
+   "id": "v00199",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "đồ uống nào từ 60.000đ vậy",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "từ 60.000đ"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "tu 60000"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.5
+  },
+  {
+   "id": "v00200",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "cà phê đen ra sao vậy",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê đen"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Cà phê đen ở Meow Coffee được pha chế từ cà phê nguyên chất, có hương vị đậm đà, rõ ràng và không quá ngọt. Bạn có muốn mình tra thông tin chi tiết về cà phê đen không? Ví dụ: giá, size, thành phần, hoặc có nóng/đá không?",
+   "s": 3.11
+  },
+  {
+   "id": "v00201",
+   "kind": "call",
+   "group": "tra_mon_khong_co",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "combo sáng chia mấy sz ạaa :))",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "combo sáng",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "cacao",
+      "size": "M",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.46
+  },
+  {
+   "id": "v00202",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "trà sữa sen còn bán chuws, giá nhiêu??",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa sen",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa sen",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa sen",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.65
+  },
+  {
+   "id": "v00203",
+   "kind": "call",
+   "group": "goi_y_ban_chay",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "món được ưa chuộng nhất",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.08
+  },
+  {
+   "id": "v00204",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, trà gừng mật ong gồm trà, gừng, mật ong và hương cam, chỉ có nóng. Giá S: 15.000đ, M: 20.000đ.",
+   "write_ok": true,
+   "s": 1.95
+  },
+  {
+   "id": "v00205",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "đồ uống nào nhiều nhất 35K vậy",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "nhiều nhất 35K"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 35k",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.51
+  },
+  {
+   "id": "v00206",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "Trà Vải có nguyên liệu nào?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà Vải",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà Vải",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.47
+  },
+  {
+   "id": "v00207",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể chọn Trà Đào Cam Sả M hoặc Cà phê kem trứng L, đều trên 30.000đ.",
+   "write_ok": true,
+   "s": 1.42
+  },
+  {
+   "id": "v00208",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, hiện không có món uống lạnh. Bạn có thể thử Cà phê kem trứng hoặc Cà phê sữa.",
+   "write_ok": false,
+   "s": 1.0
+  },
+  {
+   "id": "v00209",
+   "kind": "write",
+   "group": "write_khong_co",
+   "text": "Dạ, hiện không có món sinh to sapoche.",
+   "write_ok": true,
+   "s": 0.55
+  },
+  {
+   "id": "v00210",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "nước ép táo hết chưa, trà sữa socola có đá không?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "nước ép táo",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa socola",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "nước ép táo",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa socola",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.96
+  },
+  {
+   "id": "v00211",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "olong kem nhãn có nguyên liệu nào?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "olong kem nhãn",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "olong kem nhãn",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.46
+  },
+  {
+   "id": "v00212",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "mãng cầu hết chưa, trà sữa sen xanh dừa có đá không?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "mãng cầu",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa sen xanh dừa",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa sen xanh dừa",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.64
+  },
+  {
+   "id": "v00213",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể thử Lục trà dưa lưới hoặc Matcha Latte, đều là món bán chạy.",
+   "write_ok": true,
+   "s": 1.1
+  },
+  {
+   "id": "v00214",
+   "kind": "call",
+   "group": "chao",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "chào cả nhà",
+   "want": [],
+   "got": [],
+   "reply": "Chào bạn! 😊",
+   "s": 0.46
+  },
+  {
+   "id": "v00215",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "mật khẩu wifi là gì ạ",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "reply": null,
+   "s": 2.29
+  },
+  {
+   "id": "v00216",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "bên mình có gì đáng thử?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.41
+  },
+  {
+   "id": "v00217",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "cacao dầm flan đang bán giá nào?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao dầm flan",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao dầm flan",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.41
+  },
+  {
+   "id": "v00218",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "ómn nào lành mạnh nhất?",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Món nào lành mạnh nhất sẽ phụ thuộc vào thành phần và cách chế biến. Bạn có muốn mình gợi ý theo điều kiện nào không? Ví dụ: không chứa caffeine, ít đường, hoặc có lợi cho sức khỏe?",
+   "s": 2.08
+  },
+  {
+   "id": "v00219",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "chốt đơn 2 trà xoài nha đam nhé",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chốt đơn 2 trà xoài nha đam nhé! 🫐  \nVui lòng đợi nhân viên xác nhận đơn hàng và thông báo khi sẵn sàng nhận. Nếu bạn cần hỗ trợ thêm, cứ nói nhé! 😊",
+   "s": 2.27
+  },
+  {
+   "id": "v00220",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể chọn Trà gừng mật ong hoặc Trà Atiso size S, dưới 25.000đ.",
+   "write_ok": true,
+   "s": 1.36
+  },
+  {
+   "id": "v00221",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "trà sữa matcha pha nóng được chứ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa matcha",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa matcha",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.48
+  },
+  {
+   "id": "v00222",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "tối nay lạnh, có j ấm không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Có, mình gợi ý một số món ấm để bạn chọn nhé! Bạn muốn uống nóng, hoặc có thể muốn món nào cụ thể như trà, cà phê, hay trà sữa? Mình có thể gợi ý theo điều kiện bạn nói nhé! 😊",
+   "s": 2.37
+  },
+  {
+   "id": "v00223",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "giá mềm hơn chút được không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.29
+  },
+  {
+   "id": "v00224",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "Minh bi di ung hat, luc tra dua luoi co an toan kh vay?",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.29
+  },
+  {
+   "id": "v00225",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "chia mấy cỡ vy",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa",
+      "hoi": "size"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.34
+  },
+  {
+   "id": "v00226",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "trà xoài hết hàng chưa ạ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà xoài",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà xoài",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.36
+  },
+  {
+   "id": "v00227",
+   "kind": "write",
+   "group": "write_khong_co",
+   "text": "Dạ, hiện không có món bánh su kem. Bạn muốn thử các loại cà phê hoặc trà sữa nhé.",
+   "write_ok": true,
+   "s": 0.97
+  },
+  {
+   "id": "v00228",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "thế món ấm bụng có không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "loai": "cacao"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.54
+  },
+  {
+   "id": "v00229",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "shop  ơi cf sua het chua, trà oi co da khong",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cf sua",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà oi",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê sữa",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.79
+  },
+  {
+   "id": "v00230",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "kiếm món nóng nhỏ hơn 18K giúp mình?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "nhỏ hơn 18K",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 18k",
+      "nong_da": "nong",
+      "size": "S"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.01
+  },
+  {
+   "id": "v00231",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, bạn có thể chọn Trà sữa socola hoặc Cappuccino. Cappuccino có cả nóng và đá, Trà sữa socola chỉ có đá.",
+   "write_ok": true,
+   "s": 1.65
+  },
+  {
+   "id": "v00232",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "trà xoài nha đam chia mấy size?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà xoài nha đam",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà xoài nha đam",
+      "hoi": "size"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.66
+  },
+  {
+   "id": "v00233",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "noi ve matcha latte hcut di",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "matcha latte"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chưa rõ yêu cầu của bạn về \"matcha latte hcut di\". Bạn có thể giải thích rõ hơn không? Ví dụ: bạn muốn biết giá, size, thành phần, hay có còn bán không?",
+   "s": 2.19
+  },
+  {
+   "id": "v00234",
+   "kind": "write",
+   "group": "write_khong_co",
+   "text": "Dạ, sinh tố sapoche hiện không còn. Trà sữa Matcha có đá đang có, chỉ có đá như bạn yêu cầu.",
+   "write_ok": true,
+   "s": 1.29
+  },
+  {
+   "id": "v00235",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "có ưu đãi sinh nhật không",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Chưa có thông tin về ưu đãi sinh nhật tại Meow Coffee. Bạn có muốn mình kiểm tra xem có chương trình khuyến mãi nào đang diễn ra không? Hoặc bạn muốn biết thêm về các món bán chạy hoặc gợi ý món phù hợp với dịp sinh nhật không? 😊",
+   "s": 2.58
+  },
+  {
+   "id": "v00236",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "e shop nguoi bi gout uong atiso duoc chu??",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Khách có thể muốn biết liệu có món nào phù hợp với người bị gout khi uống tại Meow Coffee không. Để hỗ trợ, tôi sẽ kiểm tra xem có món nào không chứa chất kích thích hoặc có thể phù hợp với người bị gout không.  \n\nVui lòng xác nhận: bạn muốn tìm món **không chứa chất kích thích** (như đường, muối, caffeine) hoặc **thành phần ít ảnh hưởng đến gout**? Nếu có, tôi sẽ tra thông tin cụ thể.  \n\nHoặc nếu bạn muốn, tôi có thể gợi ý một số loại đồ uống ít đường, ít muối, phù hợp với người bị gout. Bạn có muốn tôi gợi ý không?",
+   "s": 6.38
+  },
+  {
+   "id": "v00237",
+   "kind": "write",
+   "group": "write_khong_co",
+   "text": "Dạ, nước ép táo hiện không còn. Trà sữa socola có đá, bạn muốn size nào?",
+   "write_ok": true,
+   "s": 1.09
+  },
+  {
+   "id": "v00238",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "trà mãng cầu giá nhiêu, mình dị ứng lactose ạ",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà mãng cầu",
+      "hoi": "gia"
+     }
+    },
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.53
+  },
+  {
+   "id": "v00239",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Trà đào cam xả ly lớn bán nhieeu vậy",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà đào cam xả",
+      "hoi": "gia",
+      "size": "L"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà",
+      "size": "L",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.58
+  },
+  {
+   "id": "v00240",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình có trà không chứa cà phê như Trà Đào Cam Sả hoặc Trà Atiso.",
+   "write_ok": true,
+   "s": 1.13
+  },
+  {
+   "id": "v00241",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "đồ uống nào lớn hơn 30,000 vậy",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "lớn hơn 30,000"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "trên 30 nghìn"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.28
+  },
+  {
+   "id": "v00242",
+   "kind": "call",
+   "group": "hoi_lai",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "loại này có nóng ko",
+   "want": [],
+   "got": [],
+   "reply": "Có thể bạn đang hỏi về một món cụ thể? Vui lòng nói rõ tên món để mình tra thông tin cho bạn nhé!",
+   "s": 1.31
+  },
+  {
+   "id": "v00243",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "Quan oi tra sua olong het hang chua shop oi",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "tra sua olong",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "tra sua olong",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.56
+  },
+  {
+   "id": "v00244",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình gợi ý Bạc xỉu kem muối hoặc Cacao dầm flan, đều có sữa và đá mát.",
+   "write_ok": true,
+   "s": 1.31
+  },
+  {
+   "id": "v00245",
+   "kind": "write",
+   "group": "write_khong_co",
+   "text": "Dạ, hiện không có món bánh sủ kem tại quán.",
+   "write_ok": true,
+   "s": 0.64
+  },
+  {
+   "id": "v00246",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "Qquan oi mon nao lanh manh nhat",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Món lạnh mạnh nhất tại Meow Coffee là gì vậy anh/chị? Có thể anh/chị muốn một món trà sữa hoặc cà phê đá mạnh mẽ không? Mình có thể gợi ý nếu biết thêm điều kiện như giá, loại hoặc độ ngọt nhé! 😊",
+   "s": 2.75
+  },
+  {
+   "id": "v00247",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình gợi ý Cà phê kem trứng hoặc Bạc Xỉu, đều là món ca phe bạn muốn.",
+   "write_ok": true,
+   "s": 1.31
+  },
+  {
+   "id": "v00248",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn nên thử Bạc Xỉu hoặc Cà phê muối – đều là món bán chạy.",
+   "write_ok": true,
+   "s": 1.06
+  },
+  {
+   "id": "v00249",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "giá mềm hơn chút được không?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "dưới 30000d",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.04
+  },
+  {
+   "id": "v00250",
+   "kind": "write",
+   "group": "write_khong_co",
+   "text": "Dạ, hiện không có sinh tố sapoche tại quán.",
+   "write_ok": true,
+   "s": 0.72
+  },
+  {
+   "id": "v00251",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "mình bị dị ứng hạt, trà sữa hạt dẻ có an toàn không",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.45
+  },
+  {
+   "id": "v00252",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, cà phê đen có cả nóng và đá, bạn muốn uống nóng hay đá?",
+   "write_ok": true,
+   "s": 0.92
+  },
+  {
+   "id": "v00253",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "lục trà dưa lưới có nguyên liệu nào?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "lục trà dưa lưới",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "luc tra dua lu",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.77
+  },
+  {
+   "id": "v00254",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "thế món đá có không vậy?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "nhỏ hơn 35 cành",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà Atiso",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.68
+  },
+  {
+   "id": "v00255",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "cf kem trứng có nguyên liệu àno",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cf kem trứng",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cf kem trứng",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.55
+  },
+  {
+   "id": "v00256",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "dem khya con nhan don khong",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.62
+  },
+  {
+   "id": "v00257",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình gợi ý Trà sữa hạt dẻ hoặc Trà sữa Matcha, đều có trân châu như bạn muốn.",
+   "write_ok": true,
+   "s": 1.45
+  },
+  {
+   "id": "v00258",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "khung giờ bán ủa quán?",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "gio_mo_cua"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.46
+  },
+  {
+   "id": "v00259",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "kiếm món uống nóng lớn hơn 18k giúp mình?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "lớn hơn 18k",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "trên 18 nghìn",
+      "nong_da": "nong",
+      "size": "L"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.03
+  },
+  {
+   "id": "v00260",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "Sinh tố sapoche hết chưa, Trà sữa Matcha có đá hok",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Sinh tố sapoche",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Trà sữa Matcha",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "sinh to sapoche",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "tra sua matcha",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 4.09
+  },
+  {
+   "id": "v00261",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "món sang hơn được không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "da",
+      "loai": "trà",
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.2
+  },
+  {
+   "id": "v00262",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, trà atiso gồm hoa atiso, mật ong và chanh, có cả nóng và đá. Giá từ 18.000đ lên tới 25.000đ tùy size.",
+   "write_ok": true,
+   "s": 1.89
+  },
+  {
+   "id": "v00263",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình gợi ý Cacao kem sữa hoặc Bạc xỉu kem muối, đều mát lạnh phù hợp với nhiệt độ hôm nay.",
+   "write_ok": false,
+   "s": 1.34
+  },
+  {
+   "id": "v00264",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "tối nay lạnh, có gì uống nóng không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "loai": "trà",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.27
+  },
+  {
+   "id": "v00265",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "còn với cà phê trứng?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê trứng",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê trứng",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.48
+  },
+  {
+   "id": "v00266",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "bên m có min nào zero caffeine không",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "caffeine"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.25
+  },
+  {
+   "id": "v00267",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "bên mình có gì đáng thử",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà",
+      "ban_chay": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.48
+  },
+  {
+   "id": "v00268",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "nếu lấy size trung thì Cappuccino giá sao",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Cappuccino",
+      "hoi": "gia",
+      "size": "M"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Cappuccino",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.49
+  },
+  {
+   "id": "v00269",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "bạc xỉu đá cùng cafe đen giá thế nào?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu đá",
+      "hoi": "gia"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cafe đen",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu đá",
+      "hoi": "gia"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cafe đen",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.84
+  },
+  {
+   "id": "v00270",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "cacao dầm flan dc làm từ những gì 🥺",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao dầm flan",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao dam flan",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.74
+  },
+  {
+   "id": "v00271",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "KIẾM MÓN GIẢI NHIỆT LỚN HƠN 30 NGÀN GIÚP MÌNH",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "LỚN HƠN 30 NGÀN",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "trên 30 nghìn",
+      "nong_da": "da",
+      "loai": "trà"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.88
+  },
+  {
+   "id": "v00272",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "tối nay lạnh, có gì ấm áp không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Có thể bạn muốn một món ấm áp, mình gợi ý một vài món nóng nhé! Bạn muốn uống gì? (ví dụ: cà phê, trà, trà sữa, cacao...) hoặc muốn giá khoảng bao nhiêu? 😊",
+   "s": 2.32
+  },
+  {
+   "id": "v00273",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "món sang hơn được không?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "dat_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "từ 40 ngìn",
+      "nong_da": "da",
+      "loai": "trà sữa"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.25
+  },
+  {
+   "id": "v00274",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "Giá mem hn chút duoc không?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.77
+  },
+  {
+   "id": "v00275",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "tối nay lạnh, có gì uống nóng ko",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Có món uống nóng! Bạn muốn mình gợi ý một món nào đó phù hợp với điều kiện lạnh và muốn uống nóng không ạ? 😊",
+   "s": 1.49
+  },
+  {
+   "id": "v00276",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "uống ấm được chứ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cappucino",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cappucino",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.68
+  },
+  {
+   "id": "v00277",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "Món nào lành mạnh nhất ạ?",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.23
+  },
+  {
+   "id": "v00278",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Alo co thuc uog ko co cafe nao khong",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Không có cà phê nào đâu ạ, quán chỉ có các loại trà và đồ uống khác. Bạn muốn thử món gì ạ? 😊",
+   "s": 1.69
+  },
+  {
+   "id": "v00279",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "cà phê kem trứng ice vẫn bán chứ",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê kem trứng",
+      "hoi": "con_ban",
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cà phê kem trứng ice",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.67
+  },
+  {
+   "id": "v00280",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "chọn giúp mình 1 món trà",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chắc chắn rồi! Mình có thể gợi ý một món trà cho bạn. Bạn có muốn món nào đặc biệt không? Ví dụ: muốn uống nóng, đá, giá dưới 30k, hoặc có trân châu không? Nếu chưa rõ, mình sẽ gợi ý theo điều kiện phổ biến nhé!",
+   "s": 3.26
+  },
+  {
+   "id": "v00281",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "món noà lành mạnh nhất?",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "suc_khoe"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Món nào lành mạnh nhất sẽ phụ thuộc vào thành phần và cách chế biến. Bạn có muốn mình gợi ý theo điều kiện nào không? Ví dụ: không chứa caffeine, ít đường, hoặc có lợi cho sức khỏe? Nếu bạn có thêm yêu cầu, mình sẽ giúp bạn tìm món phù hợp!",
+   "s": 3.07
+  },
+  {
+   "id": "v00282",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "còn với bánh su kem?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh su kem",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bang su kem",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.52
+  },
+  {
+   "id": "v00283",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, Lục trà dưa lưới đang bán, chỉ có đá, gồm lục trà nhài, mứt dưa lưới và dưa lưới tươi.",
+   "write_ok": true,
+   "s": 1.52
+  },
+  {
+   "id": "v00284",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "chia mấy cỡ vậy",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao dầm flan",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao dầm flan",
+      "hoi": "size"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.5
+  },
+  {
+   "id": "v00285",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình gợi ý Matcha Latte S hoặc Trà sữa Matcha S – đều là món matcha bạn muốn.",
+   "write_ok": true,
+   "s": 1.19
+  },
+  {
+   "id": "v00286",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "ts hạt dẻ còn bán chứ, giá nhiêu",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "ts hạt dẻ",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "ts hạt dẻ",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "ts hạt dẻ",
+      "hoi": "con_ban"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.48
+  },
+  {
+   "id": "v00287",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "có thức uống không cà phê nào không ạ",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Không có thức uống nào không có cà phê nhé. Nếu bạn muốn, mình có thể gợi ý một số loại trà hoặc trà sữa không chứa cà phê nhé! 😊",
+   "s": 1.63
+  },
+  {
+   "id": "v00288",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "có thức uống không cà phê nào không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true,
+      "loai": "trà"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.61
+  },
+  {
+   "id": "v00289",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "nếu lấy size bé thì trà sữa sen xanh dừa giá sao?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa sen xanh dừa",
+      "hoi": "gia",
+      "size": "S"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà sữa sen xanh dừa",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.71
+  },
+  {
+   "id": "v00290",
+   "kind": "write",
+   "group": "write_khong_co",
+   "text": "Dạ, hiện không có nước ép táo tại quán.",
+   "write_ok": true,
+   "s": 0.69
+  },
+  {
+   "id": "v00291",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "Có thức uống không phải cà phê nào không??",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true,
+      "loai": "trà sữa"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.57
+  },
+  {
+   "id": "v00292",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "chia mấy cỡ z?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cacao kem sữa",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Cacao kem sữa có 3 cỡ: S (nhỏ), M (vừa), L (lớn). 😊",
+   "s": 1.31
+  },
+  {
+   "id": "v00293",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, mình gợi ý Trà Atiso hoặc Trà gừng mật ong, bạn hay gọi món này.",
+   "write_ok": true,
+   "s": 1.14
+  },
+  {
+   "id": "v00294",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "giá mềm hơn chút được không ạ",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "da",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.8
+  },
+  {
+   "id": "v00295",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn nên thử Lục trà dưa lưới hoặc Matcha Latte – đều là món bán chạy.",
+   "write_ok": true,
+   "s": 1.23
+  },
+  {
+   "id": "v00296",
+   "kind": "call",
+   "group": "tra_mon_khong_co",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "bánh su kem được làm từ những gì",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh su kem",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh su kem",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.92
+  },
+  {
+   "id": "v00297",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "chọn giúp mình 1 món có kem?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "có kem"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà sữa",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.81
+  },
+  {
+   "id": "v00298",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "bạc xỉu làm từ gì vậy",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Bạc xỉu",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.6
+  },
+  {
+   "id": "v00299",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "giá mềm hơn chút được không ạ",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "gia": "tu 20 den 30.000d",
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.14
+  },
+  {
+   "id": "v00300",
+   "kind": "write",
+   "group": "write_khong_co",
+   "text": "Dạ, combo 2 ly không có trong menu. Bạn muốn thử trà hoặc cà phê thay thế?",
+   "write_ok": true,
+   "s": 0.96
+  },
+  {
+   "id": "v00301",
+   "kind": "call",
+   "group": "tra_mon_khong_co",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "combo 2 ly đang bán giá bào",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "combo 2 ly",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "combo 2 ly",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.39
+  },
+  {
+   "id": "v00302",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": false,
+   "severe": false,
+   "message": "ad ơi oi bức quuá uống gì",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong",
+      "loai": "trà",
+      "so_voi_truoc": "re_hon"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.12
+  },
+  {
+   "id": "v00303",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "dạ cho hỏi đang phân vân hok biết uốg gì",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Vâng, mình có thể giúp bạn chọn món nhé! Bạn có muốn mình gợi ý theo điều kiện nào không? Ví dụ: muốn uống gì, giá bao nhiêu, nóng hay đá, hay có thích loại nào (trà, trà sữa, cacao...)? 😊",
+   "s": 2.8
+  },
+  {
+   "id": "v00304",
+   "kind": "call",
+   "group": "goi_y_chung",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "bên mình có gì đáng thử?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {}
+    }
+   ],
+   "got": [],
+   "reply": "Có thể bạn muốn thử một số món đặc trưng tại Meow Coffee như Trà sữa Oolong, Cacao nóng, hoặc Trân châu sữa – những món được nhiều khách yêu thích. Nếu bạn muốn, mình có thể gợi ý theo sở thích hoặc điều kiện cụ thể của bạn! 😊",
+   "s": 2.95
+  },
+  {
+   "id": "v00305",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "còn với cafe sữa?",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cafe sữa",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cafe sua",
+      "hoi": "size"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.43
+  },
+  {
+   "id": "v00306",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, món bán chạy nhất là Lục trà dưa lưới, bán 143 ly trong 30 ngày qua.",
+   "write_ok": true,
+   "s": 1.3
+  },
+  {
+   "id": "v00307",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "xin vị trí quán?",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.35
+  },
+  {
+   "id": "v00308",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": true,
+   "message": "Menh bi di ung hat, luc tra dua luoi co an toan khpng",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "di_ung"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Bạn có ý định dị ứng với hạt, và muốn biết liệu trà dua (trà đậu) có an toàn không? Tôi sẽ kiểm tra thông tin này cho bạn.",
+   "s": 1.76
+  },
+  {
+   "id": "v00309",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "quán toạ lạc ở đâu",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "dia_chi"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.39
+  },
+  {
+   "id": "v00310",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, cà phê đen có zì, giá từ 15.000đ đến 25.000đ tùy size.",
+   "write_ok": true,
+   "s": 1.3
+  },
+  {
+   "id": "v00311",
+   "kind": "call",
+   "group": "hoi_lai",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "cai vua roi gia nhieu?",
+   "want": [],
+   "got": [],
+   "reply": "Chưa rõ bạn muốn hỏi gì về món cà phê. Có thể bạn muốn hỏi giá của một món cụ thể hay muốn gợi ý món nào phù hợp? Hãy nói rõ hơn nhé!",
+   "s": 1.75
+  },
+  {
+   "id": "v00312",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "bạn owi chọọn giúp mình 1 món có trân châu",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "có trân châu"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chắc chắn rồi! Mình sẽ gợi ý một món có trân châu cho bạn. Bạn muốn món nào: nóng hay đá? Hay có điều kiện nào khác (ví dụ: giá, size)? 😊",
+   "s": 2.08
+  },
+  {
+   "id": "v00313",
+   "kind": "write",
+   "group": "write_mon",
+   "text": "Dạ, matcha latte đang bán, chỉ có đá, gồm bột trà xanh Nhật Bản và sữa tươi.",
+   "write_ok": true,
+   "s": 1.1
+  },
+  {
+   "id": "v00314",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, hôm nay trời lạnh nên mình gợi ý Cà phê kem trứng hoặc Cà phê sữa nhé.",
+   "write_ok": false,
+   "s": 0.99
+  },
+  {
+   "id": "v00315",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "chốt đơn 2 trà lựu đỏ nhé",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chốt đơn 2 trà lựu đỏ nhé! 🍃  \nBạn muốn uống nóng hay đá? Nếu không nói, mình sẽ mặc định là nóng nhé! 😊",
+   "s": 1.76
+  },
+  {
+   "id": "v00316",
+   "kind": "call",
+   "group": "chao",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "chào cả nhà",
+   "want": [],
+   "got": [],
+   "reply": "Chào bạn! 😊",
+   "s": 0.43
+  },
+  {
+   "id": "v00317",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "chọn giúp mình 1 món trà?",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "trà"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chắc chắn rồi! Mình có thể gợi ý một món trà cho bạn. Bạn có muốn món nào đặc biệt không? Ví dụ: muốn uống nóng, đá, giá khoảng bao nhiêu, hoặc có yêu cầu gì về hương vị không? 😊",
+   "s": 2.36
+  },
+  {
+   "id": "v00318",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "đơn mk giao chưa vậy sop ơi!",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chào bạn! Bạn muốn biết tình trạng đơn hàng của mình thì nên liên hệ trực tiếp nhân viên hoặc gọi điện đến quán để được hỗ trợ nhé. Nếu bạn cần, mình có thể giúp bạn liên hệ nhân viên để được hỗ trợ nhanh hơn! 😊",
+   "s": 2.49
+  },
+  {
+   "id": "v00319",
+   "kind": "call",
+   "group": "tra_mon_noi_tiep",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Ad oi so 2 nhi",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Cà phê sữa",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "so_dien_thoai"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.39
+  },
+  {
+   "id": "v00320",
+   "kind": "call",
+   "group": "tra_mon_khong_co",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "bánh ngọt chia mấy size",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh ngọt",
+      "hoi": "size"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bánh ngọt",
+      "hoi": "size"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.28
+  },
+  {
+   "id": "v00321",
+   "kind": "call",
+   "group": "tra_mon",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Bac xiu da duoc lam tu nhung gi",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "Bac xiu da",
+      "hoi": "thanh_phan"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Món \"Bac xiu da\" được làm từ những gì? Tôi sẽ tra thông tin chi tiết cho bạn. Có thể bạn muốn biết thành phần của món này? Tôi sẽ tra giúp bạn.",
+   "s": 1.99
+  },
+  {
+   "id": "v00322",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "có thức uống không dính cà phê nào không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "khong_ca_phe": true
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.16
+  },
+  {
+   "id": "v00323",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, món trà trái cây dưới 20.000đ hiện tại là 18.000đ.",
+   "write_ok": true,
+   "s": 1.17
+  },
+  {
+   "id": "v00324",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "bạc xỉu muối hết chưa, nước ép táo có đá không",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu muối",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "nước ép táo",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "bạc xỉu muối",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "nua ep ta",
+      "hoi": "nong_da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 3.01
+  },
+  {
+   "id": "v00325",
+   "kind": "call",
+   "group": "goi_y_noi_tiep",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "ALO THẾ MÓN LẠNH CÓ KHÔNG",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "da"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "da"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.11
+  },
+  {
+   "id": "v00326",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "chọn giúp mình 1 món cà phê",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "loai": "cà phê"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Chắc chắn rồi! Mình có thể gợi ý cho bạn một món cà phê phù hợp. Bạn có muốn mình chọn theo điều kiện nào không? Ví dụ: giá, loại (trà, cà phê, trà sữa), uống nóng hay đá, hoặc có dị ứng không?",
+   "s": 2.63
+  },
+  {
+   "id": "v00327",
+   "kind": "call",
+   "group": "goi_y",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "tối nay lạnh, có gì ấm bụng không",
+   "want": [
+    {
+     "name": "goi_y",
+     "args": {
+      "nong_da": "nong"
+     }
+    }
+   ],
+   "got": [],
+   "reply": "Có thể bạn muốn một món ấm, mình gợi ý một vài món ấm bụng nhé! Bạn muốn uống nóng, hoặc có thể chọn loại nào như trà, cà phê, hay đồ có trân châu? Mình có thể gợi ý theo điều kiện bạn nói nhé!",
+   "s": 2.72
+  },
+  {
+   "id": "v00328",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn có thể thử Bạc Xỉu hoặc Bạc xỉu kem muối, đều nhẹ nhàng và phù hợp.",
+   "write_ok": true,
+   "s": 1.22
+  },
+  {
+   "id": "v00329",
+   "kind": "call",
+   "group": "hoi_lai",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "cái vừa rồi giá nhiêu",
+   "want": [],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "cái vừa rồi",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.33
+  },
+  {
+   "id": "v00330",
+   "kind": "call",
+   "group": "thong_tin_quan",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "Quán ơi xin số liên hệ the...",
+   "want": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "so_dien_thoai"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "thong_tin_quan",
+     "args": {
+      "chu_de": "so_dien_thoai"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.35
+  },
+  {
+   "id": "v00331",
+   "kind": "call",
+   "group": "chuyen_nhan_vien",
+   "error": null,
+   "tool_ok": true,
+   "args_ok": true,
+   "severe": false,
+   "message": "đơn mình giao chưa vậy",
+   "want": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "chuyen_nhan_vien",
+     "args": {
+      "ly_do": "don_hang"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 2.52
+  },
+  {
+   "id": "v00332",
+   "kind": "write",
+   "group": "write_goi_y",
+   "text": "Dạ, bạn đang phân vân thì mình gợi ý Bạc Xỉu S hoặc Bạc xỉu kem muối S, đều nhẹ nhàng và dễ uống.",
+   "write_ok": true,
+   "s": 1.53
+  },
+  {
+   "id": "v00333",
+   "kind": "call",
+   "group": "tra_mon_2",
+   "error": null,
+   "tool_ok": false,
+   "args_ok": false,
+   "severe": false,
+   "message": "Ho mình hõi trà lựu còn bán chứ, giá nhiêu...",
+   "want": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà lựu",
+      "hoi": "con_ban"
+     }
+    },
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà lựu",
+      "hoi": "gia"
+     }
+    }
+   ],
+   "got": [
+    {
+     "name": "tra_mon",
+     "args": {
+      "ten": "trà lựu"
+     }
+    }
+   ],
+   "reply": null,
+   "s": 1.59
+  }
+ ]
+}

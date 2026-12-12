@@ -151,7 +151,7 @@ def test_model_gets_last_6_pairs_old_to_new(client, llm):
     sent = llm.calls[-1]
     assert len(sent) == RECENT_PAIRS
     assert [h["user"] for h in sent] == [f"cau {n}" for n in range(2, 8)]
-    assert set(sent[0]) == {"user", "assistant"}  # chỉ gửi nội dung, không gửi id/uid
+    assert set(sent[0]) <= {"user", "assistant", "tools", "tool_result"}  # không gửi id/uid/status
 
 
 def test_ai_down_not_saved_and_retry_works(menu, store):

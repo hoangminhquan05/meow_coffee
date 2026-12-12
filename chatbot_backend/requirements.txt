@@ -9,3 +9,4 @@ pydantic
 rapidfuzz
 pytest
 aiohttp  # chỉ để test kaggle/proxy.py (proxy chạy trong notebook Kaggle)
+jinja2  # dựng khuôn chat Qwen3 (dataset v5, so với Ollama) — datagen/render_v5.py

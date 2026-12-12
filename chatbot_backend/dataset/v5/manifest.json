@@ -1,0 +1,71 @@
+{
+ "created": "2026-12-11",
+ "seed": 20261211,
+ "sizes": {
+  "train": 3340,
+  "val": 334
+ },
+ "groups": {
+  "train": {
+   "chao": 80,
+   "chuyen_nhan_vien": 400,
+   "goi_y": 450,
+   "goi_y_ban_chay": 60,
+   "goi_y_chung": 150,
+   "goi_y_noi_tiep": 250,
+   "hoi_lai": 80,
+   "thong_tin_quan": 150,
+   "tra_mon": 450,
+   "tra_mon_2": 200,
+   "tra_mon_khong_co": 120,
+   "tra_mon_noi_tiep": 150,
+   "write_goi_y": 450,
+   "write_khong_co": 120,
+   "write_mon": 230
+  },
+  "val": {
+   "chao": 8,
+   "chuyen_nhan_vien": 40,
+   "goi_y": 45,
+   "goi_y_ban_chay": 6,
+   "goi_y_chung": 15,
+   "goi_y_noi_tiep": 25,
+   "hoi_lai": 8,
+   "thong_tin_quan": 15,
+   "tra_mon": 45,
+   "tra_mon_2": 20,
+   "tra_mon_khong_co": 12,
+   "tra_mon_noi_tiep": 15,
+   "write_goi_y": 45,
+   "write_khong_co": 12,
+   "write_mon": 23
+  }
+ },
+ "kinds": {
+  "train": {
+   "call": 2540,
+   "write": 800
+  },
+  "val": {
+   "call": 254,
+   "write": 80
+  }
+ },
+ "sha": {
+  "tools.json": "f06e117d2cf5",
+  "train.jsonl": "506c071ad5db",
+  "train_sft.jsonl": "e64c0feefa57",
+  "val.jsonl": "3631bdba3456",
+  "val_sft.jsonl": "13d6aa2569eb"
+ },
+ "sources": {
+  "datagen/seeds_v5.py": "06d7c45e1c8f",
+  "datagen/build_v5.py": "014ad0a7c4db",
+  "datagen/write_v5.py": "ea8572eca524",
+  "datagen/render_v5.py": "81270fb0084c",
+  "local/qwen3_instruct_2507.jinja": "40c21f34cf67",
+  "app/tools.py": "2d3215432dc6",
+  "app/writer.py": "10bc01490bf8",
+  "fixtures/menu_snapshot.json": "9b216c3b1370"
+ }
+}

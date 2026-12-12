@@ -1,0 +1,8 @@
+# Model meow-tools (cách D: Qwen3-4B-Instruct-2507 fine-tune gọi công cụ) cho Ollama trên máy (LLM_MODE=local).
+# KHÔNG có TEMPLATE: Ollama 0.40 dựng prompt bằng khuôn Jinja nhúng trong GGUF (notebook Colab ghi đúng khuôn
+# local/qwen3_instruct_2507.jinja của model gốc vào GGUF). Kiểm tra: scripts/check_template_v5.py --model meow-tools.
+# Dùng qua scripts/setup_tools_model.ps1 (chép file này cạnh GGUF ngoài repo rồi `ollama create meow-tools`).
+FROM ./meow-tools-q4_k_m.gguf
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|im_start|>"
+PARAMETER temperature 0

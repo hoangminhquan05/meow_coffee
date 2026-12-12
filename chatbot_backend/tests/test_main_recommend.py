@@ -5,6 +5,7 @@ Menu chụp sẵn + FakeLLM đếm số lần gọi + thời tiết / đơn hàn
 
 import json
 import logging
+import time
 import uuid
 
 import pytest
@@ -304,6 +305,69 @@ def test_purchases_read_for_token_uid_only(setup, ids):
         assert a["tabs"]["personal"][0]["reason"].startswith("bạn hay gọi món này")
         assert names(b["tabs"]["personal"])[0] == "Trà sữa hạt dẻ"  # B chưa mua → theo số ly bán
         assert all("bạn hay gọi" not in i["reason"] for i in b["tabs"]["personal"])
+
+
+@pytest.mark.parametrize("weather,bought,used", [
+    (Weather(33), {"Trà mãng cầu": 3}, ["weather", "purchases"]), (Weather(33), {}, ["weather"]),
+    (Weather(26), {"Trà mãng cầu": 1}, ["purchases"]),  # 26 °C không đổi thứ tự
+    (None, {"Trà mãng cầu": 1}, ["purchases"]), (None, {}, [])])
+def test_based_on_lists_only_what_the_cards_used(setup, ids, weather, bought, used):
+    client, _ = setup(weather=FakeWeather(weather),
+                      purchases=FakePurchases({"uid-A": {ids[n]: k for n, k in bought.items()}}))
+    with client:
+        r = send(client, location=LOC, request_id="req-based-0001")
+        assert r["based_on"] == used
+        reasons = " ".join(i["reason"] for i in r["tabs"]["personal"])
+        assert ("trời đang" in reasons) == ("weather" in used)
+        assert ("gọi món này" in reasons) == ("purchases" in used)
+        assert items(client)[0]["based_on"] == used
+        assert send(client, location=LOC, request_id="req-based-0001") == r  # gửi trùng: vẫn đủ trường
+
+
+def test_based_on_is_empty_when_history_was_skipped_or_tab_is_popular(setup):
+    client, _ = setup(purchases=FakePurchases(fail=True), weather=FakeWeather(None))
+    with client:
+        assert send(client, location=LOC)["based_on"] == []
+    client, _ = setup()
+    with client:
+        r = send(client, "món nào bán chạy nhất", location=LOC)
+        assert r["default_tab"] == "popular" and r["based_on"] == []
+
+
+def test_old_history_without_based_on_still_loads(setup):
+    client, deps = setup()
+    with client:
+        send(client, location=LOC)
+        for turns in deps.history.msgs.values():
+            for t in turns.values():
+                t.pop("based_on", None)
+        (old,) = items(client)
+        assert old["tabs"]["personal"] and "based_on" not in old
+
+
+def test_slow_sources_share_one_deadline_and_are_logged(setup, monkeypatch, caplog):
+    """Nguồn chậm: bỏ yếu tố đó, cả lượt chỉ chờ một SOURCE_TIMEOUT (không cộng dồn), log nói nguồn nào chậm, không có uid."""
+    caplog.set_level(logging.INFO)
+    monkeypatch.setattr("app.main.SOURCE_TIMEOUT", 0.2)
+
+    class Slow:
+        def get(self, *_a):
+            time.sleep(0.5)
+
+        def counts(self, *_a):
+            time.sleep(0.5)
+            return {}
+
+    client, _ = setup(weather=Slow(), purchases=Slow())
+    with client:
+        started = time.perf_counter()
+        r = send(client, location=LOC)
+        assert time.perf_counter() - started < 0.4
+        assert r["status"] == "recommend" and r["based_on"] == []
+        assert "bỏ thời tiết (TimeoutError)" in caplog.text and "bỏ lịch sử mua (TimeoutError)" in caplog.text
+        assert "gợi ý đọc: món bán chạy" in caplog.text
+        time.sleep(0.5)
+    assert "lịch sử mua đọc xong sau 0.5s, đã bỏ" in caplog.text and "uid-A" not in caplog.text
 
 
 def test_phase1_responses_unchanged(setup):
