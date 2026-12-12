@@ -73,7 +73,7 @@ Làm một lần cho mỗi máy / mỗi bản model:
    ```
 
 4. Trong `chatbot_backend\.env` ghi `LLM_MODE=local`, `LOCAL_LLM_MODEL=meow-tools`, `LLM_TIMEOUT=15`. Máy không có GPU NVIDIA sẽ chậm hơn
-   nhiều và chưa đo; phải tăng `LLM_TIMEOUT` (ví dụ 30) và `ASSISTANT_TIMEOUT_SECONDS`.
+   nhiều (khoảng 20 s mỗi câu); phải đặt `LLM_TIMEOUT=60` và `ASSISTANT_TIMEOUT_SECONDS=120`.
 
 `ollama ps` báo khoảng 34% CPU / 66% GPU trên RTX 3050 4 GB là bình thường. Quay về cách A cần model khác (`meow-intent`):
 xem "Các bước merge" trong `ban-giao-phien-chatbot.md`.
@@ -170,7 +170,7 @@ Thêm: đổi giá một món trên trang quản lý → hỏi lại → thấy 
 | App báo lỗi sau đúng 7 giây | App chưa có `ASSISTANT_TIMEOUT_SECONDS=40` → thêm vào `.env` của app, build lại. |
 | Trợ lý trả lời lệch, cứ nhắc món cũ | Lịch sử thử còn lại → xóa lịch sử chat trợ lý (mục 3). |
 | Backend dừng ngay: `LLM_MODE='…' không hợp lệ` | Gõ sai trong `.env` — chỉ nhận `kaggle` hoặc `local`. |
-| Chế độ local: câu nào cũng "trợ lý đang tạm nghỉ" | Máy chạy CPU chậm hơn `LLM_TIMEOUT` → tăng, ví dụ `LLM_TIMEOUT=30`, khởi động lại backend. |
+| Chế độ local: câu nào cũng "trợ lý đang tạm nghỉ" | Máy chạy CPU chậm hơn `LLM_TIMEOUT` → tăng, ví dụ `LLM_TIMEOUT=60` (và `ASSISTANT_TIMEOUT_SECONDS=120` của app), khởi động lại backend. |
 | Mọi câu trả lời là "trợ lý đang tạm nghỉ" + nút nhân viên | Local: Ollama chưa chạy. Chỉ khi dùng Kaggle (cách A): tunnel rớt / hết session. Kiểm tra tab Kaggle, chạy lại ô 5, chép JSON mới — **không cần** khởi động lại backend (backend đọc lại file). |
 | iPhone báo không kết nối được trợ lý | Khác Wi-Fi hoặc đang dùng 4G/5G (IP nội bộ không tới được); Wi-Fi đang ở chế độ Public; backend chưa chạy với `--host 0.0.0.0`; IP máy đổi. Thử Safari mở `/health`. |
 | Không thấy mục "Hỏi trợ lý AI" | Bản build không có `ASSISTANT_API` (build không qua profile `demo-chatbot`), hoặc đang đăng nhập tài khoản nhân viên/quản lý. |

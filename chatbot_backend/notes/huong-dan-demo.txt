@@ -13,7 +13,7 @@ Trong file chatbot_backend\.env phải có ba dòng:
 KHÔNG dùng LLM_MODE=kaggle lúc này (tạm gác): notebook Kaggle còn phục vụ
 meow-intent, không hợp với cách gọi công cụ.
 Đổi xong phải tắt backend (Ctrl+C) rồi bật lại.
-Máy chỉ có CPU: chưa đo với meow-tools, phải tăng LLM_TIMEOUT (ví dụ 30).
+Máy chỉ có CPU: khoảng 20 giây mỗi câu, có câu hơn 34 giây (i5-13420H). Không nên demo; nếu cần thì LLM_TIMEOUT=60 và ASSISTANT_TIMEOUT_SECONDS=120.
 
 ==========================================================================
 BƯỚC 1 — BẬT MODEL

@@ -7,8 +7,9 @@
 ## 1. Tình trạng trong một đoạn
 
 Cách D (model gọi công cụ) chạy được đầu cuối trên nhánh `feat/chatbot-tools` với model `meow-tools` v1 (Ollama). **Chưa merge.**
-Không còn việc code nào đang dở. Test: backend **1150 passed**, app **119 passed**. Bản chạy local đã chuẩn bị xong để merge: các bước ở mục 9.
-Vẫn làm trên máy này; máy khác chỉ là dự phòng (mục 8).
+Không còn việc code nào đang dở. Test: backend **1158 passed**, app **119 passed**. Bản chạy local đã chuẩn bị xong để merge: các bước ở mục 9.
+Từ 13/12/2026 code được sửa trên máy i5-13420H (chỉ CPU); máy RTX 3050 dùng để chấm điểm, đo thời gian và demo. Trước khi sửa ở máy nào thì
+`git pull` trước; không sửa hai máy cùng lúc. Trong file này "máy này" là máy RTX 3050.
 
 | Commit | Nội dung |
 |---|---|
@@ -23,6 +24,7 @@ Vẫn làm trên máy này; máy khác chỉ là dự phòng (mục 8).
 | `a7ab914` | Model local mặc định trong code và `.env.example` là `meow-tools` |
 | `41d5aef` | Ghi chú tạm gác `LLM_MODE=kaggle` |
 | `d79a1bf` | Tài liệu demo chạy local, thêm `notes/model_card_tools.md` |
+| `8f08bfb` | Loại món khách nêu ("món trà") là bộ lọc thật; loại menu không có ("món ngọt") thì nói chưa tìm được |
 
 `main` ở `29561ee` (cách A, bản dự phòng), không đụng tới.
 
@@ -103,10 +105,17 @@ gặp hai lần trên app thật: > 5 s (12/12, lượt gợi ý đầu) và 4,2
 **Trước khi merge (ghi lại, chưa sửa)**
 - Vị trí thật (GPS) trên điện thoại chưa thử.
 - Sửa phần hiểu câu hỏi, lưới hoặc gợi ý trong `app/` thì chấm lại val. Test khóa chấm lần cuối ở `973d701`, **trước** khi thu hẹp lưới (`cc83d96`) và
-  sửa kẹt "rẻ hơn" (`91f7b5b`); quy tắc là chấm lại **một lần** trước khi merge, khi người dùng cho phép.
+  sửa kẹt "rẻ hơn" (`91f7b5b`) và lọc theo loại món (`8f08bfb`); quy tắc là chấm lại **một lần** trước khi merge, khi người dùng cho phép.
+- `8f08bfb` không đổi điểm val: val chỉ so công cụ và tham số model chọn, không chạy `recommend()`. Không cần chấm lại val vì lần sửa này.
 - Build cho iPhone: profile `demo-chatbot` trong `builder.json` chưa có `ASSISTANT_TIMEOUT_SECONDS` (app sẽ chỉ chờ 7 giây).
 
 **Chờ người dùng**: thu khoảng 50 câu từ 3–5 người theo `dataset/user_real/README.md`. Có câu thật rồi mới lên kế hoạch vòng dữ liệu sau.
+
+**Sau khi merge, nhánh mới (người dùng chốt 13/12/2026, chưa làm)**
+- Thêm trường **Vị** cho món: chua, ngọt, ít ngọt, đắng, béo, thanh. Admin chọn, chatbot lọc theo vị.
+- Công cụ tính phí giao theo số km khách nói hoặc địa chỉ đã lưu trong app. Không tìm theo tên địa điểm.
+- Giờ mở / đóng cửa của quán dùng chung `open_time` / `close_time` với giờ nhận đơn online.
+- Dị ứng, sức khỏe, khiếu nại vẫn chuyển nhân viên. Train lại **một lần**, sau khi chốt các phần trên.
 
 **Làm sau (tạm gác)**: cập nhật notebook Kaggle (`kaggle/build_notebook.py`, `serve_model_kaggle.ipynb`) để phục vụ `meow-tools` với khuôn chat công
 cụ, so khuôn bằng `scripts/check_template_v5.py`, rồi mới dùng lại `LLM_MODE=kaggle`. Không cần cho bản demo local.
@@ -135,7 +144,9 @@ Nguồn: val, app thật và câu tìm lỗi; không lấy từ câu sai của t
     model, vì vậy **vẫn có thể bị kẹt** ở "rẻ hơn".
 13. **"Trà gừng mật ong có size L không?" hỏi sau vài lượt khác**: model hiểu thành "còn bán không", trả "vẫn đang bán" và bỏ mất ý size. Hỏi
     câu đó đầu tiên thì đúng. Thấy khi chạy thử kịch bản demo 13/12/2026.
-14. Khi sinh dữ liệu: giữ ngưỡng giống nhau 0,85 và thêm luật chặn "trùng khuôn" với câu test trong `datagen/check_v5.py`.
+14. **Hỏi theo vị** ("tôi muốn uống món chua", "béo béo", "vị đắng", "ít ngọt"): model chuyển nhân viên vì chưa được dạy; "trà trái cây chua"
+    thành tên món. Riêng "món nào ngọt" ra `goi_y{loai: "ngọt"}`. Cần trường Vị (mục 5) trước khi sinh dữ liệu. Thấy khi hỏi thử 13/12/2026.
+15. Khi sinh dữ liệu: giữ ngưỡng giống nhau 0,85 và thêm luật chặn "trùng khuôn" với câu test trong `datagen/check_v5.py`.
 
 Các câu nêu ở trên đã dùng để tìm lỗi, nên không dùng lại làm câu test.
 

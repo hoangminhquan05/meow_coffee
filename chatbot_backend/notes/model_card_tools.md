@@ -92,7 +92,7 @@ chuyển đủ 134, nhưng con số đó không nói lên khả năng với câu
 **Về nơi chạy**
 
 - Chỉ chạy local qua Ollama (`LLM_MODE=local`). Notebook Kaggle chưa phục vụ model này.
-- Mới đo trên một máy có GPU. Máy chỉ có CPU chưa đo.
+- Máy chỉ có CPU (i5-13420H, 22 câu, 13/12/2026): cả lượt p50 20,1 s, p95 34,3 s. Quá chậm để demo, chỉ dùng khi sửa code.
 
 Danh sách lỗi đầy đủ cho vòng dữ liệu sau: mục 6 của `ban-giao-phien-chatbot.md`.
 
