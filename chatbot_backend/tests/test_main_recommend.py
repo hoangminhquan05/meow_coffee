@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from app.answers import money
 from app.history import MemoryHistory
 from fake_llm import FakeLLM
-from app.main import ASK_LOCATION, Deps, _warm_up, create_app
+from app.main import ASK_LOCATION, Deps, create_app
 from app.pending import PendingIntents
 from app.recommend import Weather
 
@@ -368,18 +368,6 @@ def test_slow_sources_share_one_deadline_and_are_logged(setup, monkeypatch, capl
         assert "gợi ý đọc: món bán chạy" in caplog.text
         time.sleep(0.5)
     assert "lịch sử mua đọc xong sau 0.5s, đã bỏ" in caplog.text and "uid-A" not in caplog.text
-
-
-def test_warm_up_failure_does_not_stop_startup(caplog):
-    caplog.set_level(logging.INFO)
-
-    def broken():
-        raise RuntimeError("chi tiết nội bộ")
-
-    _warm_up(broken)
-    _warm_up(lambda: None)
-    assert "Làm nóng Firestore lỗi: RuntimeError" in caplog.text and "chi tiết" not in caplog.text
-    assert "Làm nóng Firestore: 0." in caplog.text
 
 
 def test_phase1_responses_unchanged(setup):

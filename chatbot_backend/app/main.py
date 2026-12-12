@@ -91,7 +91,6 @@ def _production_deps() -> Deps:
     def start():
         watches.extend(watch(menu, firebase))
         _POOL.submit(popular.counts)  # nạp sẵn món bán chạy → câu gợi ý đầu tiên không phải chờ
-        _POOL.submit(_warm_up, firebase.warm_up)
         log.info("Thời tiết: %s", "OpenWeatherMap" if weather else "TẮT (chưa có OWM_API_KEY trong .env)")
         if not menu.wait_ready(READY_TIMEOUT):
             log.warning("Chưa nạp xong menu sau %ss — /assistant/chat trả 503 tới khi xong",
@@ -126,15 +125,6 @@ def _previous(recent: list[dict]) -> dict | None:
         if turn.get("status") == "recommend" and isinstance(turn.get("constraints"), dict):
             return turn["constraints"]
     return None
-
-
-def _warm_up(read: Callable[[], None]) -> None:
-    started = time.perf_counter()
-    try:
-        read()
-        log.info("Làm nóng Firestore: %.2fs", time.perf_counter() - started)
-    except Exception as e:  # noqa: BLE001 — chỉ để nhanh hơn, lỗi không chặn khởi động
-        log.warning("Làm nóng Firestore lỗi: %s", type(e).__name__)
 
 
 def _read(times: dict[str, float], name: str, fn, *args):
