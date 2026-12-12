@@ -116,7 +116,30 @@ mới, dù câu mới nêu đủ điều kiện. Code chạy đúng theo tham s�
 - Chạy lại cả cuộc chat ngoài app thường **không** gặp lỗi (menu chụp sẵn, lịch sử trong bộ nhớ). Chưa rõ vì sao lần sai đầu tiên xuất hiện trên app.
 - Firestore đọc lại tham số không đúng thứ tự lúc train. Xếp lại thứ tự không sửa được lỗi này, nên không coi là nguyên nhân.
 
-Chưa sửa. Không có trong val và test khóa, nên điểm ở hai bộ đó không cho thấy lỗi này.
+Không có trong val và test khóa, nên điểm ở hai bộ đó không cho thấy lỗi này. Đã sửa ở `91f7b5b`, xem dưới.
+
+## Thử lại sau khi sửa kẹt "rẻ hơn" (13/12/2026, 00:12–00:13)
+
+Gửi tiếp ngay trong đoạn chat đang kẹt (6 lượt lịch sử đều sai), rồi tạo lại chuỗi "rẻ hơn".
+
+| Câu | Gọi lại model | Kết quả | Lần gọi 1 | Cả lượt |
+|---|---|---|---|---|
+| gợi ý món mát dưới 30k | có | Đúng: 3 món đá dưới 30.000đ | 3,85 s | 6,29 s |
+| cho mình món trà đá size M | có, lần hai vẫn còn `so_voi_truoc` nên bỏ | Hết kẹt, đủ "đá" và size M, nhưng **thiếu "trà"**: ra cả Bạc Xỉu | 4,23 s | 5,87 s |
+| gợi ý món nóng trên 30k | có | Đúng | 4,37 s | 7,40 s |
+| rẻ hơn | không | Đúng | 2,11 s | 4,41 s |
+| rẻ hơn nữa | không | Đúng: "đã là món nóng rẻ nhất" | 2,24 s | 2,82 s |
+| gợi ý món mát dưới 30k | có | Đúng | 4,24 s | 6,56 s |
+| cho mình món trà đá size M | không | Như trên: thiếu "trà" | 2,20 s | 3,63 s |
+| gợi ý món mát dưới 30k | có | Đúng | 4,38 s | 10,85 s |
+
+- **5/5 câu từng sai không còn trả lời "đã là món rẻ nhất".** 3 câu "món mát" đúng hoàn toàn; 2 câu "trà đá size M" còn thiếu loại món, vì model
+  hiểu "trà đá" chỉ là "đá". Đây là lỗi khác của model, để dành cho vòng dữ liệu sau.
+- Phải gọi lại 5/8 lượt. Mỗi lần gọi lại thêm khoảng 2 s.
+- **Lượt cuối 10,85 s: đọc lịch sử mua mất 4,20 s** (bảy lượt kia 0,27–0,76 s). Đây là lần đầu log mới bắt được kiểu chậm này, và nó **không**
+  nằm ở lượt đầu sau khi bật backend. Chưa biết nguyên nhân.
+
+Ảnh: `app_test_meow-tools-v1/13`.
 
 ## Ollama chạy trên GPU hay CPU?
 

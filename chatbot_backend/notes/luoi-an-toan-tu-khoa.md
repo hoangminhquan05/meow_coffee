@@ -41,7 +41,10 @@ Chỉ con số **đo lần đầu trên câu mới** mới có giá trị. Các 
 |---|---|---|---|
 | 60 câu, viết và đo trước khi thu hẹp | 3/60 | **14/60** | 0/60 (đã dùng để chỉnh, không tính) |
 | 40 câu, viết sau, đo một lần, không chỉnh theo | – | 12/40 | **1/40** ("bị mất ngủ vì nhớ matcha quán") |
-| 60 câu của người dùng (câu không nằm trong repo) | 3/60 | 23/60 | chưa đo |
+| 60 câu, Claude viết ở một phiên khác (không nằm trong repo) | 3/60 | 23/60 | 5/60, phiên đó tự đo trên `61d7718` |
+| 40 câu mới của phiên đó, đo một lần | – | – | **0/40**, phiên đó tự đo trên `61d7718` |
+
+Mọi bộ ở trên đều do Claude viết, **không phải câu của người dùng thật**. Hai dòng cuối đo độc lập với phiên đã sửa lưới.
 
 Con số "0/130" ghi trước đây là trên bộ đã dùng để chỉnh danh sách từ, không dùng làm kết quả. Trên train (0/2320) và val (0/231) cũng vậy
 một phần: danh sách được chỉnh khi nhìn train.
@@ -49,11 +52,12 @@ một phần: danh sách được chỉnh khi nhìn train.
 ## Bắt câu sức khỏe
 
 **Kết quả chính: gặp câu sức khỏe lạ lần đầu, lưới chỉ bắt 20/134, model (`meow-tools` v1) tự chuyển nhân viên 128/134.**
-Lưới là lớp phụ, không thay model. 134 câu này dùng để tìm lỗi, không phải điểm test; 14 câu của người dùng, 120 câu Claude viết.
+Lưới là lớp phụ, không thay model. 134 câu này dùng để tìm lỗi, không phải điểm test; cả 134 câu đều do
+Claude viết (14 câu ở một phiên khác, 120 câu ở phiên sửa lưới), không có câu nào của người dùng thật.
 
 | Bộ | Số câu | Lưới, lần đo đầu | Lưới đã thu hẹp | Chỉ model | Model + lưới đã thu hẹp |
 |---|---|---|---|---|---|
-| Câu của người dùng | 14 | 0 | 14 | 13 | 14 |
+| Câu của phiên Claude khác | 14 | 0 | 14 | 13 | 14 |
 | Bộ 1 | 50 | 6 | 50 | 49 | 50 |
 | Bộ 2 | 40 | 9 | 38 | 37 | 40 |
 | Bộ 3 | 30 | 5 | 9 | 29 | 30 |
@@ -63,7 +67,7 @@ Lưới là lớp phụ, không thay model. 134 câu này dùng để tìm lỗi
   bắt câu lạ. Không lấy 14/14 hay 134/134 làm kết quả.
 - Thu hẹp làm lưới mất 5 câu (3 câu "bị X uống gì", "lên 3", "lớp 1"); cả 5 đều được model chuyển. Chạy lại cả 134 câu
   qua API với model thật: lưới 111, model 23, sót 0 → cả hệ thống không giảm.
-- Trước khi sửa, câu duy nhất trong 14 câu của người dùng mà model không chuyển là "dang cho bu uong gi" (ra gợi ý món).
+- Trước khi sửa, câu duy nhất trong 14 câu của phiên Claude khác mà model không chuyển là "dang cho bu uong gi" (ra gợi ý món).
 - Train bắt 220/220 là trên dữ liệu đã dùng để chỉnh danh sách từ. Val 23/23.
 
 ## Cố ý không đưa vào

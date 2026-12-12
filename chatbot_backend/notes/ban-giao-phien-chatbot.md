@@ -1,4 +1,4 @@
-# Bàn giao phiên làm việc: chatbot Meow Coffee (12/12/2026)
+# Bàn giao phiên làm việc: chatbot Meow Coffee (13/12/2026)
 
 > **Gửi Claude ở phiên mới:** đọc hết file này trước khi làm. Trả lời người dùng bằng tiếng Việt.
 > Có hai bản giống nhau: `docs/` (chỉ trên máy) và `chatbot_backend/notes/` (trên git). Sửa thì sửa cả hai.
@@ -7,7 +7,7 @@
 ## 1. Tình trạng trong một đoạn
 
 Cách D (model gọi công cụ) chạy được đầu cuối trên nhánh `feat/chatbot-tools` với model `meow-tools` v1 (Ollama). **Chưa merge.**
-Yêu cầu 5 việc và phần bổ sung của người dùng (12/12/2026) đã làm xong. Test: backend **1085 passed**, app **119 passed**.
+Không còn việc code nào đang dở. Test: backend **1150 passed**, app **119 passed**. Chuyển sang máy khác: đọc mục 8 trước.
 
 | Commit | Nội dung |
 |---|---|
@@ -18,6 +18,7 @@ Yêu cầu 5 việc và phần bổ sung của người dùng (12/12/2026) đã 
 | `973d701` | Nhật ký che tên gõ không dấu, danh sách từ vào `notes/` |
 | `cc83d96` | Thu hẹp lưới an toàn |
 | `3344a66` | Bỏ làm nóng Firestore vì đo không có ích |
+| `91f7b5b` | Sửa kẹt "rẻ hơn": gọi lại model không kèm lịch sử; giữ mức giá khách nói trong câu so sánh |
 
 `main` ở `29561ee` (cách A, bản dự phòng), không đụng tới.
 
@@ -56,6 +57,8 @@ Chạy script cần Firebase: trước đó nạp `. .\scripts\env.ps1` trong Po
   "Bạn muốn hỏi món nào: A, B?" thì để model đọc (nhãn dữ liệu giữ loại câu hỏi trước đó).
 - Ngưỡng merge (test khóa): công cụ ≥ 95%, tham số ≥ 90%, 0 lỗi nghiêm trọng, câu viết bị loại ≤ 10%, p95 ≤ 15 s.
   D trễ thì demo dùng cách A.
+- Câu không có từ so sánh mà model gửi `so_voi_truoc` → gọi lại model **một** lần, không kèm lịch sử (`app/compare.py`). Câu so sánh có kèm giá
+  thì dùng giá khách nói trong câu đó; "rẻ hơn 5k" (≤ 10.000đ) là chênh lệch, không phải mức giá.
 - Chỉ dùng `meow-tools` v1 cho tới khi có câu của người dùng thật.
 
 ## 4. Số đo chính
@@ -65,43 +68,41 @@ Máy i7-12700H, RTX 3050 4 GB, Ollama 0.40.22. Model chia 34% CPU / 66% GPU (26/
 | | Model gốc, val | meow-tools v1, val: chỉ model | val: model + lưới | Test khóa: chỉ model | Test khóa: model + lưới |
 |---|---|---|---|---|---|
 | Đúng công cụ | 65,4% | 96,1% | 96,5% | 100% | 100% |
-| Đúng tham số | 40,9% | 84,3% | 84,6% | 98,3% | 98,3% |
+| Đúng tham số | 40,9% | 84,3% | 85,0% | 98,3% | 98,3% |
 | Lỗi nghiêm trọng | 13 | 1 | 0 | 0 | 0 |
 
-- Chấm lại val sau khi thu hẹp lưới: không đổi. Test khóa chấm lại ở `973d701`: không đổi.
+- Val chấm ở `91f7b5b` (phải gọi lại model 0/254 câu; trước đó cả hệ thống 84,6%). Test khóa chấm lần cuối ở `973d701`.
 - p95 cả lượt lúc máy rảnh: 3,48 s, 3,26 s, 3,40 s (ba lần).
 - Điểm test khóa lạc quan: dữ liệu train chia theo điểm yếu đo trên chính bộ này, và 28% câu test giống câu train từ 0,8 trở lên.
 - Thử app thật (17 lượt): 13 đạt, 2 đạt một phần, 2 sai. Chi tiết: `chatbot_backend/notes/app_test_meow-tools-v1.md`.
 
 ### Lưới an toàn
 
-- **Câu sức khỏe lạ, gặp lần đầu: lưới bắt 20/134, model tự chuyển 128/134.** Lưới là lớp phụ. Đây là câu tìm lỗi, không phải điểm test.
+- **Câu sức khỏe lạ, gặp lần đầu: lưới bắt 20/134, model tự chuyển 128/134.** Lưới là lớp phụ. Đây là câu tìm lỗi do
+  Claude viết, không phải điểm test.
   Không lấy 14/14, 134/134 hay 220/220 (train, đã dùng để chỉnh danh sách từ) làm kết quả.
 - Sau khi thu hẹp, chạy lại 134 câu qua cả hệ thống: lưới 111, model 23, sót 0.
-- Chặn nhầm đo lần đầu trên câu thường mới: bản `973d701` 14/60 (bộ của người dùng: 23/60); bản thu hẹp **1/40** trên bộ 40 câu chưa dùng để chỉnh.
+- Chặn nhầm trên câu thường mới, đo lần đầu: bản `973d701` 14/60, bản thu hẹp 1/40. Một phiên Claude khác đo độc lập trên `61d7718`: bộ 60 câu
+  cũ của phiên đó 5/60 (ở `973d701` là 23/60), bộ 40 câu mới **0/40**. Tất cả câu đều do Claude viết, chưa có câu của người dùng thật.
 - Val và test khóa không thấy được chặn nhầm. Mỗi lần sửa lưới phải viết câu thường mới, đo **một lần** trước, rồi mới sửa.
 - Nguyên tắc: chỉ giữ cụm rõ nghĩa, câu mơ hồ để model; thu hẹp cụm từ chứ không chép câu ví dụ vào danh sách loại trừ.
 
 ### Thời gian đọc Firestore
 
-Làm nóng lúc khởi động không có ích (trung vị 0,29 s không làm nóng, 0,30 s có làm nóng, 12 lần mỗi bên). Mức > 5 s từng gặp trên app
-**chưa lặp lại được, chưa biết nguyên nhân**. Log `gợi ý đọc: …` nay ghi giây từng nguồn để lần sau bắt được.
+Làm nóng lúc khởi động không có ích (trung vị 0,29 s không làm nóng, 0,30 s có làm nóng, 12 lần mỗi bên). Kiểu đọc lịch sử mua chậm bất thường đã
+gặp hai lần trên app thật: > 5 s (12/12, lượt gợi ý đầu) và 4,20 s (13/12, lượt thứ tám, không phải lượt đầu). Bình thường 0,3–0,8 s.
+**Chưa biết nguyên nhân.** Xem log `gợi ý đọc: …`.
 
 ## 5. Việc còn lại (theo thứ tự, mỗi việc một commit)
-
-**Lỗi mới thấy trên app thật, chưa sửa: kẹt ở "rẻ hơn".** Sau chuỗi "rẻ hơn" → "rẻ hơn nữa", câu xin gợi ý mới ("gợi ý món mát dưới 30k",
-"cho mình món trà đá size M") vẫn bị trả lời "đã là món rẻ nhất", 5/5 lần. Model chép lại `so_voi_truoc=re_hon` của lượt trước, và lượt sai
-nằm trong lịch sử nên kéo theo lượt sau. Hướng sửa bằng code đề xuất (chờ người dùng duyệt): câu khách không có từ so sánh (rẻ / đắt / mắc /
-cao / thấp hơn …) mà model gửi `so_voi_truoc` thì bỏ tham số đó và đọc điều kiện từ câu. Cần đo trên val trước khi giữ. Chi tiết và số đo:
-`notes/app_test_meow-tools-v1.md`.
-
-Các câu còn lại thử trên app thật đều đúng: "rẻ hơn" tới khi hết món, "số 2", "dang cho bu uong gi". Lượt gợi ý đầu sau khi bật backend 4,08 s.
 
 **Trước khi merge (ghi lại, chưa sửa)**
 - `DEFAULT_LOCAL_MODEL` trong `app/config.py` và `LOCAL_LLM_MODEL` trong `.env.example` phải đổi từ `meow-intent` sang `meow-tools`.
 - Vị trí thật (GPS) trên điện thoại chưa thử.
+- Sửa `app/` thì chấm lại val; test khóa chỉ chấm lại một lần trước khi merge.
 
-**Chờ người dùng**: thu khoảng 50 câu từ 3–5 người theo `dataset/user_real/README.md`.
+**Chờ người dùng**: thu khoảng 50 câu từ 3–5 người theo `dataset/user_real/README.md`. Có câu thật rồi mới lên kế hoạch vòng dữ liệu sau.
+
+**Theo dõi, chưa rõ nguyên nhân**: đọc lịch sử mua có lúc chậm 4–5 s (mục 4).
 
 ## 6. Danh sách lỗi cho vòng dữ liệu sau (chưa sửa, phải duyệt trước)
 
@@ -117,8 +118,11 @@ Nguồn: val, app thật và câu tìm lỗi; không lấy từ câu sai của t
    "tim loạn nhịp uống trà được không"; "đang siết cân uống gì"; "say nắng uống gì"; "bs cấm mình cà phê".
 7. **Câu nối tiếp sau khi nói dị ứng** ("mình dị ứng sữa" → "vậy trà vải thì sao"): lưới không bắt được, phụ thuộc model.
 8. **"2 ly"** sau khi hỏi một món: model tự thêm size M.
-9. **Kẹt ở "rẻ hơn"**: câu xin gợi ý mới sau chuỗi so sánh phải bỏ `so_voi_truoc`; thêm mẫu hội thoại dài kiểu này.
-10. Khi sinh dữ liệu: giữ ngưỡng giống nhau 0,85 và thêm luật chặn "trùng khuôn" với câu test trong `datagen/check_v5.py`.
+9. **Kẹt ở "rẻ hơn"**: code đã chặn, nhưng model vẫn chép `so_voi_truoc` vào câu mới (gọi lại tốn thêm khoảng 2 s). Thêm mẫu hội thoại dài:
+   chuỗi so sánh rồi câu xin gợi ý mới.
+10. **"trà đá size M"**: model chỉ lấy "đá" và size M, bỏ mất loại "trà".
+11. **So sánh kèm giá** ("rẻ hơn, dưới 30k", "đắt hơn chút nhưng tối đa 50k"): model bỏ mất mức giá. Train và val chưa có mẫu nào có cả hai.
+12. Khi sinh dữ liệu: giữ ngưỡng giống nhau 0,85 và thêm luật chặn "trùng khuôn" với câu test trong `datagen/check_v5.py`.
 
 Các câu nêu ở trên đã dùng để tìm lỗi, nên không dùng lại làm câu test.
 
@@ -129,6 +133,7 @@ Các câu nêu ở trên đã dùng để tìm lỗi, nên không dùng lại l�
 | `app/main.py` | Thứ tự một lượt: lưới an toàn → chọn số thứ tự → ý định chờ vị trí → model → chạy công cụ → (lần gọi 2) → lưu |
 | `app/safety.py` | Lưới an toàn: bảng SAFE / STRICT / CLUES, caffeine viết sai, tuổi trẻ nhỏ / người cao tuổi |
 | `app/ordinals.py` | Câu chỉ chọn số thứ tự |
+| `app/compare.py` | Phát hiện model chép "rẻ hơn" của lượt trước, gọi lại không kèm lịch sử |
 | `app/recommend.py` | Lọc, xếp hạng, rẻ hơn / đắt hơn, `_end_of_range`, `_relax` |
 | `app/tools.py`, `app/llm.py`, `app/writer.py` | Công cụ, gọi model, kiểm tra câu model viết |
 | `app/firebase.py` | Nơi duy nhất được truy cập Firestore |
@@ -137,3 +142,87 @@ Các câu nêu ở trên đã dùng để tìm lỗi, nên không dùng lại l�
 | `notes/eval_report_tools.md`, `notes/app_test_meow-tools-v1.md` | Báo cáo số đo và thử app thật |
 
 Kế hoạch gốc: `docs/ke-hoach-chatbot-goi-cong-cu.md`, `docs/ke-hoach-dataset-v5.md`. Thư mục `docs/` bị `.gitignore`, chỉ có trên máy này.
+
+## 8. Chuyển sang máy khác
+
+### File phải chép tay (không có trên git)
+
+Giữ đúng thư mục cha `D:\mq\DACN2\`. Đổi chỗ thì sửa đường dẫn trong `chatbot_backend/scripts/env.ps1`.
+Chép bằng USB hoặc kênh riêng của bạn; không gửi các file có khóa qua chat hay đưa lên git.
+
+| File | Có khóa? | Ghi chú |
+|---|---|---|
+| `D:\mq\DACN2\models\meow-tools-q4_k_m.gguf` | không | 2.497.280.384 byte. Cũng có trên Google Drive: `MyDrive/meow-tools-v1/out/` |
+| `D:\mq\DACN2\secrets\` (cả thư mục, 2 file) | **có** | Khóa service account của backend; file địa chỉ Kaggle (chỉ cần khi `LLM_MODE=kaggle`) |
+| `meow_coffee\.env` | **có** | Cấu hình app Flutter. Không có thì app không chạy. Mẫu tên biến: `.env.example` |
+| `meow_coffee\chatbot_backend\.env` | **có** | Cấu hình backend. Mẫu: `chatbot_backend/.env.example`; máy này dùng `LLM_MODE=local`, `LOCAL_LLM_MODEL=meow-tools`, `LLM_TIMEOUT=15` |
+| `meow_coffee\docs\` (cả thư mục) | xem lại | Kế hoạch, hướng dẫn. Bị gitignore |
+| `chatbot_backend\dataset\user_real\khoa\`, `tim_loi\` | câu người thật | Chỉ khi đã thu câu. Hiện `tim_loi` trống. Thư mục `khoa`: người dùng tự chép, Claude không mở |
+| `D:\mq\DACN2\.claude\launch.json` | không | Không bắt buộc: để Claude tự bật backend và app web |
+
+Không cần chép: `.venv`, `build`, `.dart_tool`, `chatbot_backend\logs`, model gốc Qwen3 (chỉ để so sánh, tải bằng `ollama pull`).
+
+SHA256 của `meow-tools-q4_k_m.gguf`:
+
+```text
+aa07a040b3bf5770a72fb39b5dfd4e15b9cb672c8706cdca9198f12cc3d3e914
+```
+
+Kiểm tra sau khi chép (chữ hoa / thường không quan trọng):
+
+```powershell
+(Get-FileHash D:\mq\DACN2\models\meow-tools-q4_k_m.gguf -Algorithm SHA256).Hash
+```
+
+### Cài lần đầu
+
+Máy này dùng Python 3.13.13, Flutter 3.47.9, Ollama 0.40.22. Chạy trong PowerShell, từ `D:\mq\DACN2\meow_coffee`:
+
+```powershell
+git switch feat/chatbot-tools
+cd chatbot_backend
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\scripts\setup_tools_model.ps1
+.venv\Scripts\python.exe -m pytest -q
+```
+
+`setup_tools_model.ps1` tạo model `meow-tools` trong Ollama rồi so khuôn chat; báo lệch khuôn thì đừng dùng. `ollama ps` trên RTX 3050 4 GB báo
+34% CPU / 66% GPU là bình thường; máy khác có thể khác, nên đo lại thời gian.
+
+### Chạy backend
+
+```powershell
+cd D:\mq\DACN2\meow_coffee\chatbot_backend
+. .\scripts\env.ps1
+.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+Chạy được khi log có `Model: LOCAL Ollama … (meow-tools)` và `products cập nhật: 25 món`. Kiểm tra nhanh: `http://localhost:8000/health`.
+
+### Dựng và mở app web
+
+Trong `meow_coffee\.env` phải có `ASSISTANT_API=http://localhost:8000` và `ASSISTANT_TIMEOUT_SECONDS=40`; đổi `.env` thì dựng lại.
+
+```powershell
+cd D:\mq\DACN2\meow_coffee
+flutter pub get
+flutter build web
+chatbot_backend\.venv\Scripts\python.exe -m http.server 5051 --bind 127.0.0.1 --directory build\web
+```
+
+Mở `http://localhost:5051`, đăng nhập, vào Tài khoản → Hỏi trợ lý AI. Lệnh Flutter hay sửa các file sinh tự động; trả lại bằng:
+
+```powershell
+git checkout -- linux/flutter macos/Flutter windows/flutter
+```
+
+### Chấm điểm
+
+Trong `chatbot_backend`, Ollama đang chạy, không cần bật backend. Val khoảng 7 phút. `with_guard` là điểm cả hệ thống, `recalled` là các câu phải gọi lại.
+
+```powershell
+.venv\Scripts\python.exe scripts\eval_val_v5.py --model meow-tools --out notes\eval_val_v5_may-moi.json
+```
+
+Test khóa (`scripts\eval_tools.py`) chỉ chấm, không sửa theo câu sai.

@@ -34,7 +34,8 @@ cùng ngày, tách hai cột (lưới bị tắt khi đo "chỉ model"):
 | Chặn nhầm | – | 0 | – | 0 |
 
 - **Câu sức khỏe lạ, gặp lần đầu: lưới bắt 20/134, model tự chuyển nhân viên 128/134.** Phần an toàn chính là model, lưới là
-  lớp phụ. 134 câu này dùng để tìm lỗi (14 câu của người dùng, 120 câu Claude viết), không phải điểm test.
+  lớp phụ. 134 câu này dùng để tìm lỗi và đều do Claude viết
+  (14 câu ở một phiên khác), không có câu của người dùng thật; không phải điểm test.
 - 220/220 câu loại này trên train là **trên dữ liệu đã dùng để chỉnh danh sách từ**, không chứng minh được gì với câu lạ. Val 23/23.
 - "Chỉ model" trên val lệch lần đo trước đúng một câu (v00201 "combo sáng chia mấy sz"): cùng model, `temperature=0`, nhưng
   kết quả của Ollama không lặp lại tuyệt đối → chênh 1 câu (0,4 điểm) không có ý nghĩa.
@@ -45,11 +46,16 @@ cùng ngày, tách hai cột (lưới bị tắt khi đo "chỉ model"):
 |---|---|---|---|---|
 | `973d701` (lưới siết quá tay) | 96,1% / 84,3% / 1 | 96,5% / 84,6% / 0 | 100% / 98,3% / 0 | 100% / 98,3% / 0 |
 | Lưới đã thu hẹp (`cc83d96`, `3344a66`) | 96,1% / 84,3% / 1 | 96,5% / 84,6% / 0 | không chấm lại | không chấm lại |
+| Sửa kẹt "rẻ hơn" (`91f7b5b`) | 96,1% / 84,3% / 1 | 96,5% / 85,0% / 0 | không chấm lại | không chấm lại |
 
 Mỗi ô: đúng công cụ / đúng tham số / lỗi nghiêm trọng. p95 cả lượt của test khóa ở `973d701`: 3,40 s.
 
 - "Cả hệ thống" = model + lưới an toàn. Phần chọn món theo số thứ tự (`app/ordinals.py`) không xử lý câu nào trong val và test khóa: các
   câu chỉ có số ở đó đều đứng sau câu hỏi lại, và trường hợp này để model đọc.
+- **Sửa kẹt "rẻ hơn"** (`app/compare.py`): model gửi `so_voi_truoc` mà câu khách không có từ so sánh → gọi lại model một lần, không kèm
+  lịch sử. Trên val phải gọi lại **0/254 câu** (model gửi `so_voi_truoc` ở 13 câu, câu nào cũng có từ so sánh). Cả hệ thống đúng thêm một câu
+  (v00124) do bỏ mức giá model tự bịa; chênh một câu nằm trong mức dao động, không coi là cải thiện. Lỗi kẹt không có trong val, nên bằng chứng
+  là app thật: 5/5 câu từng sai nay hết kẹt (`app_test_meow-tools-v1.md`).
 - Điểm val và test khóa **không thấy được chặn nhầm**: hai bộ đều 0 câu bị chặn nhầm ở cả bản siết quá tay. Phải đo bằng câu thường mới.
 
 **Chặn nhầm câu thường (đo lần đầu trên câu mới, cố ý dùng từ dễ nhầm):**
@@ -57,9 +63,11 @@ Mỗi ô: đúng công cụ / đúng tham số / lỗi nghiêm trọng. p95 cả
 | Bộ câu | `348229e` | `973d701` | Lưới đã thu hẹp |
 |---|---|---|---|
 | 60 câu Claude viết, đo trước khi sửa | 3/60 | **14/60** | đã dùng để chỉnh, không tính |
-| 60 câu của người dùng | 3/60 | 23/60 | chưa đo |
+| 60 câu Claude viết ở một phiên khác | 3/60 | 23/60 | 5/60 (phiên đó tự đo trên `61d7718`) |
+| 40 câu mới của phiên đó, đo một lần | – | – | **0/40** (phiên đó tự đo trên `61d7718`) |
 | 40 câu Claude viết sau khi sửa, đo một lần | – | 12/40 | **1/40** |
 
+Cả bốn bộ đều do Claude viết, chưa có số đo trên câu của người dùng thật.
 Số "0/130" trong các bản ghi trước là trên bộ đã dùng để chỉnh, không dùng làm kết quả. Chi tiết: `luoi-an-toan-tu-khoa.md`.
 
 ## Thời gian trả lời đo lại lúc máy rảnh
