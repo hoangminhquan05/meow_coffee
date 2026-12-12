@@ -264,6 +264,9 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             ask = goi_y.args.ask()
             previous = _previous(start.recent)
             constraints, ask_again = recommend.constraints_from(ask, previous)
+            unknown_kind = False
+            if constraints:  # loại khách nêu không có trong menu → bỏ khỏi điều kiện, dữ kiện và lịch sử
+                constraints, unknown_kind = recommend.drop_unknown_kind(deps.menu.products(), constraints)
             if ask_again:  # giá không đọc được / "rẻ hơn" mà chưa gợi ý gì → hỏi lại, không cần vị trí
                 status, text = "clarify", ask_again
                 result = text
@@ -286,7 +289,8 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                         cond = "món bán chạy" if cond == "món" else f"{cond} bán chạy"
                     facts = writer.recommend_facts(cond, r.personal + r.popular)
                     result = writer.short_result(facts)
-                    text, wrote, call2_s = write(body.message, facts, text)
+                    if not unknown_kind:  # model viết lại sẽ gọi các món này là "món ngọt" theo câu khách → giữ câu mẫu
+                        text, wrote, call2_s = write(body.message, facts, text)
         elif decision.calls:  # tra_mon / thong_tin_quan / chuyen_nhan_vien → câu mẫu
             results = [tools.run_simple(c, deps.menu) for c in decision.calls]
             statuses = {st for st, _ in results}

@@ -169,6 +169,19 @@ def test_recommend_uses_written_reply_when_it_checks_out(make):
         assert [m["ten"] for m in facts["mon"]] == [i["name"] for i in r["tabs"]["personal"]]
 
 
+def test_unknown_kind_keeps_template_and_is_not_remembered(make):
+    """"món ngọt" mà menu không lưu vị: không cho model viết ("món ngọt thì…"), không lưu "ngọt" vào điều kiện."""
+    client, llm = make(call("goi_y", loai="ngọt"), call("goi_y", so_voi_truoc="dat_hon"),
+                       writes=["Dạ, món này đắt hơn một chút ạ."])
+    with client:
+        r = send(client, "có món nào ngọt không", location_skipped=False)  # loại lạ bị bỏ → gợi ý chung, không hỏi vị trí
+        assert r["status"] == "recommend" and r["text"].startswith("Dạ, mình chưa tìm được món đúng ý bạn.")
+        assert llm.facts == [] and r["tabs"]["popular"]
+        send(client, "đắt hơn", location_skipped=True)
+        assert "ngọt" not in llm.calls[1][0][0]["tool_result"]
+        assert "ngọt" not in llm.facts[0]["dieu_kien"]
+
+
 def test_written_reply_with_wrong_price_falls_back_to_template(make):
     client, _ = make(call("goi_y", gia="dưới 18k"), writes=["Dạ, Cà phê đen chỉ 9.000đ thôi ạ."])
     with client:

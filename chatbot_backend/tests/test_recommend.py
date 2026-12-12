@@ -238,15 +238,56 @@ def test_weather_first_then_purchases(products, ids):
     assert rain.personal[0]["reason"] == "trời đang mưa, uống nóng cho ấm"
 
 
-def test_like_ranks_before_weather_and_purchases(products, menu, ids):
+def test_liked_kind_is_a_filter(products, menu, ids):
     # trời lạnh + khách hay mua Bạc Xỉu, nhưng hỏi "món trà" → món trà lên trước
     r = rec(products, like="trà", weather=Weather(18), purchases={ids["Bạc Xỉu"]: 5})
     assert names(r.personal) == ["Trà gừng mật ong", "Trà Atiso", "Trà Đào Cam Sả"]
     assert all(_likes(menu[n], "trà") for n in names(r.personal))
-    # like chỉ ưu tiên, không lọc: hết món đúng loại thì vẫn ra món khác
+    # chỉ có 1 món đúng loại → 1 thẻ, không chèn cà phê vào dưới tên "món trà"
     few = rec([menu["Trà Atiso"], menu["Bạc Xỉu"], menu["Cà phê sữa"]], like="trà",
               purchases={ids["Bạc Xỉu"]: 5})
-    assert names(few.personal) == ["Trà Atiso", "Bạc Xỉu", "Cà phê sữa"]
+    assert names(few.personal) == ["Trà Atiso"]
+
+
+def test_popular_tab_keeps_only_the_liked_kind(products, menu, ids):
+    r = rec(products, like="trà", popular=True, counts={ids["Cà phê sữa"]: 120, ids["Trà mãng cầu"]: 5})
+    assert names(r.popular) == ["Trà mãng cầu"] + names(r.popular)[1:]
+    assert all(_likes(menu[n], "trà") for n in names(r.popular))
+
+
+@pytest.mark.parametrize("like", ["ngọt", "chua", "béo béo", "sinh tố"])
+def test_unknown_kind_is_said_and_dropped(products, ids, like):
+    """Máy thật 13/12/2026: "có món nào ngọt không" → "món ngọt thì…" mà có cả Cà phê đen."""
+    sold = rec(products, like=like, counts={ids["Cà phê đen"]: 9})
+    assert sold.text == "Dạ, mình chưa tìm được món đúng ý bạn. Bạn xem thử món bán chạy của quán nhé:"
+    plain = rec(products, like=like)
+    assert plain.text == "Dạ, mình chưa tìm được món đúng ý bạn. Bạn xem thử vài món khác của quán nhé:"
+    ruled = rec(products, like=like, temp="cold", budget_text="30k")
+    assert "Bạn xem thử món đá dưới 30.000đ của quán nhé:" in ruled.text
+    for r in (sold, plain, ruled):
+        assert r.status == "recommend" and all_items(r) and "like" not in r.constraints
+        assert like not in r.text and all(like not in i["reason"] for i in all_items(r))
+
+
+def test_kind_that_exists_but_not_at_that_price(products):
+    """Có trà sữa nhưng không có trà sữa dưới 20k → nói rõ, không đưa Cà phê đen 15k dưới tên "món trà sữa"."""
+    r = rec(products, like="trà sữa", budget_text="20k")
+    assert r.status == "clarify" and not all_items(r)
+    assert "không có món trà sữa dưới 20.000đ" in r.text and "Món trà sữa rẻ nhất là" in r.text
+
+
+def test_cheaper_stays_in_the_liked_kind(products, menu):
+    """"món trà" → "rẻ hơn" tới hết: mọi thẻ vẫn là trà, câu chốt nói "món trà rẻ nhất"."""
+    r = rec(products, like="trà")
+    for _ in range(10):
+        r, before = rec(products, cheaper=True, previous=r.constraints), r
+        if r.status != "recommend":
+            break
+        assert all(_likes(menu[n], "trà") for n in names(all_items(r)))
+    low = min(v for p in products if _likes(p, "trà") and p.get("is_available") is not False
+              for v in p["price"].values() if isinstance(v, int) and v > 0)
+    assert before.constraints["min_price"] == low
+    assert f"{money(low)} mình vừa gợi ý đã là món trà rẻ nhất" in r.text
 
 
 def test_customer_temp_beats_weather(products):
