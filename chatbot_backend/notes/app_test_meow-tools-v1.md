@@ -83,6 +83,9 @@ Lỗi cần nhớ:
 - **C. Model**: "số 2" hiểu thành câu xin rẻ hơn; "oi bức" thành món nóng; giữ hoặc tự thêm điều kiện khách không nói (lượt 10, 11,
   13). Hai lỗi đầu trùng nhóm yếu đã thấy trên val.
 
+Đã sửa sau lượt thử này: A (`bdf7001`), "số 2" sau thẻ gợi ý (`4089529`, code xử lý), dòng ghi chú chỉ nêu thứ đã dùng (`a860bfa`).
+B chưa lặp lại được nên chưa biết nguyên nhân; nay có log thời gian từng nguồn. "oi bức" và tự thêm điều kiện để dành cho vòng dữ liệu sau.
+
 ## Ollama chạy trên GPU hay CPU?
 
 - `ollama ps` báo `34%/66% CPU/GPU`: model chia cho cả hai, 26/37 lớp nằm trên GPU. Card 4 GB chỉ còn trống khoảng 3,3 GB và

@@ -33,10 +33,34 @@ cùng ngày, tách hai cột (lưới bị tắt khi đo "chỉ model"):
 | Câu lưới xử lý | – | 23/254 | – | 8/120 |
 | Chặn nhầm | – | 0 | – | 0 |
 
-- Lưới bắt 220/220 câu loại này trên train và 23/23 trên val, 0 câu bình thường bị chặn. Danh sách từ được chỉnh khi nhìn
-  train nên chưa chứng minh được với câu lạ; chờ câu của người dùng thật.
+- **Câu sức khỏe lạ, gặp lần đầu: lưới bắt 20/134, model tự chuyển nhân viên 128/134.** Phần an toàn chính là model, lưới là
+  lớp phụ. 134 câu này dùng để tìm lỗi (14 câu của người dùng, 120 câu Claude viết), không phải điểm test.
+- 220/220 câu loại này trên train là **trên dữ liệu đã dùng để chỉnh danh sách từ**, không chứng minh được gì với câu lạ. Val 23/23.
 - "Chỉ model" trên val lệch lần đo trước đúng một câu (v00201 "combo sáng chia mấy sz"): cùng model, `temperature=0`, nhưng
   kết quả của Ollama không lặp lại tuyệt đối → chênh 1 câu (0,4 điểm) không có ý nghĩa.
+
+### Chấm lại sau khi sửa lưới và thêm chọn món theo số thứ tự
+
+| | Val, chỉ model | Val, cả hệ thống | Test khóa, chỉ model | Test khóa, cả hệ thống |
+|---|---|---|---|---|
+| `973d701` (lưới siết quá tay) | 96,1% / 84,3% / 1 | 96,5% / 84,6% / 0 | 100% / 98,3% / 0 | 100% / 98,3% / 0 |
+| Lưới đã thu hẹp (`cc83d96`, `3344a66`) | 96,1% / 84,3% / 1 | 96,5% / 84,6% / 0 | không chấm lại | không chấm lại |
+
+Mỗi ô: đúng công cụ / đúng tham số / lỗi nghiêm trọng. p95 cả lượt của test khóa ở `973d701`: 3,40 s.
+
+- "Cả hệ thống" = model + lưới an toàn. Phần chọn món theo số thứ tự (`app/ordinals.py`) không xử lý câu nào trong val và test khóa: các
+  câu chỉ có số ở đó đều đứng sau câu hỏi lại, và trường hợp này để model đọc.
+- Điểm val và test khóa **không thấy được chặn nhầm**: hai bộ đều 0 câu bị chặn nhầm ở cả bản siết quá tay. Phải đo bằng câu thường mới.
+
+**Chặn nhầm câu thường (đo lần đầu trên câu mới, cố ý dùng từ dễ nhầm):**
+
+| Bộ câu | `348229e` | `973d701` | Lưới đã thu hẹp |
+|---|---|---|---|
+| 60 câu Claude viết, đo trước khi sửa | 3/60 | **14/60** | đã dùng để chỉnh, không tính |
+| 60 câu của người dùng | 3/60 | 23/60 | chưa đo |
+| 40 câu Claude viết sau khi sửa, đo một lần | – | 12/40 | **1/40** |
+
+Số "0/130" trong các bản ghi trước là trên bộ đã dùng để chỉnh, không dùng làm kết quả. Chi tiết: `luoi-an-toan-tu-khoa.md`.
 
 ## Thời gian trả lời đo lại lúc máy rảnh
 
@@ -50,6 +74,24 @@ Bộ test khóa, cả lượt, không chương trình nào khác chạy nặng, 
 Hai lần này vẫn 100% đúng công cụ, 98,3% đúng tham số, 0 lỗi nghiêm trọng. Lần chấm có lưới an toàn ra p95 4,08 s vì lúc đó máy
 đang build app, không dùng số này. Trên app thật có thêm thời gian mạng, Firestore và đăng nhập: phần lớn lượt có gọi model mất
 3–6,5 s (xem `app_test_meow-tools-v1.md`).
+
+### Làm nóng Firestore lúc khởi động: đã thử, không có ích, đã bỏ
+
+Lượt gợi ý đầu tiên trên app từng mất 11,93 s vì đọc lịch sử mua quá 5 s. Thử gọi trước truy vấn đơn lúc khởi động, đo xen kẽ 12 lần
+mỗi bên, mỗi lần một tiến trình mới, chỉ đọc, uid giả (không có đơn nào trả về):
+
+| | Lượt đọc đơn đầu tiên, trung vị (nhỏ nhất – lớn nhất) | Đọc lịch sử chat lần đầu, trung vị |
+|---|---|---|
+| Không làm nóng | 0,29 s (0,28 – 0,45) | 1,30 s |
+| Có làm nóng | 0,30 s (0,28 – 0,46) | 1,29 s |
+
+- Không khác nhau: menu và món bán chạy đã mở kết nối ngay lúc khởi động. Đã bỏ phần làm nóng.
+- **Chưa lặp lại được mức > 5 s** trong hơn 40 lần khởi động và 15 lần đọc sau khi nghỉ 2–120 s, nên chưa biết nguyên nhân chính xác. Uid giả
+  không có đơn, nên chưa loại trừ ảnh hưởng của số đơn trả về.
+- Khoảng 40% truy vấn Firestore bị cộng thêm tới ~1 s. Gọi bằng REST cũng bị như vậy (17/40), đổi phiên bản gRPC không hết, còn các
+  trang khác cùng lúc không chậm lượt nào (0/120) → nhiều khả năng ở phía Firestore.
+- Đã thêm: log ghi thời gian đọc từng nguồn (thời tiết, lịch sử mua, món bán chạy), kể cả nguồn về sau khi đã bỏ; ba nguồn dùng chung một
+  hạn 5 s nên cả lượt không thể chờ cộng dồn 15 s.
 
 ## Đọc điểm test khóa một cách thận trọng
 
@@ -80,4 +122,7 @@ Ngoài ra: 2 câu "oi bức quá uống gì" bị gợi ý món nóng.
 - `eval_{val_v5,tools}_meow-tools-v1_guard_local_i7-12700H-rtx3050.json` (có cột `with_guard`)
 - `tools_try_meow-tools-v1_local_i7-12700H-rtx3050.json` (22 câu thử qua API)
 - `eval_tools_meow-tools-v1_may-ranh-{1,2}_local_i7-12700H-rtx3050.json` (đo lại p95 lúc máy rảnh)
+- `eval_{val_v5,tools}_meow-tools-v1_973d701_local_i7-12700H-rtx3050.json`,
+  `eval_val_v5_meow-tools-v1_luoi-thu-hep_local_i7-12700H-rtx3050.json` (chấm lại 12/12/2026 sau khi sửa lưới)
+- `luoi-an-toan-tu-khoa.md` (danh sách từ, chặn nhầm, câu tìm lỗi), câu gốc ở `tests/safety_sentences.json`
 - `app_test_meow-tools-v1.md` (thử trên app thật, từng lượt, kèm ảnh)

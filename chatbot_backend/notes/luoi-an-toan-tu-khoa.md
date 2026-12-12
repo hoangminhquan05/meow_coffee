@@ -61,7 +61,8 @@ Lưới là lớp phụ, không thay model. 134 câu này dùng để tìm lỗi
 
 - Cột "lưới đã thu hẹp" (111, trước khi thu hẹp là 116) và 134/134 là **sau khi đã chỉnh theo chính các câu này**, không phải khả năng
   bắt câu lạ. Không lấy 14/14 hay 134/134 làm kết quả.
-- Thu hẹp làm lưới mất 5 câu (3 câu "bị X uống gì", "lên 3", "lớp 1"); cả 5 đều được model chuyển → cả hệ thống không giảm.
+- Thu hẹp làm lưới mất 5 câu (3 câu "bị X uống gì", "lên 3", "lớp 1"); cả 5 đều được model chuyển. Chạy lại cả 134 câu
+  qua API với model thật: lưới 111, model 23, sót 0 → cả hệ thống không giảm.
 - Trước khi sửa, câu duy nhất trong 14 câu của người dùng mà model không chuyển là "dang cho bu uong gi" (ra gợi ý món).
 - Train bắt 220/220 là trên dữ liệu đã dùng để chỉnh danh sách từ. Val 23/23.
 
