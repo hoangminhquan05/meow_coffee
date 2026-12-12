@@ -74,8 +74,12 @@ for name, want in EXPECTED_SHA.items():
 print(f"Chế độ: {'THỬ NHANH' if SMOKE else 'TRAIN ĐỦ'} | dữ liệu OK: {DATA} | kết quả: {OUT}")
 '''
 
-CELL_GPU = '''# 2) Kiểm tra GPU: không thấy Tesla T4 (hoặc tốt hơn) thì DỪNG, không train bằng CPU
-!nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv
+CELL_GPU = '''# 2) Kiểm tra GPU: hết lượt GPU thì Colab lặng lẽ cấp máy CPU → DỪNG ngay, không chạy tiếp
+import shutil, subprocess
+assert shutil.which("nvidia-smi"), ("Runtime KHÔNG có GPU (Colab hết lượt GPU, cấp máy CPU) → Runtime → Disconnect and "
+                                    "delete runtime, đợi có lại GPU rồi Run all: train chạy tiếp từ checkpoint trên Drive")
+print(subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,memory.used", "--format=csv"],
+                     capture_output=True, text=True, check=True).stdout)
 '''
 
 CELL_INSTALL = '''# 3) Cài Unsloth (~3–5 phút) + gguf (đọc metadata file GGUF)

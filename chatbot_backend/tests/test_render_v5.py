@@ -111,6 +111,7 @@ def test_notebook_trains_on_base_model_and_writes_template_into_gguf():
     assert "/content/**" not in nb.CELL_GGUF and "/content/drive" not in nb.CELL_GGUF  # không quét Drive
     assert "assert len(found) == 1" in nb.CELL_GGUF
     assert "Restart session" in nb.INTRO and "Restart session" in nb.CELL_CONFIG
+    assert 'assert shutil.which("nvidia-smi")' in nb.CELL_GPU  # máy CPU (hết lượt GPU) thì dừng ngay
     assert nb.GGUF_NAME == "meow-tools-q4_k_m.gguf"
 
 
