@@ -12,15 +12,13 @@ import '../utils/formatters.dart';
 class RecommendCards extends StatefulWidget {
   final RecommendTabs tabs;
 
-  /// Hiện chú thích "Gợi ý dựa trên…" dưới tab "Dành cho bạn".
+  /// Hiện chú thích [RecommendTabs.note] dưới tab "Dành cho bạn" (nếu có).
   final bool showNote;
 
   /// Bấm thẻ món; mặc định mở trang chi tiết món.
   final void Function(RecommendItem item)? onOpen;
 
   const RecommendCards({super.key, required this.tabs, this.showNote = false, this.onOpen});
-
-  static const note = 'Gợi ý dựa trên thời tiết và các món bạn từng mua';
 
   @override
   State<RecommendCards> createState() => _RecommendCardsState();
@@ -39,6 +37,7 @@ class _RecommendCardsState extends State<RecommendCards> {
   @override
   Widget build(BuildContext context) {
     final t = widget.tabs;
+    final note = widget.showNote && _tab == RecommendTab.personal ? t.note : null;
     final both = t.personal.isNotEmpty && t.popular.isNotEmpty;
     final items = _tab == RecommendTab.personal ? t.personal : t.popular;
     return Container(
@@ -84,11 +83,11 @@ class _RecommendCardsState extends State<RecommendCards> {
             ),
           for (final item in items)
             _ItemCard(item: item, onTap: () => _open(context, item)),
-          if (widget.showNote && _tab == RecommendTab.personal)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(4, 4, 4, 2),
-              child: Text(RecommendCards.note,
-                  style: TextStyle(color: AppColors.muted, fontSize: 11.5,
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 2),
+              child: Text(note,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 11.5,
                       fontStyle: FontStyle.italic)),
             ),
         ],

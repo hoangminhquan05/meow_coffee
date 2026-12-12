@@ -231,7 +231,7 @@ class AssistantController extends ChangeNotifier {
         locationSkipped: locationSkipped,
       );
       if (gen != _generation || _disposed) return; // lịch sử đã bị xóa trong lúc chờ
-      final note = !_noteShown && (turn.tabs?.personal.isNotEmpty ?? false);
+      final note = !_noteShown && turn.tabs?.note != null;
       if (note) _noteShown = true;
       messages.add(AssistantMessage(
         fromUser: false,

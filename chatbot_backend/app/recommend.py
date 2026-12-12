@@ -202,6 +202,7 @@ class Result:
     popular: list[dict] = field(default_factory=list)  # tab "Bán chạy"
     default_tab: str | None = None  # "personal" | "popular"
     constraints: dict | None = None  # lưu vào lịch sử cho câu nối tiếp
+    based_on: list[str] = field(default_factory=list)  # "weather" / "purchases" nêu trong lý do của thẻ đang hiện
     sold: bool = False  # tab "Bán chạy" có số ly bán thật → mới được nói "bán chạy"
 
 
@@ -435,7 +436,11 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
         ranked = sorted(cands, key=lambda x: (-_likes(x[0], c.like), -(w_score(x[0]) if pref else 0),
                                               -purchases.get(x[0].get("id"), 0),
                                               -popular.get(x[0].get("id"), 0), name_key(x[0])))
-        items = []
+        items, based_on = [], []
+        if pref and any(w_score(p) > 0 for p, _fp in ranked[:PER_TAB]):
+            based_on.append("weather")
+        if any(purchases.get(p.get("id"), 0) for p, _fp in ranked[:PER_TAB]):
+            based_on.append("purchases")
         for p, fp in ranked[:PER_TAB]:
             reasons = []
             if pref and w_score(p) > 0:
@@ -459,7 +464,7 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
             n = popular.get(p.get("id"), 0)
             reasons = [f"bán {n} ly trong 30 ngày qua"] if n > 0 else []
             items.append(_item(p, fp, reasons + _extra_reasons(p, c)))
-        personal, best, tab = [], items, "popular"
+        personal, best, tab, based_on = [], items, "popular", []
         has_rule = c != Constraints(exclude=c.exclude)
         sold = any(popular.get(i["product_id"], 0) > 0 for i in items)
         if sold:
@@ -471,4 +476,4 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
     prices = [i["price"] for i in items]
     saved.update(shown=[i["product_id"] for i in items], min_price=min(prices), max_price=max(prices),
                  tab=tab)  # "rẻ hơn" / "đắt hơn" dùng giá + giữ đúng tab này
-    return Result("recommend", text, personal, best, tab, saved, sold)
+    return Result("recommend", text, personal, best, tab, saved, based_on, sold)

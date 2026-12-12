@@ -70,6 +70,11 @@ def customer_orders(uid: str, limit: int) -> list[dict]:
     return [d.to_dict() or {} for d in q.stream()]
 
 
+def warm_up() -> None:
+    """Chạy trước truy vấn đơn (uid giả, không trả đơn nào) lúc khởi động → câu gợi ý đầu tiên không phải mở kết nối."""
+    customer_orders("warm-up", 1)
+
+
 def orders_since(start: datetime) -> list[dict]:
     """Mọi đơn (online + tại quầy) tạo từ `start` — giống màn Thống kê admin (index 1 trường tự có)."""
     q = (_client().collection(ORDERS)

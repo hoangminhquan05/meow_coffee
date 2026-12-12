@@ -62,6 +62,8 @@ def public(turn_id: str, data: dict) -> dict:
            "status": data["status"], "created_at": data["created_at"]}
     if data.get("tabs") is not None:  # lượt gợi ý món: thẻ món để app vẽ lại (không lộ constraints)
         out.update(tabs=data["tabs"], default_tab=data.get("default_tab"))
+        if data.get("based_on") is not None:
+            out["based_on"] = data["based_on"]
     return out
 
 

@@ -40,7 +40,7 @@ from .schemas import ChatRequest, HistoryPage, Turn
 log = logging.getLogger("chatbot")
 READY_TIMEOUT = 20  # giây chờ listener nạp menu khi khởi động
 ASK_LOCATION = "Dạ, mình xem thời tiết chỗ bạn để gợi ý món hợp hơn nhé?"
-SOURCE_TIMEOUT = 5  # giây chờ tối đa thời tiết / đơn hàng; quá → bỏ yếu tố đó
+SOURCE_TIMEOUT = 5  # giây chờ tối đa CẢ BA nguồn (thời tiết, đơn của khách, món bán chạy); quá → bỏ yếu tố chưa xong
 _POOL = ThreadPoolExecutor(max_workers=16, thread_name_prefix="recommend")
 
 
@@ -91,6 +91,7 @@ def _production_deps() -> Deps:
     def start():
         watches.extend(watch(menu, firebase))
         _POOL.submit(popular.counts)  # nạp sẵn món bán chạy → câu gợi ý đầu tiên không phải chờ
+        _POOL.submit(_warm_up, firebase.warm_up)
         log.info("Thời tiết: %s", "OpenWeatherMap" if weather else "TẮT (chưa có OWM_API_KEY trong .env)")
         if not menu.wait_ready(READY_TIMEOUT):
             log.warning("Chưa nạp xong menu sau %ss — /assistant/chat trả 503 tới khi xong",
@@ -115,8 +116,8 @@ def _turn(item: dict) -> Turn:
 
 
 def _cards(data: dict) -> dict:
-    """tabs + default_tab chỉ có ở lượt gợi ý; lượt khác không gửi 2 trường này (giữ y hệt giai đoạn 1)."""
-    return {k: data[k] for k in ("tabs", "default_tab") if data.get(k) is not None}
+    """tabs + default_tab + based_on chỉ có ở lượt gợi ý; lượt khác không gửi các trường này (giữ y hệt giai đoạn 1)."""
+    return {k: data[k] for k in ("tabs", "default_tab", "based_on") if data.get(k) is not None}
 
 
 def _previous(recent: list[dict]) -> dict | None:
@@ -127,11 +128,35 @@ def _previous(recent: list[dict]) -> dict | None:
     return None
 
 
-def _result(future, default, name: str):
+def _warm_up(read: Callable[[], None]) -> None:
+    started = time.perf_counter()
+    try:
+        read()
+        log.info("Làm nóng Firestore: %.2fs", time.perf_counter() - started)
+    except Exception as e:  # noqa: BLE001 — chỉ để nhanh hơn, lỗi không chặn khởi động
+        log.warning("Làm nóng Firestore lỗi: %s", type(e).__name__)
+
+
+def _read(times: dict[str, float], name: str, fn, *args):
+    """Đọc một nguồn ở luồng khác, ghi số giây (tính cả lúc chờ luồng) vào `times` để lần sau biết nguồn nào chậm."""
+    started = time.perf_counter()
+
+    def run():
+        try:
+            return fn(*args)
+        finally:
+            times[name] = time.perf_counter() - started
+            if times[name] > SOURCE_TIMEOUT:
+                log.warning("gợi ý: %s đọc xong sau %.1fs, đã bỏ", name, times[name])
+
+    return _POOL.submit(run)
+
+
+def _result(future, default, name: str, deadline: float):
     if future is None:
         return default
     try:
-        return future.result(timeout=SOURCE_TIMEOUT)
+        return future.result(timeout=max(0.0, deadline - time.perf_counter()))
     except Exception as e:  # noqa: BLE001 — thiếu 1 yếu tố vẫn gợi ý được
         log.warning("gợi ý: bỏ %s (%s)", name, type(e).__name__)
         return default
@@ -258,7 +283,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 result = r.text
                 if r.status == "recommend":
                     extra = {"tabs": {"personal": r.personal, "popular": r.popular},
-                             "default_tab": r.default_tab, "constraints": r.constraints}
+                             "default_tab": r.default_tab, "based_on": r.based_on, "constraints": r.constraints}
                     cond = recommend.describe(constraints)
                     if r.sold:  # chỉ nói "bán chạy" khi có số ly bán thật (không có → xếp theo tên)
                         cond = "món bán chạy" if cond == "món" else f"{cond} bán chạy"
@@ -339,18 +364,21 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 and recommend.is_personal(ask, constraints, previous) and not constraints.temp)
 
     def suggest(uid: str, ask, body: ChatRequest, previous, personal: bool) -> recommend.Result:
-        """Thời tiết, đơn của khách, món bán chạy đọc SONG SONG (≈ chậm nhất trong ba).
+        """Thời tiết, đơn của khách, món bán chạy đọc SONG SONG (≈ chậm nhất trong ba, tối đa SOURCE_TIMEOUT).
         Tab "Bán chạy" (personal=False) không dùng thời tiết / đơn của khách → không đọc hai thứ đó."""
         loc = body.location
-        f_weather = (_POOL.submit(deps.weather.get, loc.lat, loc.lng)
+        times: dict[str, float] = {}
+        deadline = time.perf_counter() + SOURCE_TIMEOUT
+        f_weather = (_read(times, "thời tiết", deps.weather.get, loc.lat, loc.lng)
                      if personal and deps.weather is not None and loc is not None else None)
-        f_bought = _POOL.submit(deps.purchases.counts, uid) if personal and deps.purchases else None
-        f_popular = _POOL.submit(deps.popular.counts) if deps.popular else None
-        return recommend.recommend(
-            deps.menu.products(), ask, weather=_result(f_weather, None, "thời tiết"),
-            purchases=_result(f_bought, {}, "lịch sử mua"),
-            popular=_result(f_popular, {}, "món bán chạy"), previous=previous,
-            thresholds=deps.thresholds)
+        f_bought = _read(times, "lịch sử mua", deps.purchases.counts, uid) if personal and deps.purchases else None
+        f_popular = _read(times, "món bán chạy", deps.popular.counts) if deps.popular else None
+        weather = _result(f_weather, None, "thời tiết", deadline)
+        bought = _result(f_bought, {}, "lịch sử mua", deadline)
+        sold = _result(f_popular, {}, "món bán chạy", deadline)
+        log.info("gợi ý đọc: %s", ", ".join(f"{n} {s:.2f}s" for n, s in list(times.items())) or "-")
+        return recommend.recommend(deps.menu.products(), ask, weather=weather, purchases=bought, popular=sold,
+                                   previous=previous, thresholds=deps.thresholds)
 
     @app.get("/assistant/history", response_model=HistoryPage, response_model_exclude_unset=True)
     def get_history(authorization: str | None = Header(None),

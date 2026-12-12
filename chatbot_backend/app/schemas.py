@@ -115,6 +115,8 @@ class Turn(BaseModel):
     # chỉ khi status = recommend
     default_tab: Optional[Literal["personal", "popular"]] = None
     tabs: Optional[Tabs] = None
+    # yếu tố THẬT SỰ có trong các thẻ "Dành cho bạn" → app viết dòng "Gợi ý dựa trên…"; [] = không viết
+    based_on: Optional[list[Literal["weather", "purchases"]]] = None
     # chỉ khi status = ask_location: gửi lại câu hỏi kèm pending_id + location/location_skipped
     pending_id: Optional[str] = None
 
@@ -127,6 +129,7 @@ class HistoryItem(BaseModel):
     created_at: str
     default_tab: Optional[Literal["personal", "popular"]] = None
     tabs: Optional[Tabs] = None
+    based_on: Optional[list[Literal["weather", "purchases"]]] = None  # lượt lưu trước 12/12/2026 không có
 
 
 class HistoryPage(BaseModel):
