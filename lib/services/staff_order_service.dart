@@ -86,6 +86,10 @@ class StaffOrderService {
         ..sort((a, b) => (b.cancelledAt ?? b.createdAt ?? DateTime(0))
             .compareTo(a.cancelledAt ?? a.createdAt ?? DateTime(0))));
 
+  /// Số đơn còn phải hoàn tiền (số đỏ ở thẻ "Cần hoàn tiền").
+  static Stream<int> watchPendingRefundCount() =>
+      watchPendingRefunds().map((l) => l.length);
+
   static Map<String, dynamic> _by(PersonRef by, String role) =>
       {'id': by.id, 'name': by.name, 'role': role};
 

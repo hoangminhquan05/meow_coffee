@@ -33,6 +33,9 @@ class AssistantMessage {
   /// Hiện dòng chú thích "Gợi ý dựa trên…" (lần đầu trong phiên, dưới tab "Dành cho bạn").
   final bool showNote;
 
+  /// Giờ máy của tin (hiện HH:mm + nhãn ngày); null = không biết → không hiện.
+  final DateTime? at;
+
   const AssistantMessage({
     required this.fromUser,
     required this.text,
@@ -42,6 +45,7 @@ class AssistantMessage {
     this.pendingId,
     this.tabs,
     this.showNote = false,
+    this.at,
   });
 
   AssistantMessage copyWith({
@@ -59,6 +63,7 @@ class AssistantMessage {
         pendingId: pendingId ?? this.pendingId,
         tabs: tabs,
         showNote: showNote,
+        at: at,
       );
 }
 
@@ -100,8 +105,14 @@ class AssistantController extends ChangeNotifier {
 
   static List<AssistantMessage> _fromPairs(List<AssistantPair> newestFirst) => [
         for (final p in newestFirst.reversed) ...[
-          AssistantMessage(fromUser: true, text: p.user),
-          AssistantMessage(fromUser: false, text: p.assistant, status: p.status, tabs: p.tabs),
+          AssistantMessage(fromUser: true, text: p.user, at: p.createdAt?.toLocal()),
+          AssistantMessage(
+            fromUser: false,
+            text: p.assistant,
+            status: p.status,
+            tabs: p.tabs,
+            at: p.createdAt?.toLocal(),
+          ),
         ],
       ];
 
@@ -150,7 +161,12 @@ class AssistantController extends ChangeNotifier {
     if (message.isEmpty || sending) return;
     // Câu hỏi vị trí chưa trả lời không còn ý nghĩa khi khách hỏi câu khác.
     messages.removeWhere((m) => m.status == AssistantStatus.askLocation);
-    final mine = AssistantMessage(fromUser: true, text: message, requestId: newRequestId());
+    final mine = AssistantMessage(
+      fromUser: true,
+      text: message,
+      requestId: newRequestId(),
+      at: DateTime.now(),
+    );
     messages.add(mine);
     await _deliver(mine);
   }
@@ -240,6 +256,7 @@ class AssistantController extends ChangeNotifier {
         tabs: turn.tabs,
         pendingId: turn.pendingId,
         showNote: note,
+        at: turn.createdAt?.toLocal() ?? DateTime.now(),
       ));
     } catch (e) {
       if (gen != _generation || _disposed) return;

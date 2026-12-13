@@ -16,6 +16,7 @@ import '../../services/chat_service.dart';
 import '../../services/order_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
+import '../../widgets/chat_day_chip.dart';
 
 /// Màn chat dùng chung (bước 10):
 /// - Chat Meow Shop: khách ↔ mọi NV/admin (khách chỉ thấy "Meow Shop").
@@ -428,7 +429,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (showDay) _DayChip(label: chatDayLabel(at, now)),
+                    if (showDay) ChatDayChip(label: chatDayLabel(at, now)),
                     if (groupStart) _senderLabel(m, mine, author),
                     _Bubble(
                       message: m,
@@ -593,25 +594,6 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     );
   }
-}
-
-class _DayChip extends StatelessWidget {
-  final String label;
-
-  const _DayChip({required this.label});
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          decoration: BoxDecoration(
-            color: AppColors.border,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(label, style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
-        ),
-      );
 }
 
 class _Bubble extends StatelessWidget {

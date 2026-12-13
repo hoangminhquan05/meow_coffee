@@ -281,7 +281,7 @@ flutter build web
 chatbot_backend\.venv\Scripts\python.exe -m http.server 5051 --bind 127.0.0.1 --directory build\web
 ```
 
-Mở `http://localhost:5051`, đăng nhập, vào Tài khoản → Hỏi trợ lý AI. Lệnh Flutter hay sửa các file sinh tự động; trả lại bằng:
+Mở `http://localhost:5051`, đăng nhập, bấm nút Trợ lý AI góc phải Trang chủ. Lệnh Flutter hay sửa các file sinh tự động; trả lại bằng:
 
 ```powershell
 git checkout -- linux/flutter macos/Flutter windows/flutter

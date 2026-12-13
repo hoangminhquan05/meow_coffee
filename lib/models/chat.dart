@@ -219,18 +219,18 @@ bool orderChatOpen(Order o) =>
     const {OrderStatus.ready, OrderStatus.delivering, OrderStatus.deliveryFailed}
         .contains(o.status);
 
-bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
 /// Nhãn ngày chen giữa các tin: Hôm nay / Hôm qua / dd/MM/yyyy.
 String chatDayLabel(DateTime day, DateTime now) {
-  if (_sameDay(day, now)) return 'Hôm nay';
-  if (_sameDay(day, now.subtract(const Duration(days: 1)))) return 'Hôm qua';
+  if (sameDay(day, now)) return 'Hôm nay';
+  if (sameDay(day, now.subtract(const Duration(days: 1)))) return 'Hôm qua';
   return DateFormat('dd/MM/yyyy').format(day);
 }
 
 /// Giờ tin cuối trong danh sách chat: HH:mm (hôm nay) / Hôm qua / dd/MM.
 String chatListTime(DateTime at, DateTime now) {
-  if (_sameDay(at, now)) return DateFormat('HH:mm').format(at);
-  if (_sameDay(at, now.subtract(const Duration(days: 1)))) return 'Hôm qua';
+  if (sameDay(at, now)) return DateFormat('HH:mm').format(at);
+  if (sameDay(at, now.subtract(const Duration(days: 1)))) return 'Hôm qua';
   return DateFormat('dd/MM').format(at);
 }

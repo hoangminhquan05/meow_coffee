@@ -4,9 +4,13 @@ import 'package:provider/provider.dart';
 
 import '../../providers/cart_provider.dart';
 import '../../providers/session_provider.dart';
+import '../../services/cod_service.dart';
+import '../../services/payment_review_service.dart';
+import '../../services/staff_order_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/bottom_nav_bar.dart';
 import '../../widgets/chat_buttons.dart';
+import '../../widgets/count_badge.dart';
 import '../../widgets/meow_ui.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -101,6 +105,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           subtitle: 'Chuyển khoản VietQR không khớp đơn',
           icon: Icons.account_balance_outlined,
           isAdminOnly: true,
+          watchCount: PaymentReviewService.watchPendingCount,
           onTap: () => Navigator.pushNamed(context, '/payment_reviews'),
         ),
         _ProfileMenuItem(
@@ -108,6 +113,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           subtitle: 'Đơn đã trả trước bị hủy / bỏ món',
           icon: Icons.currency_exchange_rounded,
           isAdminOnly: true,
+          watchCount: StaffOrderService.watchPendingRefundCount,
           onTap: () => Navigator.pushNamed(context, '/refunds'),
         ),
         _ProfileMenuItem(
@@ -115,6 +121,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           subtitle: 'Tiền thu hộ shipper đang giữ',
           icon: Icons.payments_outlined,
           isAdminOnly: true,
+          watchCount: CodService.watchHolderCount,
           onTap: () => Navigator.pushNamed(context, '/cod_settlement'),
         ),
         _ProfileMenuItem(
@@ -400,7 +407,7 @@ class _ProfileMenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MeowCard(
+    final card = MeowCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       onTap: item.onTap,
       child: Row(
@@ -496,6 +503,8 @@ class _ProfileMenuTile extends StatelessWidget {
         ],
       ),
     );
+    final watch = item.watchCount;
+    return watch == null ? card : LiveCountBadge(watch: watch, child: card);
   }
 }
 
@@ -506,6 +515,9 @@ class _ProfileMenuItem {
   final bool isAdminOnly;
   final bool isDanger;
   final bool hasLiveDot;
+
+  /// Số việc đang chờ → số đỏ ở góc phải thẻ; null = không có.
+  final Stream<int> Function()? watchCount;
   final VoidCallback onTap;
 
   const _ProfileMenuItem({
@@ -515,6 +527,7 @@ class _ProfileMenuItem {
     this.isAdminOnly = false,
     this.isDanger = false,
     this.hasLiveDot = false,
+    this.watchCount,
     required this.onTap,
   });
 }

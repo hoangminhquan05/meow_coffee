@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meow_coffee/models/order.dart';
@@ -82,6 +84,44 @@ void main() {
       expect(o.codAmount, 40000);
       expect(o.codSettled, isTrue);
       expect(o.codCollectedAt, _day);
+    });
+  });
+
+  group('CodService.holderCount (số đỏ ở thẻ Đối soát COD)', () {
+    test('đếm shipper đang giữ tiền, cập nhật khi có người nộp', () async {
+      final orders = StreamController<List<Order>>(), statuses = StreamController<List<ShipperStatus>>();
+      final seen = <int>[];
+      final sub = CodService.holderCount(orders.stream, statuses.stream).listen(seen.add);
+      orders.add([
+        _order('a', shipper: 's1', cod: 50000),
+        _order('b', shipper: 's1', cod: 30000), // cùng shipper → tính một
+        _order('c', shipper: 's2', cod: 20000),
+      ]);
+      await pumpEventQueue();
+      expect(seen, isEmpty); // chờ đủ hai nguồn, không nháy số sai
+      statuses.add([_status('s1', 80000), _status('s2', 20000), _status('s3', 0)]);
+      await pumpEventQueue();
+      expect(seen.last, 2);
+      orders.add([_order('c', shipper: 's2', cod: 20000)]);
+      statuses.add([_status('s1', 0), _status('s2', 20000)]);
+      await pumpEventQueue();
+      expect(seen.last, 1);
+      await sub.cancel();
+      expect(orders.hasListener || statuses.hasListener, isFalse);
+    });
+
+    test('lỗi đọc trạng thái shipper → vẫn đếm theo đơn; lỗi đọc đơn → báo lỗi', () async {
+      expect(
+        await CodService.holderCount(
+          Stream.value([_order('a', shipper: 's1', cod: 50000)]),
+          Stream.error('x'),
+        ).first,
+        1,
+      );
+      await expectLater(
+        CodService.holderCount(Stream.error('x'), const Stream.empty()).first,
+        throwsA('x'),
+      );
     });
   });
 

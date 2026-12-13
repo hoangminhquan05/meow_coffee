@@ -126,7 +126,7 @@ ASSISTANT_TIMEOUT_SECONDS=40
   (`<id>` xem bằng `flutter devices`, thường là `emulator-5554`).
 - **iPhone**: dùng bản `.ipa` đã cài (xem mục 0).
 
-Đăng nhập tài khoản **khách** → **Tài khoản → Hỏi trợ lý AI**.
+Đăng nhập tài khoản **khách** → nút **Trợ lý AI** góc phải Trang chủ.
 
 ### Xóa lịch sử chat trợ lý trước khi demo
 

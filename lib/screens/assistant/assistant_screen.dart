@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/chat.dart';
 import '../../providers/assistant_controller.dart';
 import '../../providers/session_provider.dart';
 import '../../services/assistant_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/assistant_recommend.dart';
 import '../../widgets/chat_buttons.dart';
+import '../../widgets/chat_day_chip.dart';
 import '../../widgets/map_location_picker.dart';
 import '../../widgets/meow_ui.dart';
 
@@ -242,6 +245,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     final msgs = c.messages;
     final top = c.hasMore || c.loadingMore ? 1 : 0;
     final typing = c.sending ? 1 : 0;
+    final now = DateTime.now();
     return ListView.builder(
       controller: _scroll,
       reverse: true, // tin mới nhất ở dưới cùng
@@ -262,8 +266,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
           );
         }
-        final m = msgs[msgs.length - 1 - k];
-        return _Bubble(
+        final at = msgs.length - 1 - k;
+        final m = msgs[at];
+        final older = at > 0 ? msgs[at - 1].at : null;
+        final showDay = m.at != null && (older == null || !sameDay(older, m.at!));
+        final bubble = _Bubble(
           message: m,
           onRetry: m.error == null || c.sending ? null : () => c.retry(m),
           // Không gửi kèm lịch sử AI sang kênh chat nhân viên.
@@ -276,6 +283,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   onSkip: () => c.answerLocation(m),
                 )
               : null,
+        );
+        if (!showDay) return bubble;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [ChatDayChip(label: chatDayLabel(m.at!, now)), bubble],
         );
       },
     );
@@ -382,6 +394,15 @@ class _Bubble extends StatelessWidget {
                   foregroundColor: AppColors.brand,
                   side: const BorderSide(color: AppColors.softBorder),
                 ),
+              ),
+            ),
+          if (message.at != null)
+            Padding(
+              // Tin trợ lý: thẳng mép bong bóng (avatar 28 + cách 6).
+              padding: EdgeInsets.only(left: mine ? 6 : 40, right: 6, top: 2),
+              child: Text(
+                DateFormat('HH:mm').format(message.at!),
+                style: const TextStyle(fontSize: 10.5, color: AppColors.mutedLight),
               ),
             ),
         ],

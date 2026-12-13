@@ -7,6 +7,7 @@ import '../providers/chat_provider.dart';
 import '../providers/session_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import 'count_badge.dart';
 
 /// Mở các loại chat từ nhiều màn (chi tiết đơn, hoàn tiền, bong bóng…).
 class ChatNav {
@@ -54,22 +55,6 @@ class ChatNav {
       ),
     );
   }
-}
-
-/// Số đỏ nhỏ (tin chưa đọc).
-class CountBadge extends StatelessWidget {
-  final int count;
-  final Widget child;
-
-  const CountBadge({super.key, required this.count, required this.child});
-
-  @override
-  Widget build(BuildContext context) => Badge(
-        isLabelVisible: count > 0,
-        backgroundColor: AppColors.danger,
-        label: Text(count > 99 ? '99+' : '$count'),
-        child: child,
-      );
 }
 
 /// Nút "Nhắn …" có số tin chưa đọc của cuộc chat đó.

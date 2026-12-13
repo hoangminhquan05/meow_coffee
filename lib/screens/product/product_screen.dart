@@ -145,37 +145,6 @@ class _ProductScreenState extends State<ProductScreen> {
                           ),
                         ],
                       ),
-                      Stack(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: AppColors.soft,
-                              shape: BoxShape.circle,
-                              border:
-                                  Border.all(color: const Color(0xFFE2E8F0)),
-                            ),
-                            child: const Icon(
-                              Icons.notifications_none_rounded,
-                              size: 18,
-                              color: AppColors.ink,
-                            ),
-                          ),
-                          Positioned(
-                            right: 6,
-                            top: 6,
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: AppColors.brand,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
                     ],
                   ),
                   const SizedBox(height: 12),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -9,9 +10,13 @@ import 'package:meow_coffee/config/env_config.dart';
 import 'package:meow_coffee/core/enums.dart';
 import 'package:meow_coffee/core/route_guard.dart';
 import 'package:meow_coffee/providers/assistant_controller.dart';
+import 'package:meow_coffee/providers/session_provider.dart';
+import 'package:meow_coffee/screens/assistant/assistant_screen.dart';
+import 'package:meow_coffee/screens/home/home_screen.dart' show AssistantButton;
 import 'package:meow_coffee/services/assistant_service.dart';
 import 'package:meow_coffee/widgets/assistant_recommend.dart';
 import 'package:meow_coffee/widgets/map_location_picker.dart' show LocationError;
+import 'package:provider/provider.dart';
 
 AssistantPair _pair(int i, {AssistantStatus status = AssistantStatus.reply}) =>
     AssistantPair(id: 't$i', user: 'hỏi $i', assistant: 'đáp $i', status: status);
@@ -91,7 +96,74 @@ class FakeApi implements AssistantApi {
   }
 }
 
+class _Session extends ChangeNotifier implements SessionProvider {
+  _Session([this.role = UserRole.customer]);
+  final UserRole role;
+
+  @override
+  String get uid => 'A';
+
+  @override
+  bool get isCustomer => role == UserRole.customer;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  group('Ngày giờ tin nhắn', () {
+    final today = DateTime.now();
+    DateTime at(int daysAgo, int h, int m) =>
+        DateTime(today.year, today.month, today.day - daysAgo, h, m);
+    AssistantPair pair(String id, DateTime? when) => AssistantPair(
+        id: id, user: 'hỏi $id', assistant: 'đáp $id', status: AssistantStatus.reply,
+        createdAt: when?.toUtc()); // backend trả giờ UTC
+
+    Future<void> open(WidgetTester t, FakeApi api) async {
+      await t.pumpWidget(ChangeNotifierProvider<SessionProvider>.value(
+        value: _Session(),
+        child: MaterialApp(home: AssistantScreen(api: api)),
+      ));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('mỗi ngày một nhãn, giờ theo máy', (t) async {
+      await open(t, FakeApi([pair('b', at(0, 0, 5)), pair('a', at(1, 16, 10))]));
+      expect(find.text('Hôm qua'), findsOneWidget);
+      expect(find.text('Hôm nay'), findsOneWidget);
+      expect(find.text('16:10'), findsNWidgets(2)); // câu hỏi + câu trả lời
+      expect(find.text('00:05'), findsNWidgets(2));
+      final y = [for (final s in ['Hôm qua', 'hỏi a', 'đáp a', 'Hôm nay', 'hỏi b'])
+        t.getTopLeft(find.text(s)).dy];
+      expect(y, [...y]..sort());
+    });
+
+    testWidgets('cùng ngày → chỉ một nhãn; ngày cũ ghi dd/MM/yyyy', (t) async {
+      await open(t, FakeApi([
+        pair('b', DateTime(2026, 1, 5, 9, 30)), pair('a', DateTime(2026, 1, 5, 8, 0))]));
+      expect(find.text('05/01/2026'), findsOneWidget);
+    });
+
+    testWidgets('lượt không có giờ → không hiện nhãn, không lỗi', (t) async {
+      await open(t, FakeApi([pair('a', null)]));
+      expect(find.text('đáp a'), findsOneWidget);
+      expect(find.text('Hôm nay'), findsNothing);
+      expect(find.textContaining(RegExp(r'^\d\d:\d\d$')), findsNothing);
+    });
+
+    test('tin vừa gửi có giờ ngay; trả lời dùng giờ máy chủ đổi về giờ máy', () async {
+      final api = FakeApi()..gate = Completer();
+      final c = AssistantController(api, uid: 'A');
+      final done = c.send('chào');
+      expect(c.messages.single.at, isNotNull);
+      api.gate!.complete(AssistantTurn(
+          status: AssistantStatus.reply, text: 'Dạ', createdAt: DateTime.utc(2026, 12, 13, 18)));
+      await done;
+      expect(c.messages.last.at, DateTime.utc(2026, 12, 13, 18).toLocal());
+      expect(c.messages.last.at!.isUtc, isFalse);
+    });
+  });
+
   group('AssistantController', () {
     test('tải lịch sử: cũ ở trên, mới ở dưới; cuộn lên tải trang cũ hơn', () async {
       final api = FakeApi([_pair(3), _pair(2), _pair(1)]); // mới → cũ
@@ -455,6 +527,38 @@ void main() {
           throwsA(isA<AssistantError>()));
       await Future<void>.delayed(Duration.zero);
       expect(calls, 0);
+    });
+  });
+
+  group('Nút Trợ lý AI ở Trang chủ', () {
+    Future<void> show(WidgetTester t, UserRole role, {String env = 'http://localhost:8000'}) async {
+      dotenv.testLoad(fileInput: 'ASSISTANT_API=$env');
+      await t.pumpWidget(ChangeNotifierProvider<SessionProvider>.value(
+        value: _Session(role),
+        child: MaterialApp(
+          home: const Scaffold(body: AssistantButton()),
+          routes: {'/assistant': (_) => const Text('màn trợ lý')},
+        ),
+      ));
+    }
+
+    testWidgets('khách bấm → mở màn trợ lý', (t) async {
+      await show(t, UserRole.customer);
+      await t.tap(find.text('Trợ lý AI'));
+      await t.pumpAndSettle();
+      expect(find.text('màn trợ lý'), findsOneWidget);
+    });
+
+    testWidgets('admin, nhân viên không thấy nút', (t) async {
+      for (final role in [UserRole.admin, UserRole.staff]) {
+        await show(t, role);
+        expect(find.text('Trợ lý AI'), findsNothing);
+      }
+    });
+
+    testWidgets('chưa cấu hình ASSISTANT_API → ẩn', (t) async {
+      await show(t, UserRole.customer, env: '');
+      expect(find.text('Trợ lý AI'), findsNothing);
     });
   });
 
