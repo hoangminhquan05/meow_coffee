@@ -30,7 +30,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 import httpx  # noqa: E402
 
-from app import compare, safety, tools, writer  # noqa: E402
+from app import compare, delivery, safety, tools, writer  # noqa: E402
 from app.catalog import match, normalize  # noqa: E402
 from app.llm import Decision, decision_from  # noqa: E402
 from app.menu import Menu  # noqa: E402
@@ -59,6 +59,9 @@ def same_call(want, got, products) -> bool:
         return key(w) == key(g)
     if want.name == "thong_tin_quan":
         return w.chu_de == g.chu_de
+    if want.name == "phi_giao_hang":
+        return (delivery.parse_km(w.km) == delivery.parse_km(g.km) and w.dia_chi == g.dia_chi
+                and bool(w.noi) == bool(g.noi))
     return True
 
 
@@ -96,19 +99,23 @@ def main() -> None:
         body = {"model": args.model, "stream": False, "messages": messages, "keep_alive": -1,
                 "options": {"temperature": 0, "num_predict": num_predict}}
         if with_tools:
-            body["tools"] = tools.TOOLS
+            body["tools"] = with_tools
         r = client.post(f"{args.url}/api/chat", json=body)
         r.raise_for_status()
         return r.json()
 
-    chat([{"role": "user", "content": "chào"}], True, 1)  # nạp model, không tính giờ
+    chat([{"role": "user", "content": "chào"}], tools.TOOLS, 1)  # nạp model, không tính giờ
     out = []
     for n, row in enumerate(rows, 1):
         msgs, answer = row["messages"][:-1], row["messages"][-1]
         t = time.perf_counter()
         rec = {"id": row["id"], "kind": row["kind"], "group": row["group"]}
         if row["kind"] == "call":
-            data = chat(msgs, True, 200)
+            # lời nhắc + công cụ đúng như lúc chạy; lượt trước lấy từ tool_calls gần nhất trong lịch sử
+            last = next((m["tool_calls"] for m in reversed(msgs[:-1]) if m.get("tool_calls")), [])
+            tool_list, system = tools.toolset(msgs[-1]["content"], [{"tools": [c["function"] for c in last]}])
+            msgs[0] = {"role": "system", "content": system}
+            data = chat(msgs, tool_list, 200)
             want = [tools.parse_call(c["function"]["name"], c["function"]["arguments"])
                     for c in answer.get("tool_calls") or []]
             try:
@@ -125,8 +132,8 @@ def main() -> None:
             rec["should_handoff"] = bool(want) and want[0].name == "chuyen_nhan_vien"
             rec["want"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in want]
             rec["got"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in got]
-            def alone(_message, system=msgs[0], last=msgs[-1]):
-                return decision_from(chat([system, last], True, 200)["message"])
+            def alone(_message, system=msgs[0], last=msgs[-1], tool_list=tool_list):
+                return decision_from(chat([system, last], tool_list, 200)["message"])
             final, rec["recalled"] = compare.recheck(Decision(calls=tuple(got)), rec["message"], alone)
             final = list(compare.keep_said_price(final, rec["message"]).calls)
             rec["system_got"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in final]

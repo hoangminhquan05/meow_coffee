@@ -7,7 +7,7 @@ Model của cách A (`meow-intent`) có model card riêng: `model_card.md`.
 
 Một lượt chat gọi model tối đa hai loại việc:
 
-1. **Chọn công cụ.** Đọc câu khách và tối đa 6 lượt gần nhất, rồi gọi một trong bốn công cụ, hoặc tự trả lời câu ngắn (chào hỏi, hỏi lại):
+1. **Chọn công cụ.** Đọc câu khách và tối đa 6 lượt gần nhất, rồi gọi một trong bốn công cụ (thêm `phi_giao_hang` khi câu nói chuyện giao hàng), hoặc tự trả lời câu ngắn (chào hỏi, hỏi lại):
 
    | Công cụ | Dùng khi | Tham số |
    |---|---|---|

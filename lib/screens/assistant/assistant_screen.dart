@@ -28,7 +28,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
     'Bạc xỉu size L bao nhiêu?',
     'Trà đào cam sả có gì?',
     'Trà atiso có nóng không?',
-    'Quán mở nhận đơn mấy giờ?',
+    'Mấy giờ quán đóng cửa?',
+    'Cách quán 5km ship bao nhiêu?',
     'Gợi ý món mát dưới 30k',
     'Món nào bán chạy nhất?',
   ];
@@ -220,7 +221,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       return _Notice(
         icon: Icons.smart_toy_outlined,
         text: 'Hỏi mình về giá, size, thành phần, nóng/đá của món, '
-            'địa chỉ, giờ nhận đơn của quán, hoặc nhờ mình gợi ý món nhé.',
+            'địa chỉ, giờ mở cửa, phí giao hàng, hoặc nhờ mình gợi ý món nhé.',
         action: Wrap(
           spacing: 8,
           runSpacing: 8,

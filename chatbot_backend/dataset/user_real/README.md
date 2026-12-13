@@ -1,6 +1,8 @@
 # Câu hỏi của người dùng thật
 
-Mục tiêu: khoảng 50 câu gõ tự nhiên từ 3–5 người (4 người × 13 câu = 52).
+Mục tiêu: khoảng 60 câu gõ tự nhiên từ 3–5 người (4 người × 16 câu = 64).
+
+13/12/2026: thêm phần 4 (câu 14–16: hỏi theo vị, phí giao hàng) vào cả hai phiếu, trước khi gửi cho ai.
 
 ## Chia đôi theo người — đã bốc thăm trước khi thu (12/12/2026, seed 20261212)
 
@@ -13,7 +15,7 @@ Mục tiêu: khoảng 50 câu gõ tự nhiên từ 3–5 người (4 người ×
 | N5 (nếu có) | A | `khoa/N5.txt` | **Test khóa** |
 
 Gán mã cho người theo thứ tự bạn định nhờ, **trước khi** đọc câu trả lời. Không đổi mã sau khi đã nhận câu.
-Chỉ có 3 người thì dùng N1, N2, N3 (khóa chỉ còn 13 câu, hơi ít) → nên cố đủ 4 người.
+Chỉ có 3 người thì dùng N1, N2, N3 (khóa chỉ còn 16 câu, hơi ít) → nên cố đủ 4 người.
 
 ## Cách thu
 
@@ -29,3 +31,10 @@ Chỉ có 3 người thì dùng N1, N2, N3 (khóa chỉ còn 13 câu, hơi ít) 
 - Nhãn đúng của câu khóa do bạn gắn, hoặc gắn sau khi dataset và model đã chốt.
 - Mỗi model chỉ chấm một lần; kết quả không dùng để sửa dataset. Dùng để sửa rồi thì nó hết là test khóa.
 - Script sinh dữ liệu chỉ được dùng câu khóa để kiểm tra trùng và chỉ in số lượng, không in nội dung câu.
+
+## Phiếu do AI đóng vai (13/12/2026)
+
+`AI-N2.txt`, `AI-N3.txt`, `AI-N3-kho.txt` (trong `tim_loi/`) và `AI-N4.txt`, `AI-N4-kho.txt` (trong `khoa/`) do subagent Claude gõ theo vai người dùng, chỉ được đưa nội dung phiếu.
+**Không phải câu của người dùng thật**: không gọi như vậy trong báo cáo, điểm luôn báo riêng với câu người thật (`N1.txt`…). Hai file trong `khoa/` Claude chưa đọc.
+Bản `-kho`: cùng phiếu B, yêu cầu gõ khó như khách thật (sai chính tả, tiếng địa phương, nói vòng, gộp ý); báo điểm thành dòng riêng.
+Có người thật gõ thì lưu vào `N2.txt`, `N3.txt`, `N4.txt` như bảng trên.

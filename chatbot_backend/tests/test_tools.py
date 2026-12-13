@@ -4,13 +4,13 @@ import pytest
 
 from app import answers
 from app.recommend import Ask
-from app.tools import (ARGS, BAD_CALL, TOOLS, BadCall, ChuyenNhanVien, GoiY, TraMon, join,
+from app.tools import (ARGS, BAD_CALL, DELIVERY_TOOLS, TOOLS, BadCall, ChuyenNhanVien, GoiY, TraMon, join,
                        parse_call, run_simple, safe_reply)
 
 
 def test_tool_definitions_match_argument_models():
-    assert [t["function"]["name"] for t in TOOLS] == list(ARGS)
-    for t in TOOLS:
+    assert [t["function"]["name"] for t in DELIVERY_TOOLS] == list(ARGS)
+    for t in DELIVERY_TOOLS:
         props = t["function"]["parameters"]["properties"]
         assert set(props) == set(ARGS[t["function"]["name"]].model_fields)
 
@@ -77,7 +77,7 @@ def test_tra_mon_not_found_or_ambiguous_asks_once(menu):
 
 def test_shop_info_and_handoff(menu):
     assert run(menu, "thong_tin_quan", chu_de="dia_chi") == ("reply", "Dạ, quán ở 12 Đường Test, Quận 1 ạ.")
-    assert run(menu, "thong_tin_quan", chu_de="gio_mo_cua")[1].startswith("Dạ, quán nhận đơn online từ 07:00")
+    assert run(menu, "thong_tin_quan", chu_de="gio_mo_cua")[1].startswith("Dạ, quán mở cửa và nhận đơn online từ 07:00")
     assert run(menu, "chuyen_nhan_vien", ly_do="caffeine") == ("handoff", answers.HANDOFF)
 
 

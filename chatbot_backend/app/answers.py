@@ -96,14 +96,20 @@ def _basic(p: dict, intent: Intent, name: str) -> tuple[str, str]:
     return _price(p, intent.size, name)
 
 
+def _hours(opened: str, closed: str) -> str:
+    """Giờ mở cửa = giờ nhận đơn online (người dùng chốt 13/12/2026). Bằng nhau = mở cả ngày, như app."""
+    if opened == closed:
+        return "cả ngày"
+    return f"từ {opened} đến {closed}" + (" hôm sau" if closed < opened else "")
+
+
 def _faq(topic: str, shop: dict) -> tuple[str, str]:
     if topic == "address" and shop.get("address"):
         return "reply", f"Dạ, quán ở {shop['address']} ạ."
     if topic == "phone" and shop.get("phone"):
         return "reply", f"Dạ, số điện thoại của quán là {shop['phone']} ạ."
     if topic == "online_order_hours" and shop.get("open_time") and shop.get("close_time"):
-        text = (f"Dạ, quán nhận đơn online từ {shop['open_time']} đến "
-                f"{shop['close_time']} ạ.")
+        text = f"Dạ, quán mở cửa và nhận đơn online {_hours(shop['open_time'], shop['close_time'])} ạ."
         if shop.get("online_paused"):
             text += " Hiện quán đang tạm ngưng nhận đơn online."
         return "reply", text

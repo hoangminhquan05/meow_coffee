@@ -4,6 +4,7 @@ Admin SDK bỏ qua firestore.rules nên backend tự giới hạn phạm vi:
 - CHỈ ĐỌC: `products`, `settings/shop`;
 - CHỈ ĐỌC, đúng 2 truy vấn cố định (giai đoạn 2, gợi ý món): `orders` của chính khách (lịch sử mua)
   và `orders` 30 ngày gần nhất (món bán chạy) — chỉ lấy trường `status` + `items`;
+- CHỈ ĐỌC: `users/{uid}/addresses` của chính khách (hỏi phí giao về địa chỉ đã lưu) — chỉ nhãn, tọa độ, mặc định;
 - ĐỌC/GHI/XÓA: `assistant_chats/{uid}` (và các subcollection bên dưới).
 Mọi truy cập Firestore trong backend phải đi qua các hàm ở đây; không dùng `db()`
 trực tiếp ở module khác và không nhận đường dẫn Firestore từ client hay model.
@@ -22,6 +23,7 @@ PRODUCTS = "products"
 SETTINGS_SHOP = ("settings", "shop")
 ASSISTANT_CHATS = "assistant_chats"
 ORDERS = "orders"
+ADDRESS_FIELDS = ["label", "location", "is_default"]  # không đọc tên, số điện thoại, số nhà, ghi chú
 ORDER_FIELDS = ["status", "items"]  # không đọc tên, số điện thoại, địa chỉ của khách
 
 _app: firebase_admin.App | None = None
@@ -67,6 +69,14 @@ def customer_orders(uid: str, limit: int) -> list[dict]:
          .order_by("created_at", direction=Query.DESCENDING)
          .limit(limit)
          .select(ORDER_FIELDS))
+    return [d.to_dict() or {} for d in q.stream()]
+
+
+def customer_addresses(uid: str) -> list[dict]:
+    """Địa chỉ khách `uid` đã lưu trong app (tối đa 3). uid PHẢI lấy từ `verify_uid`."""
+    if not uid or "/" in uid:
+        raise ValueError("uid không hợp lệ")
+    q = _client().collection("users").document(uid).collection("addresses").select(ADDRESS_FIELDS)
     return [d.to_dict() or {} for d in q.stream()]
 
 

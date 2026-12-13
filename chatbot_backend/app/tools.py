@@ -1,11 +1,12 @@
 """Công cụ model được gọi (cách D, 11/12/2026).
 
-Model KHÔNG biết giá / size / thành phần / món còn bán — nó chọn 1 trong 4 công cụ và điền tham số;
+Model KHÔNG biết giá / size / thành phần / món còn bán — nó chọn 1 trong 5 công cụ và điền tham số;
 code chạy công cụ trên dữ liệu thật (menu Firestore, recommend.py) rồi trả lời.
 
     tra_mon            hỏi về 1 món                     → câu mẫu (answers.py)
     goi_y              xin gợi ý / món bán chạy         → recommend.py (chạy trong main.chat: cần thời tiết, đơn hàng)
     thong_tin_quan     địa chỉ / số điện thoại / giờ    → câu mẫu
+    phi_giao_hang      phí ship, giao tới đâu          → delivery.py (chạy trong main.chat: cần địa chỉ đã lưu)
     chuyen_nhan_vien   dị ứng, caffeine, sức khỏe, …    → câu mẫu + nút "Chat với nhân viên"
 
 Tham số model gửi được kiểm tra bằng Pydantic; sai khuôn → BadCall → hỏi lại khách (KHÔNG báo "AI tạm nghỉ").
@@ -18,7 +19,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from . import answers
+from . import answers, delivery
 from .catalog import normalize
 from .menu import Menu
 from .recommend import Ask
@@ -48,7 +49,7 @@ class _Args(BaseModel):
                     v = v.upper()
                 elif v.lower() in ("true", "false"):
                     v = v.lower() == "true"
-                elif k in ("hoi", "nong_da", "so_voi_truoc", "chu_de", "ly_do"):
+                elif k in ("hoi", "nong_da", "so_voi_truoc", "chu_de", "dia_chi", "ly_do"):
                     v = v.lower()
             if v is None:
                 continue
@@ -99,12 +100,30 @@ class ThongTinQuan(_Args):
     chu_de: Literal["dia_chi", "so_dien_thoai", "gio_mo_cua"]
 
 
+class PhiGiaoHang(_Args):
+    km: Optional[str] = Field(None, max_length=40)
+    dia_chi: Optional[Literal["nha", "cong_ty", "da_luu"]] = None
+    noi: Optional[str] = Field(None, max_length=80)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _place_in_km(cls, data):
+        # model có lúc để "quận 7" vào km (đo 13/12/2026); số trần 5 thay vì "5km" cũng nhận
+        if isinstance(data, dict) and isinstance(data.get("km"), (int, float)) and not isinstance(data["km"], bool):
+            data = {**data, "km": f"{data['km']}km"}
+        if isinstance(data, dict) and isinstance(data.get("km"), str) and data["km"].strip() and not delivery.is_distance(data["km"]):
+            data = {**data, "noi": data.get("noi") or data["km"]}
+            data.pop("km")
+        return data
+
+
 class ChuyenNhanVien(_Args):
     ly_do: Literal["di_ung", "caffeine", "suc_khoe", "don_hang", "khieu_nai",
                    "ngoai_pham_vi"] = "ngoai_pham_vi"
 
 
 ARGS: dict[str, type[_Args]] = {"tra_mon": TraMon, "goi_y": GoiY, "thong_tin_quan": ThongTinQuan,
+                                "phi_giao_hang": PhiGiaoHang,
                                 "chuyen_nhan_vien": ChuyenNhanVien}
 _TEMP = {"nong": "hot", "da": "cold"}
 _FIELD = {"gia": "price", "size": "sizes", "thanh_phan": "ingredients", "nong_da": "temperature",
@@ -139,7 +158,7 @@ def parse_call(name: str, arguments) -> Call:
 # ---- công cụ trả lời bằng câu mẫu ---------------------------------------------------------
 
 def run_simple(call: Call, menu: Menu) -> tuple[str, str]:
-    """tra_mon / thong_tin_quan / chuyen_nhan_vien → (status, text). goi_y chạy ở main.chat."""
+    """tra_mon / thong_tin_quan / chuyen_nhan_vien → (status, text). goi_y, phi_giao_hang chạy ở main.chat."""
     a = call.args
     if isinstance(a, ChuyenNhanVien):
         return "handoff", answers.HANDOFF
@@ -186,7 +205,7 @@ MAX_REPLY = 200
 # "quán mở 7h00" khi không gọi công cụ (đo 11/12/2026). So sau khi bỏ dấu, theo nguyên từ.
 _MENU_WORDS = re.compile(r"(?<!\w)(tra|ca phe|cafe|coffee|cf|sua|cacao|matcha|bac xiu|latte|cappuccino|"
                          r"espresso|flan|tran chau|dong|nghin|ngan|k|mo cua|dong cua|"
-                         r"caffeine|cafein|nhan vien)(?!\w)")  # "chuyển nhân viên" mà không gọi công cụ = nói dối
+                         r"caffeine|cafein|nhan vien|ship|giao hang|phi giao)(?!\w)")  # "chuyển nhân viên" mà không gọi công cụ = nói dối
 BAD_CALL = ("Dạ, mình chưa hiểu ý bạn. Bạn nói rõ giúp mình nhé, ví dụ: \"bạc xỉu giá bao nhiêu\", "
             "\"gợi ý món đá dưới 30k\".")
 _DIGIT = re.compile(r"\d")
@@ -260,3 +279,35 @@ SYSTEM_PROMPT = (
     "- Không rõ khách hỏi món nào hay hỏi gì → hỏi lại một câu ngắn, không gọi công cụ.\n"
     "Không bao giờ tự nêu giá hay tên món khi chưa gọi công cụ."
 )
+
+# ---- công cụ phí giao: chỉ gửi khi cần --------------------------------------------------------
+# meow-tools v1 được train với đúng 4 công cụ ở trên. Gửi thêm công cụ thứ 5 cho MỌI câu làm 4/254 câu val kém đi và không câu
+# nào tốt lên (đo 13/12/2026), chủ yếu câu nối tiếp "giá mềm hơn". Vì vậy chỉ gửi khi đang nói chuyện giao
+# hàng; câu khác gửi y hệt lúc train. Train lại với đủ 5 công cụ thì bỏ phần này, luôn gửi đủ.
+
+DELIVERY_TOOL = _fn("phi_giao_hang", "Phí giao hàng / phí ship, quán có giao hàng không, có giao tới chỗ khách không. "
+                     "Khách hỏi chung (chưa nói ở đâu) thì gọi không cần tham số. "
+                     "KHÔNG dùng khi khách đặt món ('giao 2 ly trà đào'): đó là chuyen_nhan_vien.", {
+    "km": {"type": "string", "description": "Số km chép đúng chữ khách: '5km', '3 cây rưỡi', '800m'."},
+    "dia_chi": {"type": "string", "enum": ["nha", "cong_ty", "da_luu"],
+                "description": "Giao về nhà, công ty, hoặc địa chỉ khách đã lưu trong app."},
+    "noi": {"type": "string", "description": "Tên nơi khách nói: 'quận 7', 'Hải Châu'."},
+})
+
+DELIVERY_TOOLS = [*TOOLS[:-1], DELIVERY_TOOL, TOOLS[-1]]
+DELIVERY_PROMPT = SYSTEM_PROMPT.replace(
+    "- Dị ứng, caffeine,", "- Phí giao hàng, phí ship, có giao tới không → phi_giao_hang.\n- Dị ứng, caffeine,")
+_DELIVERY_WORDS = re.compile(r"\b(?:ships?|shipping|freeship|giao|van chuyen|(?:mang|dem|cho) (?:toi|den|ve|qua)|tan (?:noi|nha)|"
+                             r"cach (?:quan|shop|day|do|cho)|may (?:km|cay)|\d+ ?(?:km|cay|ki)|\d{3,4} ?m)\b")
+
+
+def about_delivery(message: str, history: list = ()) -> bool:
+    """Câu này, hoặc lượt ngay trước, có nói chuyện giao hàng không ("vậy 8km thì sao", "còn về nhà mình")."""
+    last = history[-1] if history else {}
+    return (_DELIVERY_WORDS.search(normalize(message)) is not None
+            or any(t.get("name") == "phi_giao_hang" for t in last.get("tools") or []))
+
+
+def toolset(message: str, history: list = ()) -> tuple[list[dict], str]:
+    """(danh sách công cụ, lời nhắc) gửi model cho câu này."""
+    return (DELIVERY_TOOLS, DELIVERY_PROMPT) if about_delivery(message, history) else (TOOLS, SYSTEM_PROMPT)
