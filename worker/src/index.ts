@@ -9,9 +9,11 @@
 //   POST /dispatch/{id}                  NV/admin: pha xong (gán shipper), mời lại, gán tay, giao lại, hủy
 //   POST /dispatch/{id}/respond          shipper: nhận / từ chối / hết giờ lời mời
 //   cron mỗi phút                         hủy đơn VietQR quá hạn; kết thúc ca shipper mất GPS;
-//                                         lời mời quá 60s → mời người tiếp; đơn chưa có shipper → mời lại
+//                                         lời mời quá 60s → mời người tiếp; đơn chưa có shipper → mời lại;
+//                                         mỗi giờ đếm lại món bán chạy cho Trang chủ
 import { AuthError, verifyIdToken, type FirebaseUserClaims } from './firebase/idToken';
 import { Firestore, FirestoreError } from './firebase/firestore';
+import { bestSellersDue, refreshBestSellers } from './orders/bestSellers';
 import { cancelOrder } from './orders/cancelOrder';
 import { createOrder } from './orders/createOrder';
 import { OrderRuleError } from './orders/rules';
@@ -66,8 +68,8 @@ export default {
     return res;
   },
 
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    await runScheduled(env, ctx);
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    await runScheduled(env, ctx, new Date(controller.scheduledTime));
   },
 } satisfies ExportedHandler<Env>;
 
@@ -159,7 +161,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
   }
 }
 
-async function runScheduled(env: Env, ctx: ExecutionContext): Promise<void> {
+async function runScheduled(env: Env, ctx: ExecutionContext, at: Date): Promise<void> {
   ctx.waitUntil(
     expireUnpaidOrders(db(env)).then((n) => {
       if (n > 0) console.log(`expired ${n} unpaid order(s)`);
@@ -173,6 +175,11 @@ async function runScheduled(env: Env, ctx: ExecutionContext): Promise<void> {
   ctx.waitUntil(
     runDispatchCron(db(env)).then((r) => {
       if (r.timeouts || r.offers) console.log(`dispatch: ${r.timeouts} timeout(s), ${r.offers} offer(s)`);
+    }),
+  );
+  ctx.waitUntil(
+    bestSellersDue(db(env), at).then(async (due) => {
+      if (due) console.log(`best sellers: ${await refreshBestSellers(db(env), at)} item(s)`);
     }),
   );
 }

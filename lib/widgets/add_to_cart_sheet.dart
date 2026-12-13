@@ -350,3 +350,34 @@ class _QtyButton extends StatelessWidget {
     );
   }
 }
+
+/// Chữ trên nút của thẻ món (Trang chủ, Thực đơn): icon giỏ + "Thêm", "Xem món" hoặc "Hết hàng".
+class AddToCartLabel extends StatelessWidget {
+  final bool soldOut;
+  final bool canAdd;
+
+  const AddToCartLabel({super.key, required this.soldOut, required this.canAdd});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = soldOut ? AppColors.danger : AppColors.brand;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (canAdd && !soldOut) ...[
+          // Cùng icon với tab "Giỏ".
+          Icon(Icons.shopping_bag_outlined, size: 15, color: color),
+          const SizedBox(width: 5),
+        ],
+        Text(
+          soldOut ? 'Hết hàng' : (canAdd ? 'Thêm' : 'Xem món'),
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+}
