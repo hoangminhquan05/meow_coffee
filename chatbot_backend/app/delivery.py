@@ -140,7 +140,8 @@ def said_km(km: str | None, message: str) -> bool:
 
 _TIME = re.compile(r"\b(?:bao lau|(?:mat|het|may|bao nhieu|bn) (?:phut|tieng)|lau (?:khong|ko|k|hong|hok)|nhanh (?:khong|ko|k|hong|hok)|"
                    r"(?:khi nao|chung nao|bao gio|may gio) (?:thi )?(?:toi|den|giao|nhan|co))\b")
-_FEE = re.compile(r"\b(?:phi|gia|tien|nhieu|bn|free|mien)\b")
+_FEE = re.compile(r"\b(?:phi|gia|tien|nhieu|nhiu|bn|bnhieu|bnhiu|free|mien|"
+                  r"(?<!\d )tieng)\b")  # "nhiu tiềng" = gõ sai "tiền"; "1 tiếng" là thời gian
 
 
 def time_question(message: str) -> str | None:

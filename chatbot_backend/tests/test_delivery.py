@@ -184,7 +184,8 @@ def test_chat_place_is_not_answered_with_saved_home(make, menu):
 @pytest.mark.parametrize("message, kind", [
     ("giao hàng mất bao lâu", "only"), ("giao mat may phut", "only"), ("ship có lâu không", "only"),
     ("khi nào giao tới", "only"), ("ship 5km bao nhiêu phút", "only"), ("5km ship nhiêu tiền, bao lâu tới", "also"),
-    ("phí ship bao nhiêu, giao nhanh không", "also"), ("cách quán 5km ship bao nhiêu", None),
+    ("phí ship bao nhiêu, giao nhanh không", "also"),
+    ("ship 3 cây rưỡi mất bao lâu, nhiu tiềng", "also"), ("giao 3km nhiu, bao lâu tới", "also"), ("giao bao lâu, 1 tiếng không", "only"), ("cách quán 5km ship bao nhiêu", None),
     ("quán có giao hàng không", None), ("ship về nhà mình thì nhiêu", None), ("giao tối đa mấy km", None),
 ])
 def test_time_question(message, kind):
