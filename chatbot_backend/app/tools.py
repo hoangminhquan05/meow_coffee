@@ -65,7 +65,7 @@ class TraMon(_Args):
         # model hay bắt chước kiểu tên công cụ: "ca_phe_den" → "ca phe den" (đo 11/12/2026)
         self.ten = " ".join(self.ten.replace("_", " ").split())
         return self
-    hoi: Literal["gia", "size", "thanh_phan", "nong_da", "con_ban", "tat_ca"] = "tat_ca"
+    hoi: Literal["gia", "size", "thanh_phan", "nong_da", "con_ban", "vi", "tat_ca"] = "tat_ca"
     size: Optional[Literal["S", "M", "L"]] = None
     nong_da: Optional[Literal["nong", "da"]] = None
 
@@ -171,6 +171,8 @@ def run_simple(call: Call, menu: Menu) -> tuple[str, str]:
 
 def _tra_mon(a: TraMon, menu: Menu) -> tuple[str, str]:
     temp = _TEMP.get(a.nong_da)
+    if a.hoi == "vi":
+        return answers.taste(a.ten, menu)
     if a.hoi != "tat_ca":
         field = _FIELD[a.hoi]
         return answers.answer(Intent(action="search_menu", query=a.ten, field=field, size=a.size,
@@ -283,7 +285,7 @@ SYSTEM_PROMPT = (
 # ---- công cụ phí giao: chỉ gửi khi cần --------------------------------------------------------
 # meow-tools v1 được train với đúng 4 công cụ ở trên. Gửi thêm công cụ thứ 5 cho MỌI câu làm 4/254 câu val kém đi và không câu
 # nào tốt lên (đo 13/12/2026), chủ yếu câu nối tiếp "giá mềm hơn". Vì vậy chỉ gửi khi đang nói chuyện giao
-# hàng; câu khác gửi y hệt lúc train. Train lại với đủ 5 công cụ thì bỏ phần này, luôn gửi đủ.
+# hàng; câu khác gửi y hệt lúc train. Model vòng 2 dùng TOOLS_V2 bên dưới, luôn gửi đủ.
 
 DELIVERY_TOOL = _fn("phi_giao_hang", "Phí giao hàng / phí ship, quán có giao hàng không, có giao tới chỗ khách không. "
                      "Khách hỏi chung (chưa nói ở đâu) thì gọi không cần tham số. "
@@ -308,6 +310,54 @@ def about_delivery(message: str, history: list = ()) -> bool:
             or any(t.get("name") == "phi_giao_hang" for t in last.get("tools") or []))
 
 
-def toolset(message: str, history: list = ()) -> tuple[list[dict], str]:
-    """(danh sách công cụ, lời nhắc) gửi model cho câu này."""
+# ---- bộ công cụ vòng 2 (dataset v6, meow-tools-v2) ----------------------------------------------
+# Khác bộ trên: luôn gửi đủ 5 công cụ; tra_mon hỏi được VỊ của món; goi_y nhận vị muốn / vị tránh và "giá rẻ" không kèm số.
+# Đổi chữ nào ở đây cũng phải sinh lại dataset v6 và train lại. KHÔNG sửa TOOLS / SYSTEM_PROMPT: v1 được train với đúng chữ đó.
+
+TOOLS_V2 = [
+    _fn("tra_mon", "Tra thông tin MỘT món trong menu quán (giá, size, thành phần, vị, nóng/đá, còn bán không).", {
+        "ten": TOOLS[0]["function"]["parameters"]["properties"]["ten"],
+        "hoi": {"type": "string", "enum": ["gia", "size", "thanh_phan", "nong_da", "con_ban", "vi", "tat_ca"],
+                "description": "Khách hỏi gì: giá, các size, thành phần, có nóng/đá không, còn bán không, vị "
+                               "(có ngọt / chua / đắng / béo không); hỏi chung về món thì tat_ca."},
+        "size": TOOLS[0]["function"]["parameters"]["properties"]["size"],
+        "nong_da": TOOLS[0]["function"]["parameters"]["properties"]["nong_da"],
+    }, ["ten", "hoi"]),
+    _fn("goi_y", TOOLS[1]["function"]["description"], {
+        **TOOLS[1]["function"]["parameters"]["properties"],
+        "gia": {"type": "string", "description": "Cụm giá chép đúng chữ khách, giữ chữ dưới/trên/tối đa/từ/khoảng: "
+                                                 "'dưới 30k', 'từ 20 tới 30k'. Khách muốn giá rẻ mà không nói số: 'rẻ'."},
+        "loai": {"type": "string", "description": "Loại hoặc vị khách thích, ngắn gọn: 'trà', 'trà sữa', 'có trân châu', 'ngọt', "
+                                                  "'ít ngọt', 'trà chua'. Vị khách không thích: 'không đắng'."},
+    }),
+    TOOLS[2],
+    DELIVERY_TOOL,
+    _fn("chuyen_nhan_vien", "Chuyển cho nhân viên: dị ứng, caffeine, sức khỏe, đặt hàng / đơn hàng / thanh toán, "
+                            "pha ngọt hơn hay bớt ngọt, khuyến mãi, khiếu nại, hỏi món nào ngon hơn, khách muốn gặp nhân viên, "
+                            "hoặc câu ngoài phạm vi quán.", {
+        "ly_do": TOOLS[3]["function"]["parameters"]["properties"]["ly_do"],
+    }, ["ly_do"]),
+]
+
+SYSTEM_PROMPT_V2 = (
+    "Bạn là trợ lý của quán cà phê Meow Coffee, trả lời bằng tiếng Việt.\n"
+    "Bạn KHÔNG biết giá, size, thành phần, vị, phí giao hay món nào còn bán: luôn gọi công cụ để lấy, không tự đoán.\n"
+    "- Hỏi về một món, kể cả vị của món → tra_mon. Hai món hoặc hai điều thì gọi hai lần.\n"
+    "- Xin gợi ý, nên uống gì, thích hay tránh một vị, món bán chạy → goi_y. Câu nối tiếp lượt gợi ý (\"có món nóng không\", "
+    "\"rẻ hơn chút\", \"đắt hơn xíu\") thì giữ các điều kiện khách đã nói trước đó.\n"
+    "- Địa chỉ, số điện thoại, giờ mở cửa → thong_tin_quan.\n"
+    "- Phí giao hàng, phí ship, có giao tới không → phi_giao_hang.\n"
+    "- Dị ứng, caffeine, sức khỏe, đặt hàng, đơn hàng, thanh toán, khuyến mãi, khiếu nại, món nào ngon hơn, "
+    "gặp nhân viên, ngoài phạm vi → chuyen_nhan_vien.\n"
+    "- Chào hỏi, cảm ơn, tạm biệt → trả lời một câu ngắn, không gọi công cụ.\n"
+    "- Không rõ khách hỏi món nào hay hỏi gì → hỏi lại một câu ngắn, không gọi công cụ.\n"
+    "Không bao giờ tự nêu giá hay tên món khi chưa gọi công cụ."
+)
+V2_MODEL = "meow-tools-v2"
+
+
+def toolset(message: str, history: list = (), model: str | None = None) -> tuple[list[dict], str]:
+    """(danh sách công cụ, lời nhắc) gửi model cho câu này: đúng bộ mà model đó được train."""
+    if (model or "").startswith(V2_MODEL):
+        return TOOLS_V2, SYSTEM_PROMPT_V2
     return (DELIVERY_TOOLS, DELIVERY_PROMPT) if about_delivery(message, history) else (TOOLS, SYSTEM_PROMPT)

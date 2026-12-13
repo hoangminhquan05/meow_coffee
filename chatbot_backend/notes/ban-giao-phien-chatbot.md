@@ -131,10 +131,22 @@ gặp hai lần trên app thật: > 5 s (12/12, lượt gợi ý đầu) và 4,2
 - `meow-tools` v1 chưa được train công cụ này nhưng dùng được. Gửi 5 công cụ cho mọi câu thì val giảm (model + lưới: công cụ 96,5% → 96,1%, tham số 85,0% →
   83,5%, đo trên i5 chỉ CPU, `notes/eval_val_v5_meow-tools-v1_5-cong-cu_local_i5-13420H-cpu.json`) → chỉ gửi khi câu nói chuyện giao hàng (`tools.toolset`).
   249/254 câu val gửi y hệt lúc train; chạy lại 10 câu bị ảnh hưởng: 8 đúng hết, 1 sai như bản cũ, 1 ("mon sang hon dk k") sai do khác máy (CPU / GPU).
-  **Chưa chấm lại cả bộ val sau khi đổi.** Train vòng 2 với đủ 5 công cụ thì bỏ `toolset`.
+  **Chưa chấm lại cả bộ val sau khi đổi.** Model vòng 2 được train với đủ 5 công cụ (xem nhánh `feat/chatbot-round2`).
 - Test khóa có thể có câu phí ship gắn nhãn "chuyển nhân viên" (nhãn đặt trước khi có công cụ này): hỏi người dùng trước khi chấm lại.
 - Phiếu `user_real` thêm phần 4 (vị, phí giao). N1 là người thật; `AI-*` do subagent đóng vai, báo điểm riêng (xem `dataset/user_real/README.md`).
 - Dị ứng, sức khỏe, khiếu nại vẫn chuyển nhân viên. Train lại **một lần**, sau khi chốt các phần trên.
+
+**Nhánh `feat/chatbot-round2` (13/12/2026), chưa push, CHƯA TRAIN: chờ người dùng duyệt mẫu `notes/duyet-du-lieu-vong2.md`**
+- Code: "cái giữa" lấy đúng thẻ (`ordinals.fix_middle`); `tra_mon` có thêm `hoi: "vi"`; `goi_y` có giá "rẻ" không kèm số.
+- Mỗi model nhận đúng bộ công cụ đã học (`tools.toolset`): `meow-tools` giữ 4 công cụ cũ, tên bắt đầu bằng `meow-tools-v2` luôn nhận 5 (`TOOLS_V2`).
+  **Không sửa `TOOLS` / `SYSTEM_PROMPT` (v1) và từ lúc train thì không sửa `TOOLS_V2` / `SYSTEM_PROMPT_V2`.**
+- Dataset v6 (`datagen/seeds_v6.py`, `datagen/build_v6.py`): train 4 275 (3 475 gọi công cụ + 800 viết câu), val 421 = 334 câu val v5 giữ nguyên
+  (so được với v1) + 87 câu nhóm mới (id `n…`). Câu khách của train không gần trùng (≥ 0,85) test khóa, val, 48 câu phiếu tìm lỗi.
+  Chưa có luật chặn "trùng khuôn" (mục 6, số 15). "2 ly" sau khi hỏi một món → chuyển nhân viên (đặt món).
+- Train: `kaggle/train_meow_tools_v2_colab.ipynb`, Drive `MyDrive/meow-tools-v2/data/`. `dataset/v6/*_sft.jsonl` không commit, dựng lại bằng
+  `python -m datagen.build_v6`.
+- Thi trên máy RTX: `scripts/eval_val_v5.py --dataset v6` cho cả `meow-tools` và `meow-tools-v2`, rồi test khóa, rồi N1 và N4 (người dùng chấm).
+  Chỉ thay model khi bản mới tốt hơn và không có lỗi nghiêm trọng.
 
 **Làm sau (tạm gác)**: cập nhật notebook Kaggle (`kaggle/build_notebook.py`, `serve_model_kaggle.ipynb`) để phục vụ `meow-tools` với khuôn chat công
 cụ, so khuôn bằng `scripts/check_template_v5.py`, rồi mới dùng lại `LLM_MODE=kaggle`. Không cần cho bản demo local.
@@ -143,7 +155,7 @@ cụ, so khuôn bằng `scripts/check_template_v5.py`, rồi mới dùng lại `
 
 **Theo dõi, chưa rõ nguyên nhân**: đọc lịch sử mua có lúc chậm 4–5 s (mục 4).
 
-## 6. Danh sách lỗi cho vòng dữ liệu sau (chưa sửa, phải duyệt trước)
+## 6. Danh sách lỗi cho vòng dữ liệu sau (dataset v6 đã soạn theo danh sách này, chưa train)
 
 Nguồn: val, app thật và câu tìm lỗi; không lấy từ câu sai của test khóa.
 

@@ -1,6 +1,6 @@
 """Câu trả lời dựng từ câu mẫu cố định + dữ liệu thật (model không tự viết giá)."""
 
-from . import catalog
+from . import catalog, tastes
 from .menu import Menu
 from .schemas import Intent
 
@@ -116,6 +116,28 @@ def _faq(topic: str, shop: dict) -> tuple[str, str]:
     return "handoff", f"Dạ, quán chưa cập nhật thông tin này. {HANDOFF}"
 
 
+def _find(name: str, menu: Menu) -> tuple[dict | None, tuple[str, str] | None]:
+    """(món, None) khi chắc chắn một món; (None, câu trả lời) khi không thấy / mơ hồ."""
+    found = catalog.match(name, menu.products())
+    if not found:
+        return None, ("reply", f"Dạ, quán không có món \"{name}\". Bạn xem lại tên món giúp mình nhé.")
+    if len(found) > 1:
+        return None, ("clarify", f"Bạn muốn hỏi món nào: {_names(found)}?")
+    return found[0], None
+
+
+def taste(name: str, menu: Menu) -> tuple[str, str]:
+    """Vị admin chọn cho món. Chưa chọn → chuyển nhân viên, không đoán từ thành phần."""
+    p, other = _find(name, menu)
+    if p is None:
+        return other
+    words = tastes.labels(p)
+    if not words:
+        return "handoff", (f"Dạ, quán chưa cập nhật vị của {p['name']}. "
+                           "Bạn chat với nhân viên để được hỗ trợ nhé.")
+    return "reply", f"Dạ, {p['name']} có vị {', '.join(words)} ạ."
+
+
 def answer(intent: Intent, menu: Menu) -> tuple[str, str]:
     """Trả về (status, text) với status ∈ reply | clarify | handoff."""
     if intent.action == "handoff":
@@ -127,10 +149,5 @@ def answer(intent: Intent, menu: Menu) -> tuple[str, str]:
     if intent.action != "search_menu":
         return "clarify", CLARIFY
 
-    found = catalog.match(intent.query or "", menu.products())
-    if not found:
-        return "reply", (f"Dạ, quán không có món \"{intent.query}\". "
-                         "Bạn xem lại tên món giúp mình nhé.")
-    if len(found) > 1:
-        return "clarify", f"Bạn muốn hỏi món nào: {_names(found)}?"
-    return _product(found[0], intent)
+    p, other = _find(intent.query or "", menu)
+    return other if p is None else _product(p, intent)

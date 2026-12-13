@@ -114,14 +114,14 @@ class ToolLLM:
                  client: httpx.Client | None = None, system_prompt: str | None = None,
                  model: str | None = None):
         self.endpoints, self.timeout = endpoints, timeout
-        self.system = system_prompt  # None = theo câu hỏi (tools.toolset)
+        self.system = system_prompt  # None = theo model và câu hỏi (tools.toolset)
         self.model = model  # None = model của endpoint (LOCAL_LLM_MODEL / file Kaggle)
         self.client = client or httpx.Client()
 
-    def messages(self, history: list, message: str) -> list[dict]:
+    def messages(self, history: list, message: str, model: str | None = None) -> list[dict]:
         """Lượt cũ có gọi công cụ → assistant(tool_calls) → tool(kết quả) → assistant(câu trả lời),
         đúng dạng hội thoại công cụ của Qwen3 (và của dataset v5)."""
-        out = [{"role": "system", "content": self.system or tools.toolset(message, history)[1]}]
+        out = [{"role": "system", "content": self.system or tools.toolset(message, history, model or self.model)[1]}]
         for turn in history:  # cũ → mới
             out.append({"role": "user", "content": turn["user"]})
             if turn.get("tools"):
@@ -134,13 +134,14 @@ class ToolLLM:
 
     def decide(self, history: list, message: str) -> Decision:
         ep = self.endpoints.get()
+        model = self.model or ep.model
         r = self.client.post(f"{ep.url}/api/chat", headers=ep.headers(), timeout=self.timeout, json={
-            "model": self.model or ep.model,
+            "model": model,
             "stream": False,
-            "tools": tools.toolset(message, history)[0],
+            "tools": tools.toolset(message, history, model)[0],
             "options": {"temperature": 0, "num_predict": 200},
             "keep_alive": -1,
-            "messages": self.messages(history, message),
+            "messages": self.messages(history, message, model),
         })
         r.raise_for_status()
         return decision_from(r.json()["message"])

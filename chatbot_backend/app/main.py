@@ -241,6 +241,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 if deps.recheck:
                     decision, recalled = compare.recheck(decision, body.message, lambda m: deps.llm.decide([], m))
                 decision = compare.keep_said_price(decision, body.message)
+                decision = ordinals.fix_middle(decision, body.message, start.recent, deps.menu.products())
                 call1_s = time.perf_counter() - called
             except tools.BadCall as e:
                 call1_s = time.perf_counter() - called

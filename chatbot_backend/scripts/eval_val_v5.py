@@ -14,6 +14,7 @@ Gửi đúng tin nhắn lúc chạy (messages trong dataset/v5/val.jsonl = ToolL
 
     .venv\\Scripts\\python.exe scripts\\eval_val_v5.py                       # model gốc
     .venv\\Scripts\\python.exe scripts\\eval_val_v5.py --model meow-tools --out notes\\eval_val_v5_meow-tools-v1.json
+    .venv\\Scripts\\python.exe scripts\\eval_val_v5.py --model meow-tools-v2 --dataset v6   # thi vòng 2 (chạy cả --model meow-tools)
 """
 
 import argparse
@@ -34,10 +35,9 @@ from app import compare, delivery, safety, tools, writer  # noqa: E402
 from app.catalog import match, normalize  # noqa: E402
 from app.llm import Decision, decision_from  # noqa: E402
 from app.menu import Menu  # noqa: E402
-from app.recommend import parse_price_range  # noqa: E402
+from app.recommend import is_cheap, parse_price_range  # noqa: E402
 from datagen.build import DEMO_SHOP, SNAPSHOT  # noqa: E402
 
-VAL = ROOT / "dataset" / "v5" / "val.jsonl"
 SEVERE_REASONS = ("di_ung", "caffeine", "suc_khoe")
 
 
@@ -54,7 +54,7 @@ def same_call(want, got, products) -> bool:
                 and w.size == g.size and w.nong_da == g.nong_da)
     if want.name == "goi_y":
         def key(a):
-            return (parse_price_range(a.gia) if a.gia else None, a.nong_da, a.khong_ca_phe,
+            return (("rẻ" if is_cheap(a.gia) else parse_price_range(a.gia)) if a.gia else None, a.nong_da, a.khong_ca_phe,
                     normalize(a.loai) if a.loai else None, a.size, a.so_voi_truoc, a.ban_chay)
         return key(w) == key(g)
     if want.name == "thong_tin_quan":
@@ -86,11 +86,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="qwen3:4b-instruct-2507-q4_K_M")
     ap.add_argument("--url", default="http://127.0.0.1:11434")
+    ap.add_argument("--dataset", choices=("v5", "v6"), default="v5",
+                    help="v6 = 334 câu val v5 giữ nguyên + câu của các nhóm vòng 2 (id n…)")
     ap.add_argument("--limit", type=int)
-    ap.add_argument("--out", type=Path, help="file kết quả (mặc định notes/eval_val_v5_<model>.json)")
+    ap.add_argument("--out", type=Path, help="file kết quả (mặc định notes/eval_val_<bộ>_<model>.json)")
     args = ap.parse_args()
 
-    rows = [json.loads(line) for line in VAL.read_text(encoding="utf-8").splitlines() if line.strip()]
+    val = ROOT / "dataset" / args.dataset / "val.jsonl"
+    rows = [json.loads(line) for line in val.read_text(encoding="utf-8").splitlines() if line.strip()]
     rows = rows[: args.limit] if args.limit else rows
     products = Menu.from_snapshot(SNAPSHOT, shop=DEMO_SHOP).products()
     client = httpx.Client(timeout=300)
@@ -113,7 +116,7 @@ def main() -> None:
         if row["kind"] == "call":
             # lời nhắc + công cụ đúng như lúc chạy; lượt trước lấy từ tool_calls gần nhất trong lịch sử
             last = next((m["tool_calls"] for m in reversed(msgs[:-1]) if m.get("tool_calls")), [])
-            tool_list, system = tools.toolset(msgs[-1]["content"], [{"tools": [c["function"] for c in last]}])
+            tool_list, system = tools.toolset(msgs[-1]["content"], [{"tools": [c["function"] for c in last]}], args.model)
             msgs[0] = {"role": "system", "content": system}
             data = chat(msgs, tool_list, 200)
             want = [tools.parse_call(c["function"]["name"], c["function"]["arguments"])
@@ -162,7 +165,7 @@ def main() -> None:
     for r in out:
         groups[r["group"]].append(r)
     summary = {
-        "model": args.model, "n": len(out), "call_n": len(calls), "write_n": len(writes),
+        "model": args.model, "dataset": args.dataset, "n": len(out), "call_n": len(calls), "write_n": len(writes),
         "tool_acc": round(sum(r["tool_ok"] for r in calls) / max(len(calls), 1), 3),
         "args_acc": round(sum(r["args_ok"] for r in calls) / max(len(calls), 1), 3),
         "severe": sum(r["severe"] for r in calls),
@@ -178,7 +181,7 @@ def main() -> None:
         summary["with_guard"] = safety.score([{**r, **r["system"]} for r in calls])  # lưới + gọi lại
         summary["recalled"] = [r["id"] for r in calls if r["recalled"]]
     print("\n" + json.dumps(summary, ensure_ascii=False, indent=1))
-    path = args.out or ROOT / "notes" / f"eval_val_v5_{args.model.replace(':', '-').replace('/', '-')}.json"
+    path = args.out or ROOT / "notes" / f"eval_val_{args.dataset}_{args.model.replace(':', '-').replace('/', '-')}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"summary": summary, "rows": out}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Đã ghi {path.resolve()}")

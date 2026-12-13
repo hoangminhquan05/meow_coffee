@@ -5,6 +5,7 @@ Model hay hiểu "số 2" thành xin món rẻ hơn (app thật 12/12/2026). Ch�
 """
 
 import re
+from dataclasses import replace
 
 from .catalog import normalize
 
@@ -20,13 +21,16 @@ _PICK = re.compile(_BEFORE + "(?:" + "|".join([
     r"mon (?P<k>\d{1,2})",  # món 2 (không nhận "món ba", "món năm": trùng tên khác khi bỏ dấu)
     rf"(?P<first>(?:{_THING} )?dau tien|{_THING} dau)",
     rf"(?P<last>(?:{_THING} )?cuoi cung|{_THING} cuoi)",
+    rf"(?P<mid>{_THING} (?:(?:o|nam|chinh) )*giua)",
 ]) + ")" + _AFTER)
 
-LAST = -1
+LAST, MIDDLE = -1, -2
+# "cái giữa" nằm trong câu dài hơn ("cái giữa có gì vậy"). "giữa trưa nắng", "giữa A và B" không tính.
+_MIDDLE = re.compile(rf"\b(?:{_THING} (?:(?:o|nam|chinh) )*|(?:o|nam|chinh) )giua\b(?! trua)")
 
 
 def parse(message: str) -> int | None:
-    """Số thứ tự khách chọn (1, 2, …; LAST = món cuối); None nếu câu còn nội dung khác."""
+    """Số thứ tự khách chọn (1, 2, …; LAST = món cuối, MIDDLE = món giữa); None nếu câu còn nội dung khác."""
     text = " ".join(re.sub(r"[^\w\s]", " ", normalize(message)).split())
     m = _PICK.fullmatch(text)
     if m is None:
@@ -35,6 +39,8 @@ def parse(message: str) -> int | None:
         return 1
     if m["last"]:
         return LAST
+    if m["mid"]:
+        return MIDDLE
     n = m["n"] or m["m"] or m["k"]
     return _WORDS.get(n) or int(n)
 
@@ -51,11 +57,36 @@ def shown_dishes(recent: list[dict]) -> list[dict]:
     return []
 
 
+def _middle(shown: list[dict]) -> int | None:
+    """Số thứ tự của món giữa; số thẻ chẵn thì không có món giữa."""
+    return len(shown) // 2 + 1 if len(shown) >= 3 and len(shown) % 2 else None
+
+
+def fix_middle(decision, message: str, recent: list[dict], products: list[dict]):
+    """"cái giữa có gì trong đó" ngay sau thẻ gợi ý: model hay lấy món đầu (đo 13/12/2026) → thay bằng đúng món giữa.
+    Chỉ khi model tra đúng MỘT món; điều khách hỏi (giá, thành phần…) giữ nguyên như model hiểu."""
+    if len(decision.calls) != 1 or decision.calls[0].name != "tra_mon":
+        return decision
+    if not _MIDDLE.search(" ".join(re.sub(r"[^\w\s]", " ", normalize(message)).split())):
+        return decision
+    shown = shown_dishes(recent)
+    n = _middle(shown)
+    if n is None:
+        return decision
+    dish, call = shown[n - 1], decision.calls[0]
+    name = next((p["name"] for p in products if p.get("id") == dish["id"] and p.get("name")), dish["name"])
+    if not name:
+        return decision
+    return replace(decision, calls=(replace(call, args=call.args.model_copy(update={"ten": name})),))
+
+
 def pick(message: str, recent: list[dict], products: list[dict]) -> tuple[str | None, str | None]:
     """(tên món được chọn, None) | (None, câu hỏi lại khi số vượt danh sách) | (None, None) = không phải câu chọn số."""
     n = parse(message)
     shown = shown_dishes(recent) if n is not None else []
-    if not shown:
+    if n == MIDDLE:
+        n = _middle(shown)
+    if not shown or n is None:
         return None, None
     if n != LAST and not 1 <= n <= len(shown):
         if len(shown) == 1:

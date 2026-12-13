@@ -1,0 +1,98 @@
+{
+ "created": "2026-12-13",
+ "seed": 20261213,
+ "sizes": {
+  "train": 4275,
+  "val": 421
+ },
+ "groups": {
+  "train": {
+   "chao": 80,
+   "chuyen_nhan_vien": 450,
+   "co_size": 35,
+   "di_ung_tiep": 40,
+   "goi_y": 450,
+   "goi_y_ban_chay": 60,
+   "goi_y_chung": 190,
+   "goi_y_noi_tiep": 300,
+   "goi_y_re": 50,
+   "goi_y_thoi_tiet": 40,
+   "goi_y_vi": 120,
+   "hoi_lai": 80,
+   "phi_giao": 150,
+   "phi_giao_tiep": 60,
+   "so_ly": 30,
+   "so_sanh_gia": 50,
+   "the_vua_goi_y": 90,
+   "thong_tin_quan": 150,
+   "tra_mon": 450,
+   "tra_mon_2": 200,
+   "tra_mon_khong_co": 120,
+   "tra_mon_noi_tiep": 170,
+   "tra_vi": 110,
+   "write_goi_y": 450,
+   "write_khong_co": 120,
+   "write_mon": 230
+  },
+  "val": {
+   "chao": 8,
+   "chuyen_nhan_vien": 40,
+   "co_size": 4,
+   "di_ung_tiep": 5,
+   "goi_y": 45,
+   "goi_y_ban_chay": 6,
+   "goi_y_chung": 15,
+   "goi_y_noi_tiep": 25,
+   "goi_y_re": 6,
+   "goi_y_thoi_tiet": 5,
+   "goi_y_vi": 12,
+   "hoi_lai": 8,
+   "phi_giao": 16,
+   "phi_giao_tiep": 7,
+   "so_ly": 4,
+   "so_sanh_gia": 6,
+   "the_vua_goi_y": 10,
+   "thong_tin_quan": 15,
+   "tra_mon": 45,
+   "tra_mon_2": 20,
+   "tra_mon_khong_co": 12,
+   "tra_mon_noi_tiep": 15,
+   "tra_vi": 12,
+   "write_goi_y": 45,
+   "write_khong_co": 12,
+   "write_mon": 23
+  }
+ },
+ "kinds": {
+  "train": {
+   "call": 3475,
+   "write": 800
+  },
+  "val": {
+   "call": 341,
+   "write": 80
+  }
+ },
+ "sha": {
+  "tools.json": "8f0270ee05e6",
+  "train.jsonl": "085d3b267138",
+  "train_sft.jsonl": "4ce00c13a76c",
+  "val.jsonl": "a8b4d7ba1811",
+  "val_sft.jsonl": "11e2677f87d3"
+ },
+ "sources": {
+  "datagen/seeds_v5.py": "2cb7dd7bbac7",
+  "datagen/seeds_v6.py": "10d63599c72c",
+  "datagen/build_v5.py": "d468e434b9c8",
+  "datagen/build_v6.py": "d702953b0381",
+  "datagen/write_v5.py": "ea8572eca524",
+  "datagen/sheet_sentences.txt": "ae80dc516b4e",
+  "datagen/render_v5.py": "81270fb0084c",
+  "local/qwen3_instruct_2507.jinja": "40c21f34cf67",
+  "app/tools.py": "201fb9f38c04",
+  "app/writer.py": "10bc01490bf8",
+  "fixtures/menu_snapshot.json": "9b216c3b1370",
+  "data/menu_details.json": "9d28873520d0",
+  "dataset/v5/val.jsonl": "3631bdba3456"
+ }
+}

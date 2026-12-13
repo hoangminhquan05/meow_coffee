@@ -135,6 +135,15 @@ _GT_WORDS = ("tren", "hon", "lon hon", "cao hon", "vuot")
 _ABOUT_WORDS = ("tam", "khoang", "quanh", "co")  # "tầm 30k" = tối đa (như giai đoạn 2, Q3)
 
 
+# "món nào rẻ", "giá mềm mềm", "bình dân thôi": muốn rẻ mà không nói số → xếp món rẻ nhất lên đầu
+_CHEAP_RE = re.compile(r"(?<!\w)(re|mem|binh dan|hat de|sinh vien|it tien|tiet kiem|vua tui tien)(?!\w)")
+
+
+def is_cheap(gia: str | None) -> bool:
+    text = normalize(gia or "")
+    return bool(_CHEAP_RE.search(text)) and not any(ch.isdigit() for ch in text)
+
+
 def _has(text: str, words: tuple[str, ...]) -> bool:
     return any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text) for w in words)
 
@@ -194,6 +203,7 @@ class Constraints:
     no_coffee: bool = False
     size: str | None = None
     like: str | None = None
+    cheap: bool = False  # muốn rẻ, không nói số → xếp theo giá
     exclude: tuple[str, ...] = ()  # món đã gợi ý ở lượt trước ("rẻ hơn chút")
 
 
@@ -223,14 +233,15 @@ def weather_pref(weather: Weather | None, th: Thresholds) -> str | None:
 def constraints_from(ask: Ask, previous: dict | None) -> tuple[Constraints | None, str | None]:
     """Điều kiện khách nói (+ ràng buộc lượt gợi ý trước) → (ràng buộc, câu hỏi lại nếu thiếu)."""
     r = PriceRange()
-    if ask.gia:
+    cheap = is_cheap(ask.gia) and parse_price_range(ask.gia) is None
+    if ask.gia and not cheap:
         r = parse_price_range(ask.gia)
         if r is None:
             return None, ASK_BUDGET
     c = Constraints(budget=r.hi, budget_op=r.hi_op, min_budget=r.lo, min_op=r.lo_op,
                     temp=ask.temp, no_coffee=bool(ask.no_coffee),
                     size=ask.size if ask.size in ("S", "M", "L") else None,
-                    like=(ask.like or "").strip() or None)
+                    like=(ask.like or "").strip() or None, cheap=cheap)
     if ask.compare not in ("cheaper", "pricier"):
         return c, None
     if max(r.lo or 0, r.hi or 0) <= MAX_DIFFERENCE:  # không nói giá, hoặc "rẻ hơn 5k" = bớt 5k chứ không phải dưới 5k
@@ -339,6 +350,8 @@ def describe(c: Constraints) -> str:
         parts.append(f"size {c.size}")
     if c.no_coffee:
         parts.append("không cà phê")
+    if c.cheap:
+        parts.append("giá mềm")
     lo, hi = c.min_budget, c.budget
     if lo is not None and hi is not None:
         parts.append(("trên " if c.min_op == "gt" else "từ ") + money(lo)
@@ -420,7 +433,7 @@ def _relax(products: list[dict], c: Constraints) -> str:
     return f"{head} Bạn thử đổi điều kiện giúp mình nhé."
 
 
-_RULE_KEYS = ("budget", "min_budget", "temp", "no_coffee", "size", "like")
+_RULE_KEYS = ("budget", "min_budget", "temp", "no_coffee", "size", "like", "cheap")
 
 
 def is_personal(ask: Ask, c: Constraints, previous: dict | None = None) -> bool:
@@ -469,7 +482,7 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
             kind = p.get("temperature")
             return 2 if kind == pref else 1 if kind == "both" else 0
 
-        ranked = sorted(cands, key=lambda x: (-(w_score(x[0]) if pref else 0),
+        ranked = sorted(cands, key=lambda x: (x[1][1] if c.cheap else 0, -(w_score(x[0]) if pref else 0),
                                               -purchases.get(x[0].get("id"), 0),
                                               -popular.get(x[0].get("id"), 0), name_key(x[0])))
         items, based_on = [], []
@@ -493,7 +506,7 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
         personal, best, tab, sold = items, [], "personal", False
         text = f"Dạ, {describe(c)} cho bạn:"
     else:
-        ranked = sorted(cands, key=lambda x: (-popular.get(x[0].get("id"), 0), name_key(x[0])))
+        ranked = sorted(cands, key=lambda x: (x[1][1] if c.cheap else 0, -popular.get(x[0].get("id"), 0), name_key(x[0])))
         items = []
         for p, fp in ranked[:PER_TAB]:
             n = popular.get(p.get("id"), 0)

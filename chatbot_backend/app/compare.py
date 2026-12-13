@@ -23,7 +23,7 @@ _WORDS = frozenset("""hơn rẻ đắt mắc cao thấp mềm bớt đỡ nữa 
 # Khách gõ không dấu. "dat" có thể là "đặt" → vẫn coi là so sánh: nhầm chiều này chỉ là không gọi lại, như trước.
 # Không nhận "do" (= "đó") và "ton" đứng một mình.
 _PLAIN = frozenset(normalize(w) for w in _WORDS) - {"do", "ton"}
-_PHRASES = re.compile(r"\b(?:it tien|nhieu tien|tiet kiem|do ton|do tien|len (?:chut|ti|xiu)|gia tot)\b")
+_PHRASES = re.compile(r"\b(?:it tien|nhieu tien|tiet kiem|do ton|do tien|len (?:chut|ti|xiu)|gia tot|qua ngan sach|len doi|chi them|nang gia)\b")
 _NOT_COMPARE = re.compile(r"\b(?:ca|cà)\s+cao\b|\bm[aă]c\s+ca\b|\bmắc\s+ca\b")  # "ca cao", "hạt mắc ca" là tên món
 _REPEAT = re.compile(r"([^\W\d_])\1+")  # "rẻ hơnnn" → "rẻ hơn"
 
