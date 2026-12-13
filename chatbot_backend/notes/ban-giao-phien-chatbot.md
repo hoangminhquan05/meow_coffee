@@ -136,7 +136,7 @@ gặp hai lần trên app thật: > 5 s (12/12, lượt gợi ý đầu) và 4,2
 - Phiếu `user_real` thêm phần 4 (vị, phí giao). N1 là người thật; `AI-*` do subagent đóng vai, báo điểm riêng (xem `dataset/user_real/README.md`).
 - Dị ứng, sức khỏe, khiếu nại vẫn chuyển nhân viên. Train lại **một lần**, sau khi chốt các phần trên.
 
-**Nhánh `feat/chatbot-round2` (13/12/2026), chưa push, CHƯA TRAIN: chờ người dùng duyệt mẫu `notes/duyet-du-lieu-vong2.md`**
+**Nhánh `feat/chatbot-round2` (13/12/2026), chưa push. Người dùng ĐÃ DUYỆT 120 mẫu (`notes/duyet-du-lieu-vong2.md`) ngày 13/12/2026 → được train; đang chờ người dùng chạy Colab. File tải lên Drive đã gom ở `D:\mq\DACN2\len-drive\meow-tools-v2`**
 - Code: "cái giữa" lấy đúng thẻ (`ordinals.fix_middle`); `tra_mon` có thêm `hoi: "vi"`; `goi_y` có giá "rẻ" không kèm số.
 - Mỗi model nhận đúng bộ công cụ đã học (`tools.toolset`): `meow-tools` giữ 4 công cụ cũ, tên bắt đầu bằng `meow-tools-v2` luôn nhận 5 (`TOOLS_V2`).
   **Không sửa `TOOLS` / `SYSTEM_PROMPT` (v1) và từ lúc train thì không sửa `TOOLS_V2` / `SYSTEM_PROMPT_V2`.**
@@ -155,7 +155,7 @@ cụ, so khuôn bằng `scripts/check_template_v5.py`, rồi mới dùng lại `
 
 **Theo dõi, chưa rõ nguyên nhân**: đọc lịch sử mua có lúc chậm 4–5 s (mục 4).
 
-## 6. Danh sách lỗi cho vòng dữ liệu sau (dataset v6 đã soạn theo danh sách này, chưa train)
+## 6. Danh sách lỗi cho vòng dữ liệu sau (dataset v6 đã soạn theo danh sách này, đã duyệt, chờ train trên Colab)
 
 Nguồn: val, app thật và câu tìm lỗi; không lấy từ câu sai của test khóa.
 
