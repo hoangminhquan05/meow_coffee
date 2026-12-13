@@ -346,11 +346,11 @@ class _ProductScreenState extends State<ProductScreen> {
                               onLongPress: canSell
                                   ? () => showAvailabilitySheet(context, product)
                                   : null,
-                              // "+" mở bảng chọn size (Q11). Khách: tạm xem chi tiết.
+                              // "Thêm" mở bảng chọn size (Q11). Khách: tạm xem chi tiết.
                               onAddToCart: canAdd
                                   ? () => showAddToCartSheet(context, product)
                                   : openDetail,
-                              addLabel: canAdd ? '+ Thêm' : 'Xem món',
+                              canAdd: canAdd,
                             );
                           },
                         ),
@@ -367,14 +367,14 @@ class _ProductCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final VoidCallback onAddToCart;
-  final String addLabel;
+  final bool canAdd;
 
   const _ProductCard({
     required this.product,
     required this.onTap,
     required this.onLongPress,
     required this.onAddToCart,
-    required this.addLabel,
+    required this.canAdd,
   });
 
   @override
@@ -483,15 +483,9 @@ class _ProductCard extends StatelessWidget {
                                   horizontal: 16,
                                   vertical: 5,
                                 ),
-                                child: Text(
-                                  soldOut ? 'Hết hàng' : addLabel,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: soldOut
-                                        ? AppColors.danger
-                                        : AppColors.brand,
-                                  ),
+                                child: AddToCartLabel(
+                                  soldOut: soldOut,
+                                  canAdd: canAdd,
                                 ),
                               ),
                             ),

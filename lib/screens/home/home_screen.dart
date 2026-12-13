@@ -598,7 +598,7 @@ class _ProductItemCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(10),
-                      // "+" mở bảng chọn size (Q11), không thêm thẳng.
+                      // "Thêm" mở bảng chọn size (Q11), không thêm thẳng.
                       // Khách: tạm chỉ xem chi tiết (đặt online ở bước 5).
                       onTap: soldOut
                           ? null
@@ -606,15 +606,7 @@ class _ProductItemCard extends StatelessWidget {
                               ? () => showAddToCartSheet(context, product)
                               : openDetail,
                       child: Center(
-                        child: Text(
-                          soldOut ? 'Hết hàng' : (canAdd ? '+ Thêm' : 'Xem món'),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color:
-                                soldOut ? AppColors.danger : AppColors.brand,
-                          ),
-                        ),
+                        child: AddToCartLabel(soldOut: soldOut, canAdd: canAdd),
                       ),
                     ),
                   ),
