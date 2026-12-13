@@ -112,8 +112,15 @@ gặp hai lần trên app thật: > 5 s (12/12, lượt gợi ý đầu) và 4,2
 
 **Chờ người dùng**: thu khoảng 50 câu từ 3–5 người theo `dataset/user_real/README.md`. Có câu thật rồi mới lên kế hoạch vòng dữ liệu sau.
 
-**Sau khi merge, nhánh mới (người dùng chốt 13/12/2026, chưa làm)**
-- Thêm trường **Vị** cho món: chua, ngọt, ít ngọt, đắng, béo, thanh. Admin chọn, chatbot lọc theo vị.
+**Đã merge cách D vào `main` ngày 13/12/2026 (`b9f3657`); bản cũ ở nhãn `chatbot-cach-a`.** Mục 1 và mục 9 mô tả lúc trước khi merge.
+
+**Nhánh mới `feat/product-taste` (người dùng chốt 13/12/2026)**
+- Xong: trường **Vị** (`products.tastes`: sour, sweet, less_sweet, bitter, creamy, light) trong app; `app/tastes.py` lọc gợi ý theo vị.
+- Xong: ghi mô tả, thành phần, vị của 25 món lên Firestore bằng `scripts/update_menu.py` (nội dung ở `data/menu_details.json`, AI soạn theo công thức
+  phổ biến, **chưa được người pha chế xác nhận**). Bản cũ ở `D:\mq\DACN2\backups\` trên máy i5. `fixtures/menu_snapshot.json` giữ nguyên vì gắn với dataset v5.
+- Hỏi thử `meow-tools` v1 với menu mới: "món ngọt", "trà chua ngọt", "vị thanh" lọc đúng (câu "trà chua ngọt" bị mất chữ "ngọt", thêm size M). "ít ngọt",
+  "món béo", "muốn uống món chua" vẫn chuyển nhân viên; "gợi ý món đắng" bị hiểu thành "món đá". Phải train lại mới hết.
+- Chưa làm:
 - Công cụ tính phí giao theo số km khách nói hoặc địa chỉ đã lưu trong app. Không tìm theo tên địa điểm.
 - Giờ mở / đóng cửa của quán dùng chung `open_time` / `close_time` với giờ nhận đơn online.
 - Dị ứng, sức khỏe, khiếu nại vẫn chuyển nhân viên. Train lại **một lần**, sau khi chốt các phần trên.

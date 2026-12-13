@@ -91,6 +91,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
           prices: prices,
           ingredients: _attrs.ingredients,
           temperature: _attrs.temperature,
+          tastes: _attrs.tastes,
         ).toMap(),
         'created_at': FieldValue.serverTimestamp(),
       });

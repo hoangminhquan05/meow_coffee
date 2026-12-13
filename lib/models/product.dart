@@ -21,6 +21,46 @@ enum ProductTemperature {
   }
 }
 
+/// Vị của món (`products/{id}.tastes`, chọn được nhiều).
+/// Danh sách rỗng = admin chưa chọn (không suy đoán).
+enum ProductTaste {
+  sour('sour', 'Chua'),
+  sweet('sweet', 'Ngọt'),
+  lessSweet('less_sweet', 'Ít ngọt'),
+  bitter('bitter', 'Đắng'),
+  creamy('creamy', 'Béo'),
+  light('light', 'Thanh');
+
+  final String value;
+  final String label;
+  const ProductTaste(this.value, this.label);
+
+  /// Bỏ giá trị lạ và trùng, xếp theo thứ tự khai báo.
+  /// Dữ liệu có cả "Ngọt" và "Ít ngọt" thì bỏ cả hai vì không biết cái nào đúng.
+  static List<ProductTaste> fromValues(Object? raw) {
+    if (raw is! List) return const [];
+    final found = values.where((t) => raw.contains(t.value)).toSet();
+    if (found.containsAll([sweet, lessSweet])) {
+      found.removeAll([sweet, lessSweet]);
+    }
+    return List.unmodifiable(found);
+  }
+
+  /// Bật/tắt một vị; "Ngọt" và "Ít ngọt" loại trừ nhau.
+  static List<ProductTaste> toggle(
+    List<ProductTaste> current,
+    ProductTaste taste,
+  ) {
+    final next = current.toSet();
+    if (!next.remove(taste)) {
+      next.add(taste);
+      if (taste == sweet) next.remove(lessSweet);
+      if (taste == lessSweet) next.remove(sweet);
+    }
+    return values.where(next.contains).toList();
+  }
+}
+
 /// Sản phẩm trong `products/{id}`.
 /// Giá theo size: `price: {S, M, L}`; món không chia size: `price: {default}`.
 /// `ingredients`: thành phần do admin nhập (rỗng = chưa nhập).
@@ -41,6 +81,7 @@ class Product {
   final bool isAvailable;
   final List<String> ingredients;
   final ProductTemperature? temperature;
+  final List<ProductTaste> tastes;
   final DateTime? createdAt;
 
   const Product({
@@ -53,6 +94,7 @@ class Product {
     this.isAvailable = true,
     this.ingredients = const [],
     this.temperature,
+    this.tastes = const [],
     this.createdAt,
   });
 
@@ -126,6 +168,7 @@ class Product {
           ? List.unmodifiable(cleanIngredients(rawIngredients))
           : const [],
       temperature: ProductTemperature.fromValue(map['temperature']),
+      tastes: ProductTaste.fromValues(map['tastes']),
       createdAt: created is Timestamp ? created.toDate() : null,
     );
   }
@@ -141,17 +184,19 @@ class Product {
         'image_url': imageUrl,
         'price': prices,
         'is_available': isAvailable,
-        ...attributesMap(ingredients, temperature),
+        ...attributesMap(ingredients, temperature, tastes),
       };
 
-  /// Phần thành phần + nóng/lạnh để ghi Firestore (dùng chung cho thêm/sửa).
+  /// Phần thành phần + nóng/lạnh + vị để ghi Firestore (dùng chung cho thêm/sửa).
   static Map<String, dynamic> attributesMap(
     List<String> ingredients,
     ProductTemperature? temperature,
+    List<ProductTaste> tastes,
   ) =>
       {
         'ingredients': cleanIngredients(ingredients),
         'temperature': temperature?.value,
+        'tastes': [for (final t in tastes) t.value],
       };
 
   Product copyWith({
@@ -165,6 +210,7 @@ class Product {
     List<String>? ingredients,
     ProductTemperature? temperature,
     bool clearTemperature = false,
+    List<ProductTaste>? tastes,
   }) {
     return Product(
       id: id ?? this.id,
@@ -177,6 +223,7 @@ class Product {
       ingredients: ingredients ?? this.ingredients,
       temperature:
           clearTemperature ? null : (temperature ?? this.temperature),
+      tastes: tastes ?? this.tastes,
       createdAt: createdAt,
     );
   }

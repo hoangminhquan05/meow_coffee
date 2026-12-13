@@ -80,6 +80,7 @@ def has_coffee(product: dict) -> bool | None:
 
 from dataclasses import asdict, dataclass, field, replace  # noqa: E402
 
+from app import tastes  # noqa: E402
 from app.answers import money  # noqa: E402
 
 PER_TAB = 3
@@ -303,11 +304,17 @@ def _likes(p: dict, like: str | None) -> bool:
     hay = normalize(" ".join([p.get("name", ""), p.get("category", "")]
                              + [str(i) for i in p.get("ingredients") or []]))
     words = normalize(like).removeprefix("mon ").removeprefix("co ").strip()
+    if taste := tastes.parse(like):  # "ngọt", "trà ít ngọt" → theo vị admin chọn, kèm loại món nếu có
+        if not taste.match(p):
+            return False
+        if not taste.rest:
+            return True
+        words = taste.rest
     return bool(words) and re.search(rf"(?<!\w){re.escape(words)}(?!\w)", hay) is not None
 
 
 def drop_unknown_kind(products: list[dict], c: Constraints) -> tuple[Constraints, bool]:
-    """Khách nêu loại mà cả menu không món nào khớp ("món ngọt": menu chưa lưu vị) → bỏ loại đó, trả về True để câu
+    """Khách nêu loại mà cả menu không món nào khớp ("sinh tố", hoặc "món ngọt" khi chưa món nào chọn vị) → bỏ loại đó, trả về True để câu
     trả lời nói rõ là chưa tìm được, KHÔNG gọi món khác bằng tên loại đó (máy thật 13/12/2026: "món ngọt" ra Cà phê đen)."""
     if not c.like or any(_likes(p, c.like) for p in products):
         return c, False
@@ -319,12 +326,14 @@ def describe(c: Constraints) -> str:
     đọc lịch sử là chép lại được ở câu nối tiếp."""
     temp = {"hot": "nóng", "cold": "đá"}.get(c.temp or "")
     like = c.like.removeprefix("món ").strip() if c.like else None
+    taste = tastes.parse(like)
+    after = bool(like) and (like.startswith("có ") or (taste is not None and not taste.rest))  # "món đá ngọt"
     parts = ["món"]
-    if like and not like.startswith("có "):
+    if like and not after:
         parts.append(like)
     if temp:
         parts.append(temp)
-    if like and like.startswith("có "):
+    if after:
         parts.append(like)
     if c.size:
         parts.append(f"size {c.size}")
