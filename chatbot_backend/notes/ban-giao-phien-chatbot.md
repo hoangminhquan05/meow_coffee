@@ -171,6 +171,15 @@ Nguồn: val, app thật và câu tìm lỗi; không lấy từ câu sai của t
 
 Các câu nêu ở trên đã dùng để tìm lỗi, nên không dùng lại làm câu test.
 
+**Thêm từ phiếu AI đóng vai (13/12/2026, 48 câu `AI-N2`, `AI-N3`, `AI-N3-kho`, chạy 1 lần, menu chụp sẵn + vị món, chấm tay): 40 đúng, 2 thiếu ý, 6 sai.**
+Đây là câu AI viết, không phải số đo người dùng thật. Chi tiết: `dataset/user_real/tim_loi/ket-qua-13-12.json` (không commit).
+- "cái giữa có gì trong đó vậy" → lấy món đầu thay vì món giữa (nặng nhất: trả lời chắc chắn nhưng sai món). `ordinals` chưa có "giữa".
+- "minh khong an duoc vi dang…", "m ko an dc vi chua…" → chuyển nhân viên `di_ung`; `goi_y` chưa có cách tránh một vị.
+- "cappuccino vs ca phe sua cai nao ngot hon vay" → chuyển nhân viên; `tra_mon` chưa có cách hỏi vị.
+- "troi nang chet đi dc, uong gi cho mat day" → chuyển nhân viên `suc_khoe`.
+- "…ko hợp vị, có món nào khác giá mềm mềm ko" → hiểu thành size M, có món 35.000đ.
+- Thiếu ý: "giá bao nhiêu vậy, với có ngọt nhiều ko", "co ngot gắt hong, với lai size L bao nhieu tien" → không trả lời phần ngọt.
+
 ## 7. File chính (`chatbot_backend/`)
 
 | File | Vai trò |
