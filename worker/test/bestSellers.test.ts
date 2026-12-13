@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Firestore } from '../src/firebase/firestore';
-import { isBestSellerTime, rankBestSellers, refreshBestSellers } from '../src/orders/bestSellers';
+import { bestSellersDue, isBestSellerTime, rankBestSellers, refreshBestSellers } from '../src/orders/bestSellers';
 
 const item = (product_id: string, quantity: unknown, more = {}) => ({
   product_id, name: product_id, unit_price: 20000, quantity, ...more,
@@ -46,6 +46,31 @@ describe('refreshBestSellers', () => {
         updateTransforms: [{ fieldPath: 'best_sellers_at', setToServerValue: 'REQUEST_TIME' }],
       },
     ]);
+  });
+
+  it('falls back to all-time sales when nothing sold in 30 days', async () => {
+    const db = new Firestore('demo', undefined);
+    const since: Date[] = [];
+    db.findSince = async (_c, _f, from) => {
+      since.push(from);
+      return from.getTime() === 0 ? [{ name: 'n', id: 'old', data: order([item('a', 1)]) }] : [];
+    };
+    db.commit = async () => {};
+    expect(await refreshBestSellers(db, new Date('2026-12-31T00:00:00Z'))).toBe(1);
+    expect(since).toHaveLength(2);
+  });
+
+  it('counts right away when the list was never written, otherwise waits for the hour', async () => {
+    const db = new Firestore('demo', undefined);
+    const at = new Date('2026-12-13T08:19:00Z');
+    const live = (data: Record<string, unknown>) => async () => ({ name: 'n', id: 'shop_live', data });
+    db.get = live({ shippers_on_shift: 1 });
+    expect(await bestSellersDue(db, at)).toBe(true);
+    db.get = async () => null;
+    expect(await bestSellersDue(db, at)).toBe(true);
+    db.get = live({ best_sellers: [] });
+    expect(await bestSellersDue(db, at)).toBe(false);
+    expect(await bestSellersDue(db, new Date('2026-12-13T09:00:00Z'))).toBe(true);
   });
 
   it('runs once an hour', () => {

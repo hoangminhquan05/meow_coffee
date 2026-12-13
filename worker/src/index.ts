@@ -13,7 +13,7 @@
 //                                         mỗi giờ đếm lại món bán chạy cho Trang chủ
 import { AuthError, verifyIdToken, type FirebaseUserClaims } from './firebase/idToken';
 import { Firestore, FirestoreError } from './firebase/firestore';
-import { isBestSellerTime, refreshBestSellers } from './orders/bestSellers';
+import { bestSellersDue, refreshBestSellers } from './orders/bestSellers';
 import { cancelOrder } from './orders/cancelOrder';
 import { createOrder } from './orders/createOrder';
 import { OrderRuleError } from './orders/rules';
@@ -177,7 +177,9 @@ async function runScheduled(env: Env, ctx: ExecutionContext, at: Date): Promise<
       if (r.timeouts || r.offers) console.log(`dispatch: ${r.timeouts} timeout(s), ${r.offers} offer(s)`);
     }),
   );
-  if (isBestSellerTime(at)) {
-    ctx.waitUntil(refreshBestSellers(db(env), at).then((n) => console.log(`best sellers: ${n} item(s)`)));
-  }
+  ctx.waitUntil(
+    bestSellersDue(db(env), at).then(async (due) => {
+      if (due) console.log(`best sellers: ${await refreshBestSellers(db(env), at)} item(s)`);
+    }),
+  );
 }

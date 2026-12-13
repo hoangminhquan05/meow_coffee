@@ -342,7 +342,8 @@ class _BannerSectionState extends State<_BannerSection> {
   }
 }
 
-/// "Món bán chạy" ở đầu thực đơn Trang chủ: thứ tự do Worker đếm (30 ngày qua).
+/// "Món bán chạy" ở đầu thực đơn Trang chủ: thứ tự do Worker đếm (30 ngày qua;
+/// 30 ngày không bán được gì thì từ trước tới nay).
 /// Chưa có số liệu hoặc không còn món nào đang bán → ẩn cả mục.
 class BestSellerSection extends StatelessWidget {
   static const maxItems = 5; // bằng "Top món" ở màn Thống kê
@@ -366,7 +367,7 @@ class BestSellerSection extends StatelessWidget {
       (s) => s.bestSellerIds,
     );
     return _CategorySection(
-      eyebrow: '30 NGÀY QUA',
+      eyebrow: 'ĐƯỢC ĐẶT NHIỀU',
       title: 'Món bán chạy',
       products: pick(products, ids),
       ranked: true,
