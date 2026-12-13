@@ -268,6 +268,34 @@ export class Firestore {
       }));
   }
 
+  /** Mọi doc có field (timestamp) từ `since` trở đi, chỉ lấy các trường `select`. */
+  async findSince(collection: string, field: string, since: Date, select: string[]): Promise<FsDoc[]> {
+    const res = (await this.call(`${this.base}:runQuery`, {
+      method: 'POST',
+      body: JSON.stringify({
+        structuredQuery: {
+          select: { fields: select.map((fieldPath) => ({ fieldPath })) },
+          from: [{ collectionId: collection }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: field },
+              op: 'GREATER_THAN_OR_EQUAL',
+              value: { timestampValue: since.toISOString() },
+            },
+          },
+        },
+      }),
+    })) as { document?: { name: string; fields?: Record<string, FsValue>; updateTime?: string } }[];
+    return res
+      .filter((r) => r.document)
+      .map((r) => ({
+        name: r.document!.name,
+        id: r.document!.name.split('/').pop()!,
+        data: decodeFields(r.document!.fields ?? {}),
+        updateTime: r.document!.updateTime,
+      }));
+  }
+
   /** Đếm doc trong collection thỏa field == value. */
   async countWhere(collection: string, field: string, value: unknown): Promise<number> {
     const res = (await this.call(`${this.base}:runAggregationQuery`, {

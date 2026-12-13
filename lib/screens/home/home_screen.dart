@@ -9,6 +9,7 @@ import '../../core/firestore_paths.dart';
 import '../../models/banner_model.dart';
 import '../../models/product.dart';
 import '../../providers/session_provider.dart';
+import '../../providers/shop_settings_provider.dart';
 import '../../services/product_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/add_to_cart_sheet.dart';
@@ -87,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      BestSellerSection(products: products),
                       for (final c in categories)
                         _CategorySection(
                           eyebrow: 'DANH MỤC',
@@ -340,15 +342,51 @@ class _BannerSectionState extends State<_BannerSection> {
   }
 }
 
+/// "Món bán chạy" ở đầu thực đơn Trang chủ: thứ tự do Worker đếm (30 ngày qua).
+/// Chưa có số liệu hoặc không còn món nào đang bán → ẩn cả mục.
+class BestSellerSection extends StatelessWidget {
+  static const maxItems = 5; // bằng "Top món" ở màn Thống kê
+
+  final List<Product> products;
+
+  const BestSellerSection({super.key, required this.products});
+
+  /// Món đang bán, theo đúng thứ tự [ids]; bỏ món đã xóa và món hết hàng.
+  static List<Product> pick(List<Product> products, List<String> ids) {
+    final byId = {for (final p in products) p.id: p};
+    return [
+      for (final id in ids)
+        if (byId[id] case final p? when p.isAvailable) p,
+    ].take(maxItems).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ids = context.select<ShopSettingsProvider, List<String>>(
+      (s) => s.bestSellerIds,
+    );
+    return _CategorySection(
+      eyebrow: '30 NGÀY QUA',
+      title: 'Món bán chạy',
+      products: pick(products, ids),
+      ranked: true,
+    );
+  }
+}
+
 class _CategorySection extends StatelessWidget {
   final String eyebrow;
   final String title;
   final List<Product> products;
 
+  /// Hiện nhãn "Top 1", "Top 2"… trên ảnh và bỏ nút "Xem tất cả".
+  final bool ranked;
+
   const _CategorySection({
     required this.eyebrow,
     required this.title,
     required this.products,
+    this.ranked = false,
   });
 
   @override
@@ -388,8 +426,9 @@ class _CategorySection extends StatelessWidget {
                       ),
                     ),
                     // Khách chuyển tab Thực đơn bằng thanh dưới của CustomerShell.
-                    if (!context.select<SessionProvider, bool>(
-                        (s) => s.isCustomer))
+                    if (!ranked &&
+                        !context.select<SessionProvider, bool>(
+                            (s) => s.isCustomer))
                       GestureDetector(
                         onTap: () =>
                             Navigator.pushReplacementNamed(context, '/product'),
@@ -417,7 +456,10 @@ class _CategorySection extends StatelessWidget {
               separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
                 final product = products[index];
-                return _ProductItemCard(product: product);
+                return _ProductItemCard(
+                  product: product,
+                  rank: ranked ? index + 1 : null,
+                );
               },
             ),
           ),
@@ -430,7 +472,10 @@ class _CategorySection extends StatelessWidget {
 class _ProductItemCard extends StatelessWidget {
   final Product product;
 
-  const _ProductItemCard({required this.product});
+  /// Thứ hạng bán chạy; null = thẻ thường.
+  final int? rank;
+
+  const _ProductItemCard({required this.product, this.rank});
 
   @override
   Widget build(BuildContext context) {
@@ -465,33 +510,58 @@ class _ProductItemCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 110,
-                    child: CachedNetworkImage(
-                      imageUrl: product.imageUrl,
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) => Container(
-                        color: AppColors.soft,
-                        alignment: Alignment.center,
-                        child: const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.brand,
+                Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 110,
+                        child: CachedNetworkImage(
+                          imageUrl: product.imageUrl,
+                          fit: BoxFit.cover,
+                          placeholder: (_, _) => Container(
+                            color: AppColors.soft,
+                            alignment: Alignment.center,
+                            child: const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.brand,
+                              ),
+                            ),
+                          ),
+                          errorWidget: (_, _, _) => Container(
+                            color: AppColors.soft,
+                            alignment: Alignment.center,
+                            child: const Icon(Icons.coffee, color: AppColors.brand),
                           ),
                         ),
                       ),
-                      errorWidget: (_, _, _) => Container(
-                        color: AppColors.soft,
-                        alignment: Alignment.center,
-                        child: const Icon(Icons.coffee, color: AppColors.brand),
-                      ),
                     ),
-                  ),
+                    if (rank != null)
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.brand,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'Top $rank',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 SizedBox(

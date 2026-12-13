@@ -19,6 +19,7 @@ class ShopSettingsProvider extends ChangeNotifier {
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _sub;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _liveSub;
   int? _shippersOnShift;
+  List<String> _bestSellerIds = const [];
   ShopSettings _settings = ShopSettings.defaults;
   bool _exists = false;
   bool _loaded = false;
@@ -35,6 +36,10 @@ class ShopSettingsProvider extends ChangeNotifier {
   /// null khi chưa tải được.
   int? get shippersOnShift => _shippersOnShift;
 
+  /// Mã món bán chạy 30 ngày qua, nhiều nhất trước (Worker đếm lại mỗi giờ).
+  /// Rỗng khi chưa có số liệu → Trang chủ không hiện mục này.
+  List<String> get bestSellerIds => _bestSellerIds;
+
   /// Lý do chặn đặt đơn vì không có shipper (O30), khi admin bật yêu cầu này.
   String? get noShipperReason =>
       _settings.requireShipperOnShift && (_shippersOnShift ?? 0) == 0
@@ -50,6 +55,10 @@ class ShopSettingsProvider extends ChangeNotifier {
       _liveSub = liveRef.snapshots().listen(
         (doc) {
           _shippersOnShift = (doc.data()?['shippers_on_shift'] as num?)?.round() ?? 0;
+          final ids = doc.data()?['best_sellers'];
+          _bestSellerIds = ids is List
+              ? List.unmodifiable(ids.whereType<String>())
+              : const [];
           notifyListeners();
         },
         onError: (Object e) => debugPrint('ShopSettingsProvider live error: $e'),
@@ -77,6 +86,7 @@ class ShopSettingsProvider extends ChangeNotifier {
       _liveSub?.cancel();
       _liveSub = null;
       _shippersOnShift = null;
+      _bestSellerIds = const [];
       _settings = ShopSettings.defaults;
       _exists = false;
       _loaded = false;
