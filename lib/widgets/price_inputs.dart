@@ -72,16 +72,9 @@ class _PriceInputsState extends State<PriceInputs> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text(
-            'Chia size S / M / L',
-            style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink),
-          ),
-          subtitle: const Text(
-            'Tắt nếu món chỉ có một giá (ví dụ bánh)',
-            style: TextStyle(fontSize: 12, color: AppColors.muted),
-          ),
+        MeowSwitchRow(
+          title: 'Chia size S / M / L',
+          subtitle: 'Tắt nếu món chỉ có một giá (ví dụ bánh)',
           value: c.hasSizes,
           onChanged: (v) => setState(() => c.hasSizes = v),
         ),
@@ -91,7 +84,7 @@ class _PriceInputsState extends State<PriceInputs> {
               for (final s in Product.sizeOrder) ...[
                 Expanded(
                   child: MeowFormField(
-                    label: 'GIÁ SIZE $s',
+                    label: 'Size $s',
                     controller: c.bySize[s]!,
                     hintText: 'VNĐ',
                     keyboardType: TextInputType.number,
@@ -103,7 +96,7 @@ class _PriceInputsState extends State<PriceInputs> {
           )
         else
           MeowFormField(
-            label: 'GIÁ *',
+            label: 'Một giá *',
             controller: c.single,
             hintText: 'Nhập giá bán (VNĐ)',
             keyboardType: TextInputType.number,
@@ -113,7 +106,7 @@ class _PriceInputsState extends State<PriceInputs> {
             padding: EdgeInsets.only(top: 6),
             child: Text(
               'Để trống size nào thì món không bán size đó (cần ít nhất 1 size).',
-              style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+              style: TextStyle(fontSize: 12, color: AppColors.muted),
             ),
           ),
       ],

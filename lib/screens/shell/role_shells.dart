@@ -7,8 +7,9 @@ import '../../models/shipper_status.dart';
 import '../../providers/customer_cart_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../services/shipper_service.dart';
-import '../../theme/app_theme.dart';
 import '../../widgets/chat_buttons.dart';
+import '../../widgets/meow_glyphs.dart';
+import '../../widgets/meow_nav_bar.dart';
 import '../home/home_screen.dart';
 import '../online/customer_cart_screen.dart';
 import '../online/my_orders_screen.dart';
@@ -40,42 +41,23 @@ class _CustomerShellState extends State<CustomerShell> {
       const AccountScreen(),
     ];
     return Scaffold(
-      // Bong bóng chat nổi (bước 10): Meow Shop + shipper của đơn đang giao.
-      body: CustomerChatBubble(child: IndexedStack(index: _index, children: pages)),
-      bottomNavigationBar: NavigationBar(
+      // Bong bóng chat nổi (bước 10): Meow Coffee + shipper của đơn đang giao.
+      body: CustomerChatBubble(
+        bottomInset: _index == 2 && cartCount > 0
+            ? CustomerCartScreen.checkoutBarHeight
+            : 0,
+        child: IndexedStack(index: _index, children: pages),
+      ),
+      bottomNavigationBar: MeowNavBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.soft,
-        destinations: [
-          const NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Trang chủ'),
-          const NavigationDestination(
-              icon: Icon(Icons.local_cafe_outlined),
-              selectedIcon: Icon(Icons.local_cafe_rounded),
-              label: 'Thực đơn'),
-          NavigationDestination(
-              icon: Badge(
-                isLabelVisible: cartCount > 0,
-                label: Text('$cartCount'),
-                child: const Icon(Icons.shopping_bag_outlined),
-              ),
-              selectedIcon: Badge(
-                isLabelVisible: cartCount > 0,
-                label: Text('$cartCount'),
-                child: const Icon(Icons.shopping_bag_rounded),
-              ),
-              label: 'Giỏ'),
-          const NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(Icons.receipt_long_rounded),
-              label: 'Đơn'),
-          const NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'Tài khoản'),
+        onSelected: (i) => setState(() => _index = i),
+        centerIndex: 2,
+        items: [
+          const MeowNavItem.glyph(MeowGlyph.shop, 'Trang chủ'),
+          const MeowNavItem.glyph(MeowGlyph.cup, 'Thực đơn'),
+          MeowNavItem(Icons.shopping_bag_outlined, Icons.shopping_bag_rounded, 'Giỏ', badge: cartCount),
+          const MeowNavItem(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Đơn'),
+          const MeowNavItem(Icons.person_outline_rounded, Icons.person_rounded, 'Tài khoản'),
         ],
       ),
     );
@@ -133,24 +115,13 @@ class _ShipperShellState extends State<ShipperShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(index: _index, children: _pages),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: MeowNavBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.soft,
-        destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.delivery_dining_outlined),
-              selectedIcon: Icon(Icons.delivery_dining),
-              label: 'Giao hàng'),
-          NavigationDestination(
-              icon: Icon(Icons.history_outlined),
-              selectedIcon: Icon(Icons.history_rounded),
-              label: 'Lịch sử'),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'Tài khoản'),
+        onSelected: (i) => setState(() => _index = i),
+        items: const [
+          MeowNavItem(Icons.delivery_dining_outlined, Icons.delivery_dining, 'Giao hàng'),
+          MeowNavItem(Icons.history_outlined, Icons.history_rounded, 'Lịch sử'),
+          MeowNavItem(Icons.person_outline_rounded, Icons.person_rounded, 'Tài khoản'),
         ],
       ),
     );

@@ -177,8 +177,7 @@ class _EditUserInfoScreenState extends State<EditUserInfoScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Chỉnh Sửa Thông Tin'),
+      appBar: const MeowHeader(title: 'Sửa thông tin'),
       body: _isLoading
           ? const Center(
               child: CircularProgressIndicator(color: AppColors.brand),
@@ -206,92 +205,87 @@ class _EditUserInfoScreenState extends State<EditUserInfoScreen> {
                     ),
                   ),
                 )
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const MeowEditorialHero(
-                        eyebrow: 'MEOW COFFEE',
-                        title: 'Thông tin của bạn',
-                        subtitle: 'Cập nhật tên và số điện thoại liên hệ.',
-                      ),
-                      const SizedBox(height: 18),
-                      MeowCard(
-                        padding: const EdgeInsets.all(16),
-                        onTap: _pickImage,
-                        child: Row(
-                          children: [
-                            ClipOval(
-                              child: SizedBox(
-                                width: 54,
-                                height: 54,
-                                child: _buildAvatar(),
-                              ),
+              : MeowFormPage(
+                  children: [
+                    const MeowEditorialHero(
+                      title: 'Thông tin của bạn',
+                      subtitle: 'Cập nhật tên và số điện thoại liên hệ.',
+                    ),
+                    const SizedBox(height: 18),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: _pickImage,
+                      child: Row(
+                        children: [
+                          ClipOval(
+                            child: SizedBox(
+                              width: 54,
+                              height: 54,
+                              child: _buildAvatar(),
                             ),
-                            const SizedBox(width: 16),
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Ảnh đại diện',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.ink,
-                                    ),
+                          ),
+                          const SizedBox(width: 16),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Ảnh đại diện',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.ink,
                                   ),
-                                  SizedBox(height: 2),
-                                  Text(
-                                    'Thay đổi ảnh',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.brand,
-                                    ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'Thay đổi ảnh',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.brand,
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                            const Icon(
-                              Icons.photo_camera_outlined,
-                              color: AppColors.brand,
-                              size: 20,
-                            ),
-                          ],
-                        ),
+                          ),
+                          const Icon(
+                            Icons.photo_camera_outlined,
+                            color: AppColors.brand,
+                            size: 20,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 18),
-                      MeowFormField(
-                        label: 'TÊN',
-                        controller: _nameController,
-                        hintText: 'Nhập họ và tên',
-                      ),
-                      const SizedBox(height: 18),
-                      MeowFormField(
-                        label: _isCustomer
-                            ? 'SỐ ĐIỆN THOẠI (đổi ở mục Đổi số điện thoại)'
-                            : 'SỐ ĐIỆN THOẠI',
-                        controller: _phoneController,
-                        readOnly: _isCustomer,
-                        hintText: 'Nhập số điện thoại',
-                        keyboardType: TextInputType.phone,
-                      ),
-                      const SizedBox(height: 22),
-                      MeowPrimaryButton(
-                        label: 'Lưu thay đổi',
-                        isLoading: _isSaving,
-                        onPressed: _saveChanges,
-                      ),
-                      const SizedBox(height: 12),
-                      MeowSecondaryButton(
-                        label: 'Hủy thay đổi',
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
+                    const SizedBox(height: 18),
+                    MeowFormField(
+                      label: 'Họ tên',
+                      controller: _nameController,
+                      hintText: 'Nhập họ và tên',
+                    ),
+                    const SizedBox(height: 18),
+                    MeowFormField(
+                      label: _isCustomer
+                          ? 'Số điện thoại (đổi ở mục Đổi số điện thoại)'
+                          : 'Số điện thoại',
+                      controller: _phoneController,
+                      enabled: !_isCustomer,
+                      hintText: 'Nhập số điện thoại',
+                      keyboardType: TextInputType.phone,
+                    ),
+                    const SizedBox(height: 22),
+                    MeowPrimaryButton(
+                      label: 'Lưu thay đổi',
+                      isLoading: _isSaving,
+                      onPressed: _saveChanges,
+                    ),
+                    const SizedBox(height: 12),
+                    MeowSecondaryButton(
+                      label: 'Hủy thay đổi',
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                ],
+              ),
     );
   }
 }

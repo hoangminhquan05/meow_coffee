@@ -2,10 +2,12 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/product.dart';
 import '../../providers/customer_cart_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/add_to_cart_sheet.dart';
+import '../../widgets/meow_nav_bar.dart';
 import '../../widgets/meow_ui.dart';
 
 /// Tab Giỏ của khách (bước 5). Giá luôn theo thực đơn hiện tại; món hết hàng /
@@ -18,40 +20,42 @@ class CustomerCartScreen extends StatelessWidget {
 
   const CustomerCartScreen({super.key, this.onBrowseMenu, this.standalone = false});
 
+  /// Chiều cao thanh "Thanh toán" khi nằm trong tab, để bong bóng chat né ra.
+  static const checkoutBarHeight = 1 + 12 + 48 + MeowNavBar.overhang + 8;
+
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CustomerCartProvider>();
-    final hasProblem = cart.lines.any((l) => !l.isOrderable);
+    final hasProblem =
+        cart.lines.any((l) => !l.isOrderable && !l.needsTemperature);
+
+    final actions = [
+      if (!cart.isEmpty)
+        IconButton(
+          tooltip: 'Xóa hết',
+          icon: Icon(Icons.delete_sweep_outlined, color: standalone ? AppColors.danger : null),
+          onPressed: () async {
+            final ok = await showMeowConfirmDialog(
+              context,
+              title: 'Xóa hết giỏ hàng?',
+              message: 'Tất cả món trong giỏ sẽ bị xóa.',
+              confirmLabel: 'Xóa hết',
+            );
+            if (ok) cart.clear();
+          },
+        ),
+    ];
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: const Text('Giỏ Hàng'),
-        automaticallyImplyLeading: standalone,
-        backgroundColor: AppColors.bg,
-        actions: [
-          if (!cart.isEmpty)
-            IconButton(
-              tooltip: 'Xóa hết',
-              icon: const Icon(Icons.delete_sweep_outlined, color: AppColors.danger),
-              onPressed: () async {
-                final ok = await showMeowConfirmDialog(
-                  context,
-                  title: 'Xóa hết giỏ hàng?',
-                  message: 'Tất cả món trong giỏ sẽ bị xóa.',
-                  confirmLabel: 'Xóa hết',
-                );
-                if (ok) cart.clear();
-              },
-            ),
-        ],
-      ),
+      appBar: standalone
+          ? AppBar(title: const Text('Giỏ hàng'), actions: actions)
+          : MeowTabHeader(title: 'Giỏ hàng', actions: actions) as PreferredSizeWidget,
       body: !cart.isLoaded
           ? const Center(child: CircularProgressIndicator(color: AppColors.brand))
           : cart.isEmpty
               ? _Empty(onBrowseMenu: onBrowseMenu)
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  padding: const EdgeInsets.all(16),
                   children: [
                     if (cart.error != null)
                       Padding(
@@ -67,7 +71,7 @@ class CustomerCartScreen extends StatelessWidget {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: AppColors.dangerSoft,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           children: [
@@ -97,7 +101,9 @@ class CustomerCartScreen extends StatelessWidget {
                 color: AppColors.surface,
                 border: Border(top: BorderSide(color: AppColors.borderSubtle)),
               ),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              // Trong tab Giỏ: chừa chỗ cho nút tròn nhô lên của thanh điều hướng.
+              padding: EdgeInsets.fromLTRB(
+                  16, 12, 16, standalone ? 12 : MeowNavBar.overhang + 8),
               child: Row(
                 children: [
                   Column(
@@ -105,7 +111,7 @@ class CustomerCartScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('${cart.totalItems} món · tạm tính',
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                          style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                       Text(
                         formatMoney(cart.subtotal),
                         style: const TextStyle(
@@ -140,33 +146,26 @@ class _Empty extends StatelessWidget {
   const _Empty({this.onBrowseMenu});
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.shopping_bag_outlined, size: 56, color: AppColors.brand),
-            const SizedBox(height: 14),
-            const Text('Giỏ hàng đang trống',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            const Text('Chọn món yêu thích, Meow giao tận nơi.',
-                style: TextStyle(color: AppColors.muted)),
-            if (onBrowseMenu != null) ...[
-              const SizedBox(height: 18),
-              SizedBox(
+  Widget build(BuildContext context) => MeowEmptyState(
+        icon: Icons.shopping_bag_outlined,
+        title: 'Giỏ hàng đang trống',
+        message: 'Chọn món yêu thích, Meow giao tận nơi.',
+        action: onBrowseMenu == null
+            ? null
+            : SizedBox(
                 width: 200,
-                child: MeowSecondaryButton(label: 'Xem thực đơn', onPressed: onBrowseMenu),
+                child: MeowPrimaryButton(
+                    label: 'Xem thực đơn', height: 48, onPressed: onBrowseMenu),
               ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+      );
 }
+
+typedef _LineEdit = ({
+  String size,
+  int quantity,
+  String note,
+  ProductTemperature? temperature,
+});
 
 class _LineCard extends StatelessWidget {
   final CustomerCartLine line;
@@ -177,7 +176,7 @@ class _LineCard extends StatelessWidget {
     final product = line.product;
     if (product == null) return;
     final cart = context.read<CustomerCartProvider>();
-    final result = await showModalBottomSheet<({String size, int quantity, String note})>(
+    final result = await showModalBottomSheet<_LineEdit>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
@@ -187,7 +186,13 @@ class _LineCard extends StatelessWidget {
       builder: (_) => _EditSheet(line: line),
     );
     if (result != null) {
-      cart.update(line.key, size: result.size, note: result.note, quantity: result.quantity);
+      cart.update(
+        line.key,
+        size: result.size,
+        note: result.note,
+        quantity: result.quantity,
+        temperature: result.temperature,
+      );
     }
   }
 
@@ -198,15 +203,17 @@ class _LineCard extends StatelessWidget {
     return MeowCard(
       padding: const EdgeInsets.all(12),
       borderColor: problem != null ? AppColors.danger : AppColors.border,
-      onTap: problem == null ? () => _edit(context) : null,
+      onTap: problem == null || line.needsTemperature
+          ? () => _edit(context)
+          : null,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: SizedBox(
-              width: 64,
-              height: 64,
+              width: 72,
+              height: 72,
               child: CachedNetworkImage(
                 imageUrl: line.product?.imageUrl ?? '',
                 fit: BoxFit.cover,
@@ -223,15 +230,14 @@ class _LineCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(line.displayName,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 if (line.note.isNotEmpty)
-                  Text('Ghi chú: ${line.note}',
-                      style: const TextStyle(
-                          fontSize: 12, fontStyle: FontStyle.italic, color: AppColors.muted)),
+                  Text(line.note,
+                      style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 if (problem != null)
                   Text(problem,
                       style: const TextStyle(
-                          fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.danger))
+                          fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.danger))
                 else
                   Text('${formatMoney(line.unitPrice)} / món',
                       style: const TextStyle(fontSize: 12, color: AppColors.muted)),
@@ -262,7 +268,7 @@ class _LineCard extends StatelessWidget {
                     ),
                     IconButton(
                       tooltip: 'Bỏ khỏi giỏ',
-                      icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 22, color: AppColors.muted),
                       onPressed: () => cart.remove(line.key),
                     ),
                   ],
@@ -311,6 +317,7 @@ class _EditSheet extends StatefulWidget {
 class _EditSheetState extends State<_EditSheet> {
   late final _note = TextEditingController(text: widget.line.note);
   late String _size = widget.line.size;
+  late ProductTemperature? _temperature = widget.line.temperature;
   late int _qty = widget.line.quantity;
 
   @override
@@ -322,6 +329,7 @@ class _EditSheetState extends State<_EditSheet> {
   @override
   Widget build(BuildContext context) {
     final product = widget.line.product!;
+    final missing = missingChoiceLabel(product, _size, _temperature);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
@@ -337,16 +345,25 @@ class _EditSheetState extends State<_EditSheet> {
               SizeQuantityNoteForm(
                 product: product,
                 size: _size,
+                temperature: _temperature,
                 quantity: _qty,
                 noteController: _note,
                 onSizeChanged: (s) => setState(() => _size = s),
+                onTemperatureChanged: (t) => setState(() => _temperature = t),
                 onQuantityChanged: (q) => setState(() => _qty = q),
               ),
               const SizedBox(height: 20),
               MeowPrimaryButton(
-                label: 'CẬP NHẬT • ${formatMoney(product.priceOf(_size) * _qty)}',
-                onPressed: () =>
-                    Navigator.pop(context, (size: _size, quantity: _qty, note: _note.text)),
+                label: missing ??
+                    'Cập nhật • ${formatMoney(product.priceOf(_size) * _qty)}',
+                onPressed: missing != null
+                    ? null
+                    : () => Navigator.pop<_LineEdit>(context, (
+                          size: _size,
+                          quantity: _qty,
+                          note: _note.text,
+                          temperature: _temperature,
+                        )),
               ),
             ],
           ),

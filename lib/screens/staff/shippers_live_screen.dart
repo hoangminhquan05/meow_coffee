@@ -46,19 +46,15 @@ class _ShippersLiveScreenState extends State<ShippersLiveScreen> {
   Widget build(BuildContext context) {
     final shop = context.watch<ShopSettingsProvider>().settings.location;
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Shipper Đang Làm'),
+      appBar: const MeowHeader(title: 'Shipper đang làm'),
       body: StreamBuilder<List<ShipperStatus>>(
         stream: _stream,
         builder: (context, snap) {
           if (snap.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text('Lỗi tải: ${snap.error}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.danger)),
-              ),
+            return MeowEmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'Không tải được danh sách',
+              message: '${snap.error}',
             );
           }
           if (!snap.hasData) {
@@ -72,8 +68,11 @@ class _ShippersLiveScreenState extends State<ShippersLiveScreen> {
 
           return Column(
             children: [
-              SizedBox(
-                height: 280,
+              Container(
+                height: 260,
+                margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
                 child: FlutterMap(
                   mapController: _map,
                   options: MapOptions(initialCenter: center, initialZoom: 14),
@@ -106,9 +105,9 @@ class _ShippersLiveScreenState extends State<ShippersLiveScreen> {
               ),
               Expanded(
                 child: list.isEmpty
-                    ? const Center(
-                        child: Text('Chưa có shipper nào trong ca',
-                            style: TextStyle(color: AppColors.muted)),
+                    ? const MeowEmptyState(
+                        icon: Icons.delivery_dining_rounded,
+                        title: 'Chưa có shipper nào trong ca',
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -117,10 +116,7 @@ class _ShippersLiveScreenState extends State<ShippersLiveScreen> {
                         itemBuilder: (_, i) {
                           if (i == 0) {
                             return Text('${list.length} shipper trong ca',
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.muted));
+                                style: meowSectionStyle);
                           }
                           final s = list[i - 1];
                           return _ShipperTile(
@@ -197,7 +193,7 @@ class _ShipperTile extends StatelessWidget {
                 Text(
                   'Vào ca ${formatDateTime(s.shiftStartedAt).split(' ').last}'
                   ' · ${s.activeOrderIds.length} đơn đang giữ',
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
                 ),
                 Text(
                   s.location == null
@@ -205,20 +201,20 @@ class _ShipperTile extends StatelessWidget {
                       : 'GPS ${timeAgo(s.locationUpdatedAt)}'
                           '${stale ? ' – mất tín hiệu' : ''}',
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: stale ? FontWeight.w700 : FontWeight.w400,
                     color: stale ? AppColors.danger : AppColors.muted,
                   ),
                 ),
                 if (s.codHolding > 0)
                   Text('COD đang giữ ${formatMoney(s.codHolding)}',
-                      style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                      style: const TextStyle(fontSize: 13, color: AppColors.muted)),
                 // O35: từ lần thứ 3 trong ca báo cho quản lý (push ở bước 11).
                 if (s.shiftDeclines >= 2)
                   Text(
                     'Từ chối/bỏ lỡ ${s.shiftDeclines} lời mời trong ca',
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: s.shiftDeclines >= 3 ? AppColors.danger : AppColors.warning,
                     ),

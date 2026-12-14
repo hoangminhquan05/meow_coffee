@@ -159,12 +159,7 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
   Widget build(BuildContext context) {
     final s = _status;
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: const Text('Giao Hàng'),
-        automaticallyImplyLeading: false,
-        backgroundColor: AppColors.bg,
-      ),
+      appBar: const MeowTabHeader(title: 'Giao hàng'),
       body: s == null
           ? const Center(child: CircularProgressIndicator(color: AppColors.brand))
           : ListView(
@@ -178,7 +173,7 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: AppColors.dangerSoft,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         children: [
@@ -187,7 +182,8 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
                           Expanded(
                             child: Text(
                               '$_gpsError\nMất vị trí quá 15 phút sẽ tự kết thúc ca.',
-                              style: const TextStyle(color: AppColors.danger, height: 1.35),
+                              style: const TextStyle(
+                                  fontSize: 13, color: AppColors.danger, height: 1.35),
                             ),
                           ),
                           TextButton(onPressed: _sendGps, child: const Text('Thử lại')),
@@ -197,18 +193,26 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
                     const SizedBox(height: 12),
                   ],
                   if (s.location != null) ...[
-                    MapPreview(
-                      location: s.location!,
-                      height: 180,
-                      interactive: true,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      // Giờ gửi là serverTimestamp: bản ghi vừa ghi trên máy
-                      // chưa có giờ (null) cho tới khi server xác nhận.
-                      'Vị trí gửi ${s.locationUpdatedAt == null ? 'vừa xong' : timeAgo(s.locationUpdatedAt)}'
-                      ' · tự cập nhật mỗi 30 giây khi app mở',
-                      style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                    MeowCard(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          MapPreview(
+                            location: s.location!,
+                            height: 180,
+                            interactive: true,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            // Giờ gửi là serverTimestamp: bản ghi vừa ghi trên máy
+                            // chưa có giờ (null) cho tới khi server xác nhận.
+                            'Vị trí gửi ${s.locationUpdatedAt == null ? 'vừa xong' : timeAgo(s.locationUpdatedAt)}'
+                            ' · tự cập nhật mỗi 30 giây khi app mở',
+                            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -224,7 +228,8 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
                           const SizedBox(width: 10),
                           const Expanded(child: Text('Tiền COD đang giữ')),
                           Text(formatMoney(s.codHolding),
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w800, color: AppColors.warning)),
                         ],
                       ),
                     ),
@@ -241,18 +246,24 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
                     onPressed: _busy ? null : _end,
                   ),
                 ] else ...[
-                  const Text(
-                    'Bắt đầu ca để nhận đơn giao. App cần quyền vị trí và phải đang mở '
-                    'để gửi vị trí cho quán.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 16),
-                  MeowPrimaryButton(
-                    label: 'Bắt đầu ca',
-                    icon: Icons.play_arrow_rounded,
-                    isLoading: _busy,
-                    onPressed: _busy ? null : _start,
+                  MeowCard(
+                    child: Column(
+                      children: [
+                        const Text(
+                          'Bắt đầu ca để nhận đơn giao. App cần quyền vị trí và phải đang mở '
+                          'để gửi vị trí cho quán.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4),
+                        ),
+                        const SizedBox(height: 16),
+                        MeowPrimaryButton(
+                          label: 'Bắt đầu ca',
+                          icon: Icons.play_arrow_rounded,
+                          isLoading: _busy,
+                          onPressed: _busy ? null : _start,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ],
@@ -271,17 +282,18 @@ class _ShiftCard extends StatelessWidget {
     final on = status.onShift;
     final started = status.shiftStartedAt;
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: on ? AppColors.brandGradient : null,
         color: on ? null : AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(16),
         border: on ? null : Border.all(color: AppColors.border),
+        boxShadow: AppColors.cardShadow,
       ),
       child: Row(
         children: [
           Icon(on ? Icons.delivery_dining_rounded : Icons.bedtime_outlined,
-              size: 40, color: on ? Colors.white : AppColors.muted),
+              size: 36, color: on ? Colors.white : AppColors.muted),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -289,12 +301,12 @@ class _ShiftCard extends StatelessWidget {
               children: [
                 Text(on ? 'Đang trong ca' : 'Đang nghỉ',
                     style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                         color: on ? Colors.white : AppColors.ink)),
                 if (on && started != null)
                   Text('Bắt đầu lúc ${formatDateTime(started).split(' ').last}',
-                      style: const TextStyle(color: Color(0xFFEEE6FF))),
+                      style: const TextStyle(fontSize: 13, color: Color(0xFFFFF3E3))),
               ],
             ),
           ),

@@ -49,6 +49,7 @@ import 'screens/admin/staff_management_screen.dart';
 import 'screens/admin/statistics_screen.dart';
 import 'screens/admin/table_management_screen.dart';
 import 'screens/auth/forgot_password_screen.dart';
+import 'screens/auth/intro_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/reset_password_screen.dart';
 import 'screens/cart/cart_screen.dart';
@@ -228,6 +229,8 @@ class MeowCoffeeApp extends StatelessWidget {
             settings = RouteSettings(name: redirect);
           }
           switch (settings.name) {
+            case '/intro':
+              return MaterialPageRoute(builder: (_) => const IntroScreen());
             case '/login':
               return MaterialPageRoute(builder: (_) => const LoginScreen());
             case '/forgot_pass':

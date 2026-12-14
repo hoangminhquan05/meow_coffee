@@ -2,12 +2,14 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/product.dart';
 import '../../providers/cart_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/add_to_cart_sheet.dart';
 import '../../widgets/bottom_nav_bar.dart';
 import '../../widgets/chat_buttons.dart';
+import '../../widgets/meow_nav_bar.dart';
 import '../../widgets/meow_ui.dart';
 
 /// Giỏ hàng (L2): sửa số lượng, size, ghi chú; xóa dòng / xóa hết.
@@ -30,17 +32,16 @@ class CartScreen extends StatelessWidget {
     final cart = context.watch<CartProvider>();
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: MeowHeader(
-        title: 'Giỏ Hàng',
-        showBack: false,
-        trailing: cart.isEmpty
-            ? null
-            : MeowCircleIconButton(
-                icon: Icons.delete_sweep_outlined,
-                iconColor: AppColors.danger,
-                onTap: () => _confirmClear(context),
-              ),
+      appBar: MeowTabHeader(
+        title: 'Giỏ hàng',
+        actions: [
+          if (!cart.isEmpty)
+            IconButton(
+              tooltip: 'Xóa hết',
+              icon: const Icon(Icons.delete_sweep_outlined),
+              onPressed: () => _confirmClear(context),
+            ),
+        ],
       ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
@@ -57,7 +58,7 @@ class CartScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Text(
-                    '${cart.totalItems} món · chạm vào món để sửa size / ghi chú',
+                    '${cart.totalItems} món · chạm vào món để sửa size, nóng / lạnh, ghi chú',
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.muted,
@@ -103,7 +104,7 @@ class _EmptyCartPlaceholder extends StatelessWidget {
               'Giỏ hàng đang trống',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 17,
+                fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: AppColors.ink,
               ),
@@ -142,7 +143,8 @@ class _CheckoutBar extends StatelessWidget {
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.borderSubtle)),
       ),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      // Chừa chỗ cho nút tròn nhô lên của thanh điều hướng.
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, MeowNavBar.overhang + 8),
       child: Row(
         children: [
           Column(
@@ -214,7 +216,7 @@ class _CartItemCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.bg,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppColors.border),
             ),
             clipBehavior: Clip.antiAlias,
             child: CachedNetworkImage(
@@ -338,7 +340,7 @@ class _CartItemCard extends StatelessWidget {
   }
 }
 
-/// Sửa size / ghi chú / số lượng của một dòng trong giỏ.
+/// Sửa size / nóng lạnh / ghi chú / số lượng của một dòng trong giỏ.
 Future<void> showEditCartItemSheet(BuildContext context, CartItem item) {
   return showModalBottomSheet<void>(
     context: context,
@@ -363,6 +365,7 @@ class _EditCartItemSheet extends StatefulWidget {
 class _EditCartItemSheetState extends State<_EditCartItemSheet> {
   late final _noteController = TextEditingController(text: widget.item.note);
   late String _size = widget.item.size;
+  late ProductTemperature? _temperature = widget.item.temperature;
   late int _quantity = widget.item.quantity;
 
   @override
@@ -396,9 +399,11 @@ class _EditCartItemSheetState extends State<_EditCartItemSheet> {
               SizeQuantityNoteForm(
                 product: product,
                 size: _size,
+                temperature: _temperature,
                 quantity: _quantity,
                 noteController: _noteController,
                 onSizeChanged: (s) => setState(() => _size = s),
+                onTemperatureChanged: (t) => setState(() => _temperature = t),
                 onQuantityChanged: (q) => setState(() => _quantity = q),
               ),
               const SizedBox(height: 20),
@@ -412,6 +417,7 @@ class _EditCartItemSheetState extends State<_EditCartItemSheet> {
                         size: _size,
                         note: _noteController.text,
                         quantity: _quantity,
+                        temperature: _temperature,
                       );
                   Navigator.pop(context);
                 },
@@ -438,7 +444,7 @@ class _QtyPillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: filled ? AppColors.brand : AppColors.surface,
+      color: filled ? AppColors.action : AppColors.surface,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),

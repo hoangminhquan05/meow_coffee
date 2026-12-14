@@ -28,14 +28,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.bg,
-        appBar: AppBar(
-          title: const Text('Đơn Của Tôi'),
-          automaticallyImplyLeading: false,
-          backgroundColor: AppColors.bg,
-          bottom: const TabBar(
-            labelColor: AppColors.brand,
-            indicatorColor: AppColors.brand,
+        appBar: const MeowTabHeader(
+          title: 'Đơn của tôi',
+          bottom: TabBar(
             tabs: [Tab(text: 'Đang xử lý'), Tab(text: 'Lịch sử')],
           ),
         ),
@@ -78,8 +73,16 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             final history = all.where((o) => !o.status.isActive).toList();
             return TabBarView(
               children: [
-                _List(orders: active, empty: 'Không có đơn đang xử lý'),
-                _List(orders: history, empty: 'Chưa có đơn nào'),
+                _List(
+                  orders: active,
+                  empty: 'Không có đơn đang xử lý',
+                  hint: 'Đơn bạn vừa đặt sẽ hiện ở đây.',
+                ),
+                _List(
+                  orders: history,
+                  empty: 'Chưa có đơn nào',
+                  hint: 'Đơn đã giao hoặc đã hủy sẽ nằm ở đây.',
+                ),
               ],
             );
           },
@@ -92,18 +95,23 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 class _List extends StatelessWidget {
   final List<Order> orders;
   final String empty;
+  final String hint;
 
-  const _List({required this.orders, required this.empty});
+  const _List({required this.orders, required this.empty, required this.hint});
 
   @override
   Widget build(BuildContext context) {
     if (orders.isEmpty) {
-      return Center(child: Text(empty, style: const TextStyle(color: AppColors.muted)));
+      return MeowEmptyState(
+        icon: Icons.receipt_long_outlined,
+        title: empty,
+        message: hint,
+      );
     }
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: orders.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (_, i) => CustomerOrderTile(order: orders[i]),
     );
   }
@@ -133,13 +141,13 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = statusColor(status);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: c.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(status.label,
-          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c)),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c)),
     );
   }
 }
@@ -171,7 +179,10 @@ class CustomerOrderTile extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13, color: AppColors.inkSlate)),
-          const SizedBox(height: 6),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Divider(height: 1),
+          ),
           Row(
             children: [
               Text(formatDateTime(order.createdAt),
@@ -179,7 +190,7 @@ class CustomerOrderTile extends StatelessWidget {
               const Spacer(),
               Text(formatMoney(order.total),
                   style: const TextStyle(
-                      fontWeight: FontWeight.w800, color: AppColors.brand)),
+                      fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.brand)),
             ],
           ),
         ],

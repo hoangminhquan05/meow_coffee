@@ -17,6 +17,7 @@ import '../../widgets/map_location_picker.dart';
 import '../../widgets/chat_buttons.dart';
 import '../../widgets/meow_ui.dart';
 import '../../widgets/reason_sheet.dart';
+import '../online/my_orders_screen.dart' show StatusChip;
 
 /// Chi tiết đơn shipper đang giữ: Gọi, Chỉ đường, Đã lấy hàng, Đã đến nơi,
 /// Đã giao (xác nhận đã thu tiền), Giao không thành công (O29).
@@ -122,19 +123,26 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
     final uid = context.read<SessionProvider>().uid;
     final fail = context.watch<ShopSettingsProvider>().settings.deliveryFailure;
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('Chi tiết đơn giao'), backgroundColor: AppColors.bg),
+      appBar: const MeowHeader(title: 'Chi tiết đơn giao'),
       body: StreamBuilder<Order?>(
         stream: _stream,
         builder: (context, snap) {
           if (snap.hasError) {
-            return const Center(child: Text('Đơn này không còn do bạn giao'));
+            return const MeowEmptyState(
+              icon: Icons.lock_outline_rounded,
+              title: 'Đơn này không còn do bạn giao',
+            );
           }
           if (!snap.hasData) {
             return const Center(child: CircularProgressIndicator(color: AppColors.brand));
           }
           final o = snap.data;
-          if (o == null) return const Center(child: Text('Không tìm thấy đơn'));
+          if (o == null) {
+            return const MeowEmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: 'Không tìm thấy đơn',
+            );
+          }
           final mine = o.delivery?.shipper?.id == uid;
           // Đơn đã giao xong (mở từ tab Lịch sử): chỉ xem.
           final done = o.status == OrderStatus.completed;
@@ -148,35 +156,38 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(o.orderCode,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-                  ),
-                  Chip(
-                    label: Text(o.status.label),
-                    backgroundColor: AppColors.soft,
-                    side: BorderSide.none,
-                  ),
-                ],
-              ),
-              if (!mine)
-                Container(
-                  margin: const EdgeInsets.only(top: 8),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                      color: AppColors.warningSoft, borderRadius: BorderRadius.circular(12)),
-                  child: const Text('Đơn này đã được quán chuyển cho shipper khác.'),
+              MeowCard(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Mã đơn',
+                              style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                          Text(o.orderCode,
+                              style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.brand)),
+                        ],
+                      ),
+                    ),
+                    StatusChip(status: o.status),
+                  ],
                 ),
+              ),
+              if (!mine) ...[
+                const SizedBox(height: 12),
+                const MeowNotice('Đơn này đã được quán chuyển cho shipper khác.', warning: true),
+              ],
               const SizedBox(height: 12),
               MeowCard(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(d?.receiverName ?? '',
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    Text(d?.receiverName ?? '', style: meowSectionStyle),
                     Text(d?.receiverPhone ?? '', style: const TextStyle(color: AppColors.muted)),
                     const SizedBox(height: 8),
                     Text(d?.addressText ?? '', style: const TextStyle(height: 1.35)),
@@ -190,25 +201,25 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: FilledButton.icon(
+                          child: MeowPrimaryButton(
+                            label: calls > 0 ? 'Gọi ($calls)' : 'Gọi',
+                            icon: Icons.call_rounded,
+                            solidColor: AppColors.success,
                             onPressed: mine &&
                                     (o.status == OrderStatus.delivering ||
                                         o.status == OrderStatus.ready)
                                 ? () => _call(o)
                                 : null,
-                            icon: const Icon(Icons.call_rounded),
-                            label: Text(calls > 0 ? 'Gọi ($calls)' : 'Gọi'),
-                            style: FilledButton.styleFrom(backgroundColor: AppColors.success),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: OutlinedButton.icon(
+                          child: MeowSecondaryButton(
+                            label: 'Chỉ đường',
+                            icon: Icons.directions_rounded,
                             onPressed: done || d?.location == null
                                 ? null
                                 : () => openDirections(d!.location!),
-                            icon: const Icon(Icons.directions_rounded),
-                            label: const Text('Chỉ đường'),
                           ),
                         ),
                       ],
@@ -239,11 +250,14 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const Text('Món', style: meowSectionStyle),
+                    const SizedBox(height: 4),
                     for (final i in o.items)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Text('${i.quantity} × ${i.displayName}'
-                            '${i.note.isNotEmpty ? ' – ${i.note}' : ''}'),
+                      MeowOrderLine(
+                        name: i.displayName,
+                        quantity: i.quantity,
+                        note: i.note,
+                        total: formatMoney(i.lineTotal),
                       ),
                     const Divider(height: 20),
                     for (final f in o.extraFees)
@@ -253,10 +267,10 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
                     if (done) ...[
                       Text(
                         o.codAmount > 0
-                            ? 'ĐÃ THU CỦA KHÁCH: ${formatMoney(o.codAmount)}'
+                            ? 'Đã thu của khách: ${formatMoney(o.codAmount)}'
                             : 'Đã thanh toán trước – không thu tiền',
                         style: TextStyle(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                           fontSize: 16,
                           color: o.codAmount > 0 ? AppColors.warning : AppColors.success,
                         ),
@@ -272,10 +286,10 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
                     ] else
                       Text(
                         collect > 0
-                            ? 'THU CỦA KHÁCH: ${formatMoney(collect)}'
+                            ? 'Thu của khách: ${formatMoney(collect)}'
                             : 'Đã thanh toán trước – không thu tiền',
                         style: TextStyle(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                           fontSize: 16,
                           color: collect > 0 ? AppColors.warning : AppColors.success,
                         ),
@@ -290,7 +304,7 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Thời gian', style: TextStyle(fontWeight: FontWeight.w800)),
+                      const Text('Thời gian', style: meowSectionStyle),
                       const SizedBox(height: 6),
                       for (final (label, at) in [
                         ('Nhận đơn', d?.assignedAt),
@@ -326,50 +340,56 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
                       ? null
                       : () => _run(() => ShipperOrderService.pickedUp(o.id), done: 'Bắt đầu giao'),
                 ),
-              if (mine && o.status == OrderStatus.delivering) ...[
-                if (d?.arrivedAt == null)
-                  MeowSecondaryButton(
-                    label: 'Đã đến nơi',
-                    icon: Icons.flag_outlined,
-                    onPressed: _busy ? null : () => _run(() => ShipperOrderService.arrived(o.id)),
-                  )
-                else
-                  Text('Đến nơi lúc ${formatDateTime(d!.arrivedAt).split(' ').last}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.muted)),
-                const SizedBox(height: 10),
-                MeowPrimaryButton(
-                  label: collect > 0 ? 'Đã giao · thu ${formatMoney(collect)}' : 'Đã giao',
-                  icon: Icons.check_circle_rounded,
-                  isLoading: _busy,
-                  // Phải bấm "Đã đến nơi" trước (Worker cũng chặn).
-                  onPressed: _busy || d?.arrivedAt == null ? null : () => _delivered(o),
-                ),
-                const SizedBox(height: 10),
-                MeowSecondaryButton(
-                  label: 'Giao không thành công',
-                  icon: Icons.report_gmailerrorred_rounded,
-                  textColor: AppColors.danger,
-                  backgroundColor: AppColors.dangerSoft,
-                  borderColor: const Color(0xFFFECDD3),
-                  onPressed: canFail && !_busy ? () => _failed(o) : null,
-                ),
-                if (!canFail)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      d?.arrivedAt == null
-                          ? 'Bấm "Đã đến nơi" khi tới địa chỉ khách.'
-                          : 'Báo giao thất bại được sau khi ${[
-                              if (waitLeft > 0) 'chờ thêm $waitLeft phút',
-                              if (calls < fail.minCallAttempts)
-                                'gọi khách thêm ${fail.minCallAttempts - calls} lần',
-                            ].join(' và ')}.',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                    ),
+              if (mine && o.status == OrderStatus.delivering)
+                MeowCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (d?.arrivedAt == null)
+                        MeowSecondaryButton(
+                          label: 'Đã đến nơi',
+                          icon: Icons.flag_outlined,
+                          onPressed: _busy ? null : () => _run(() => ShipperOrderService.arrived(o.id)),
+                        )
+                      else
+                        Text('Đến nơi lúc ${formatDateTime(d!.arrivedAt).split(' ').last}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: AppColors.muted)),
+                      const SizedBox(height: 10),
+                      MeowPrimaryButton(
+                        label: collect > 0 ? 'Đã giao · thu ${formatMoney(collect)}' : 'Đã giao',
+                        icon: Icons.check_circle_rounded,
+                        isLoading: _busy,
+                        // Phải bấm "Đã đến nơi" trước (Worker cũng chặn).
+                        onPressed: _busy || d?.arrivedAt == null ? null : () => _delivered(o),
+                      ),
+                      const SizedBox(height: 10),
+                      MeowSecondaryButton(
+                        label: 'Giao không thành công',
+                        icon: Icons.report_gmailerrorred_rounded,
+                        textColor: AppColors.danger,
+                        backgroundColor: AppColors.dangerSoft,
+                        borderColor: const Color(0xFFFECDD3),
+                        onPressed: canFail && !_busy ? () => _failed(o) : null,
+                      ),
+                      if (!canFail)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            d?.arrivedAt == null
+                                ? 'Bấm "Đã đến nơi" khi tới địa chỉ khách.'
+                                : 'Báo giao thất bại được sau khi ${[
+                                    if (waitLeft > 0) 'chờ thêm $waitLeft phút',
+                                    if (calls < fail.minCallAttempts)
+                                      'gọi khách thêm ${fail.minCallAttempts - calls} lần',
+                                  ].join(' và ')}.',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                          ),
+                        ),
+                    ],
                   ),
-              ],
+                ),
             ],
           );
         },

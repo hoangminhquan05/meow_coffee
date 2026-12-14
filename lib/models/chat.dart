@@ -6,11 +6,11 @@ import '../core/firestore_paths.dart';
 import 'order.dart';
 
 /// Hai loại cuộc chat (bước 10, mục 7 kế hoạch online):
-/// - `shop`: mỗi khách 1 cuộc cố định với "Meow Shop" – `shop_chats/{customerUid}`.
+/// - `shop`: mỗi khách 1 cuộc cố định với "Meow Coffee" – `shop_chats/{customerUid}`.
 /// - `order`: shipper ↔ khách theo đơn – `order_chats/{orderId}`.
 enum ChatKind { shop, order }
 
-/// Ai gửi tin. NV/admin luôn gửi dưới tên "Meow Shop" (O31).
+/// Ai gửi tin. NV/admin luôn gửi dưới tên "Meow Coffee" (O31).
 enum ChatRole {
   customer('customer'),
   shop('shop'),
@@ -74,6 +74,9 @@ class ChatThread {
   final String customerName;
   final String customerPhone;
 
+  /// Ảnh đại diện của khách (khách mở chat thì app ghi vào); rỗng = chưa có.
+  final String customerAvatar;
+
   /// Chỉ chat đơn.
   final String orderCode;
 
@@ -86,6 +89,7 @@ class ChatThread {
     required this.ref,
     this.customerName = '',
     this.customerPhone = '',
+    this.customerAvatar = '',
     this.orderCode = '',
     this.lastText = '',
     this.lastSender,
@@ -102,6 +106,7 @@ class ChatThread {
       ref: ref,
       customerName: customer['name']?.toString() ?? '',
       customerPhone: customer['phone']?.toString() ?? '',
+      customerAvatar: customer['avt_url']?.toString() ?? '',
       orderCode: m['order_code']?.toString() ?? '',
       lastText: last['text']?.toString() ?? '',
       lastSender: last['sender_role'] == null ? null : ChatRole.fromValue(last['sender_role']),

@@ -1,7 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../../theme/app_theme.dart';
 import '../../utils/autofill.dart';
 import '../../widgets/meow_ui.dart';
 
@@ -21,8 +20,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _isLoading = false;
-  bool _obscureNew = true;
-  bool _obscureConfirm = true;
 
   @override
   void dispose() {
@@ -88,73 +85,42 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Đặt Lại Mật Khẩu'),
+      appBar: const MeowHeader(title: 'Đặt lại mật khẩu'),
       body: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const MeowEditorialHero(
-                eyebrow: 'MEOW COFFEE',
-                title: 'Tạo mật khẩu mới',
-                subtitle:
-                    'Đặt mật khẩu mới để tiếp tục sử dụng tài khoản Meow Coffee.',
+        child: MeowFormPage(
+          children: [
+            const MeowEditorialHero(
+              title: 'Tạo mật khẩu mới',
+              subtitle:
+                  'Đặt mật khẩu mới để tiếp tục sử dụng tài khoản Meow Coffee.',
+            ),
+            const SizedBox(height: 20),
+            MeowPasswordField(
+              label: 'Mật khẩu mới',
+              controller: _newPasswordController,
+            ),
+            const SizedBox(height: 18),
+            MeowPasswordField(
+              label: 'Nhập lại mật khẩu mới',
+              controller: _confirmPasswordController,
+            ),
+            const SizedBox(height: 22),
+            MeowPrimaryButton(
+              label: 'Đặt lại mật khẩu',
+              isLoading: _isLoading,
+              onPressed: _updatePassword,
+            ),
+            const SizedBox(height: 14),
+            MeowSecondaryButton(
+              label: 'Quay lại đăng nhập',
+              onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                context,
+                '/login',
+                (route) => false,
               ),
-              const SizedBox(height: 20),
-              MeowFormField(
-                label: 'MẬT KHẨU MỚI',
-                controller: _newPasswordController,
-                hintText: '••••••••',
-                obscureText: _obscureNew,
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscureNew
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                    color: AppColors.muted,
-                    size: 20,
-                  ),
-                  onPressed: () => setState(() => _obscureNew = !_obscureNew),
-                ),
-              ),
-              const SizedBox(height: 18),
-              MeowFormField(
-                label: 'XÁC NHẬN MẬT KHẨU',
-                controller: _confirmPasswordController,
-                hintText: '••••••••',
-                obscureText: _obscureConfirm,
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscureConfirm
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                    color: AppColors.muted,
-                    size: 20,
-                  ),
-                  onPressed: () =>
-                      setState(() => _obscureConfirm = !_obscureConfirm),
-                ),
-              ),
-              const SizedBox(height: 22),
-              MeowPrimaryButton(
-                label: 'Đặt lại mật khẩu',
-                isLoading: _isLoading,
-                onPressed: _updatePassword,
-              ),
-              const SizedBox(height: 14),
-              MeowSecondaryButton(
-                label: 'Quay lại đăng nhập',
-                onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                  context,
-                  '/login',
-                  (route) => false,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

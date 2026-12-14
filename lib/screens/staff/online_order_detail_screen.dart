@@ -39,22 +39,27 @@ class _OnlineOrderDetailScreenState extends State<OnlineOrderDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Đơn Online'),
+      appBar: const MeowHeader(title: 'Đơn online'),
       body: StreamBuilder<Order?>(
         stream: _stream,
         builder: (context, snap) {
           if (snap.hasError) {
-            return Center(
-              child: Text('Lỗi tải đơn: ${snap.error}',
-                  style: const TextStyle(color: AppColors.danger)),
+            return MeowEmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'Không tải được đơn',
+              message: '${snap.error}',
             );
           }
           if (!snap.hasData && snap.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator(color: AppColors.brand));
           }
           final order = snap.data;
-          if (order == null) return const Center(child: Text('Không tìm thấy đơn'));
+          if (order == null) {
+            return const MeowEmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: 'Không tìm thấy đơn',
+            );
+          }
 
           final next = nextStepLabel(order.status);
           final canCancel = StaffOrderService.shopCancellable.contains(order.status);
@@ -71,10 +76,12 @@ class _OnlineOrderDetailScreenState extends State<OnlineOrderDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          const Text('Mã đơn',
+                              style: TextStyle(fontSize: 12, color: AppColors.muted)),
                           Text(order.orderCode,
                               style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
                                   color: AppColors.brand)),
                           Text('Đặt lúc ${formatDateTime(order.createdAt)}',
                               style: const TextStyle(fontSize: 12, color: AppColors.muted)),
@@ -87,18 +94,10 @@ class _OnlineOrderDetailScreenState extends State<OnlineOrderDetailScreen> {
               ),
               const SizedBox(height: 12),
               if (order.isCancelled) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppColors.dangerSoft,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Text(
-                    'Đã hủy lúc ${formatDateTime(order.cancelledAt)}'
-                    '${order.cancelledBy != null ? ' bởi ${order.cancelledBy!.name}' : ''}'
-                    '${order.cancelReason != null ? '\nLý do: ${order.cancelReason}' : ''}',
-                    style: const TextStyle(color: AppColors.danger, height: 1.4),
-                  ),
+                MeowNotice(
+                  'Đã hủy lúc ${formatDateTime(order.cancelledAt)}'
+                  '${order.cancelledBy != null ? ' bởi ${order.cancelledBy!.name}' : ''}'
+                  '${order.cancelReason != null ? '\nLý do: ${order.cancelReason}' : ''}',
                 ),
                 const SizedBox(height: 12),
               ],
@@ -110,11 +109,10 @@ class _OnlineOrderDetailScreenState extends State<OnlineOrderDetailScreen> {
               const SizedBox(height: 12),
               if (order.dispatch != null || order.delivery?.shipper != null) ...[
                 MeowCard(
-                  padding: const EdgeInsets.all(14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text('GIAO HÀNG', style: _title),
+                      const Text('Giao hàng', style: meowSectionStyle),
                       const SizedBox(height: 8),
                       DispatchInfo(order: order, detailed: true),
                       if ((order.delivery?.shipperPhone ?? '').isNotEmpty &&
@@ -127,7 +125,7 @@ class _OnlineOrderDetailScreenState extends State<OnlineOrderDetailScreen> {
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                             '• ${formatDateTime(f.at)} – ${f.by.name}: ${f.reason}',
-                            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                            style: const TextStyle(fontSize: 13, color: AppColors.muted),
                           ),
                         ),
                     ],
@@ -223,13 +221,6 @@ class _OnlineOrderDetailScreenState extends State<OnlineOrderDetailScreen> {
   }
 }
 
-const _title = TextStyle(
-  fontSize: 12,
-  fontWeight: FontWeight.w700,
-  color: Color(0xFF475569),
-  letterSpacing: 0.5,
-);
-
 class _CustomerCard extends StatelessWidget {
   final Order order;
 
@@ -244,7 +235,7 @@ class _CustomerCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('KHÁCH HÀNG', style: _title),
+          const Text('Khách hàng', style: meowSectionStyle),
           const SizedBox(height: 6),
           if (c != null) ...[
             _PhoneLine(name: c.name, phone: c.phone),
@@ -259,18 +250,18 @@ class _CustomerCard extends StatelessWidget {
               ),
           ],
           if (d != null) ...[
-            const SizedBox(height: 10),
-            const Text('GIAO ĐẾN', style: _title),
+            const Divider(height: 28),
+            const Text('Giao đến', style: meowSectionStyle),
             const SizedBox(height: 6),
             _PhoneLine(name: d.receiverName, phone: d.receiverPhone),
             Text(d.addressText, style: const TextStyle(color: AppColors.inkSlate)),
             if (d.note.isNotEmpty)
               Text('Ghi chú cho shipper: ${d.note}',
-                  style: const TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic)),
+                  style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic)),
             Text(
               'Quãng đường: ${d.distanceEstimated ? '~' : ''}'
               '${d.distanceKm.toStringAsFixed(1).replaceAll('.', ',')} km',
-              style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+              style: const TextStyle(fontSize: 13, color: AppColors.muted),
             ),
             if (d.shipper != null)
               Text('Shipper: ${d.shipper!.name}',
@@ -329,45 +320,33 @@ class _ItemsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(child: Text('MÓN', style: _title)),
+              const Expanded(child: Text('Món', style: meowSectionStyle)),
               if (canEdit)
                 const Text('Bấm − để bỏ món',
-                    style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                    style: TextStyle(fontSize: 12, color: AppColors.muted)),
             ],
           ),
           const SizedBox(height: 8),
           for (var i = 0; i < order.items.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('${order.items[i].displayName} × ${order.items[i].quantity}',
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                        if (order.items[i].note.isNotEmpty)
-                          Text(order.items[i].note,
-                              style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontStyle: FontStyle.italic,
-                                  color: AppColors.muted)),
-                      ],
-                    ),
+            Row(
+              children: [
+                Expanded(
+                  child: MeowOrderLine(
+                    name: order.items[i].displayName,
+                    quantity: order.items[i].quantity,
+                    note: order.items[i].note,
+                    total: formatMoney(order.items[i].lineTotal),
                   ),
-                  Text(formatMoney(order.items[i].lineTotal)),
-                  if (canEdit)
-                    IconButton(
-                      tooltip: 'Bỏ món',
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.remove_circle_outline,
-                          color: AppColors.danger, size: 20),
-                      onPressed: () => onRemove(i),
-                    ),
-                ],
-              ),
+                ),
+                if (canEdit)
+                  IconButton(
+                    tooltip: 'Bỏ món',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.remove_circle_outline,
+                        color: AppColors.danger, size: 20),
+                    onPressed: () => onRemove(i),
+                  ),
+              ],
             ),
           for (final c in order.itemChanges)
             Text(
@@ -388,7 +367,7 @@ class _ItemsCard extends StatelessWidget {
           Text(
             '${order.paymentMethod == PaymentMethod.cash ? 'COD – thu tiền khi giao' : 'Chuyển khoản VietQR'}'
             ' · ${order.paymentStatus.label}',
-            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+            style: const TextStyle(fontSize: 13, color: AppColors.muted),
           ),
         ],
       ),
@@ -405,7 +384,7 @@ class _ItemsCard extends StatelessWidget {
             Text(v,
                 style: TextStyle(
                     fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                    fontSize: bold ? 17 : 14,
+                    fontSize: bold ? 16 : 14,
                     color: bold ? AppColors.brand : AppColors.ink)),
           ],
         ),
@@ -429,7 +408,7 @@ class _HistoryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('LỊCH SỬ', style: _title),
+          const Text('Lịch sử', style: meowSectionStyle),
           const SizedBox(height: 8),
           for (final e in order.statusHistory)
             Padding(
@@ -437,7 +416,7 @@ class _HistoryCard extends StatelessWidget {
               child: Row(
                 children: [
                   SizedBox(
-                    width: 110,
+                    width: 122,
                     child: Text(formatDateTime(e.at),
                         style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                   ),

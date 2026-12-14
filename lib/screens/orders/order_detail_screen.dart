@@ -73,17 +73,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget build(BuildContext context) {
     final session = context.watch<SessionProvider>();
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Chi Tiết Đơn'),
+      appBar: const MeowHeader(title: 'Chi tiết đơn'),
       body: StreamBuilder<Order?>(
         stream: _stream,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(
-              child: Text(
-                'Lỗi tải đơn: ${snapshot.error}',
-                style: const TextStyle(color: AppColors.danger),
-              ),
+            return MeowEmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'Không tải được đơn',
+              message: '${snapshot.error}',
             );
           }
           if (!snapshot.hasData &&
@@ -94,7 +92,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           }
           final order = snapshot.data;
           if (order == null) {
-            return const Center(child: Text('Không tìm thấy đơn'));
+            return const MeowEmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: 'Không tìm thấy đơn',
+            );
           }
           final canCancel = OrderService.canCancel(order, session.user);
           final remaining = OrderService.staffCancelRemaining(order);
@@ -115,33 +116,26 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
               if (!order.isCancelled) ...[
                 const SizedBox(height: 10),
-                if (canCancel) ...[
+                if (canCancel)
                   MeowSecondaryButton(
-                    label: _cancelling ? 'Đang hủy...' : 'Hủy đơn',
+                    label: _cancelling
+                        ? 'Đang hủy…'
+                        : !session.isAdmin && remaining != null
+                            ? 'Hủy đơn (còn ${remaining.inMinutes + 1} phút)'
+                            : 'Hủy đơn',
                     icon: Icons.cancel_outlined,
-                    height: 46,
                     textColor: AppColors.danger,
                     backgroundColor: AppColors.dangerSoft,
                     borderColor: const Color(0xFFFECDD3),
                     onPressed: _cancelling ? null : () => _cancel(order),
-                  ),
-                  if (!session.isAdmin && remaining != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        'Còn ${remaining.inMinutes + 1} phút để hủy',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.muted,
-                        ),
-                      ),
+                  )
+                else
+                  const MeowCard(
+                    child: Text(
+                      'Liên hệ quản lý để hủy đơn này',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: AppColors.muted),
                     ),
-                ] else
-                  const Text(
-                    'Liên hệ quản lý để hủy đơn này',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                   ),
               ],
             ],
@@ -185,8 +179,8 @@ class _CancelReasonDialogState extends State<_CancelReasonDialog> {
             const Text(
               'Hủy đơn',
               style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
                 color: AppColors.ink,
               ),
             ),
@@ -204,12 +198,7 @@ class _CancelReasonDialogState extends State<_CancelReasonDialog> {
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: 'Lý do hủy *',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
+              decoration: const InputDecoration(labelText: 'Lý do hủy *'),
             ),
             const SizedBox(height: 16),
             MeowPrimaryButton(

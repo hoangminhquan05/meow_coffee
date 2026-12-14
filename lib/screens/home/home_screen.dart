@@ -17,6 +17,8 @@ import '../../widgets/add_to_cart_sheet.dart';
 import '../../widgets/banner_fallback.dart';
 import '../../widgets/bottom_nav_bar.dart';
 import '../../widgets/chat_buttons.dart';
+import '../../widgets/meow_glyphs.dart';
+import '../../widgets/meow_ui.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -32,84 +34,102 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       // Khách dùng thanh điều hướng của CustomerShell.
-      bottomNavigationBar: context.select<SessionProvider, bool>(
-        (s) => s.isCustomer,
-      )
+      bottomNavigationBar:
+          context.select<SessionProvider, bool>((s) => s.isCustomer)
           ? null
           : const BottomNavBar(currentIndex: 0),
-      body: SellerChatBubble(child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _HomeTopBar(),
-              const SizedBox(height: 12),
-              const _BannerSection(),
-              const SizedBox(height: 24),
-              StreamBuilder<List<Product>>(
-                stream: _productsStream,
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Text(
-                        'Lỗi tải sản phẩm: ${snapshot.error}',
-                        style: const TextStyle(color: AppColors.danger),
-                      ),
-                    );
-                  }
-                  if (!snapshot.hasData) {
-                    return const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Center(
-                        child:
-                            CircularProgressIndicator(color: AppColors.brand),
-                      ),
-                    );
-                  }
-                  final products = snapshot.data!;
-                  if (products.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.all(20),
-                      child: Text(
-                        'Hiện chưa có sản phẩm nào',
-                        style: TextStyle(fontSize: 14, color: AppColors.muted),
-                      ),
-                    );
-                  }
-                  // Mỗi danh mục một hàng, theo dữ liệu thực tế.
-                  final categories = <String>[];
-                  for (final p in products) {
-                    final c = p.category.isEmpty ? 'Khác' : p.category;
-                    if (!categories.contains(c)) categories.add(c);
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      BestSellerSection(products: products),
-                      for (final c in categories)
-                        _CategorySection(
-                          eyebrow: 'DANH MỤC',
-                          title: c,
-                          products: products
-                              .where((p) =>
-                                  (p.category.isEmpty ? 'Khác' : p.category) ==
-                                  c)
-                              .toList(),
-                        ),
-                    ],
-                  );
-                },
+      body: SellerChatBubble(
+        child: Column(
+          children: [
+            const _HomeTopBar(),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _BannerSection(),
+                    const SizedBox(height: 12),
+                    StreamBuilder<List<Product>>(
+                      stream: _productsStream,
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError) {
+                          return Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Text(
+                              'Lỗi tải sản phẩm: ${snapshot.error}',
+                              style: const TextStyle(color: AppColors.danger),
+                            ),
+                          );
+                        }
+                        if (!snapshot.hasData) {
+                          return const Padding(
+                            padding: EdgeInsets.all(32),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: AppColors.brand,
+                              ),
+                            ),
+                          );
+                        }
+                        final products = snapshot.data!;
+                        if (products.isEmpty) {
+                          return const Padding(
+                            padding: EdgeInsets.all(20),
+                            child: Text(
+                              'Hiện chưa có sản phẩm nào',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          );
+                        }
+                        // Mỗi danh mục một hàng, theo dữ liệu thực tế.
+                        final categories = <String>[];
+                        for (final p in products) {
+                          final c = p.category.isEmpty ? 'Khác' : p.category;
+                          if (!categories.contains(c)) categories.add(c);
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            BestSellerSection(products: products),
+                            // Xen kẽ: mục không khung, mục có khung trắng.
+                            for (final (i, c) in categories.indexed)
+                              _CategorySection(
+                                title: c,
+                                framed: i.isOdd,
+                                products: products
+                                    .where(
+                                      (p) =>
+                                          (p.category.isEmpty
+                                              ? 'Khác'
+                                              : p.category) ==
+                                          c,
+                                    )
+                                    .toList(),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      )),
+      ),
     );
   }
+}
+
+/// "Chào bạn, Lan".
+String homeGreeting(String? name) {
+  final who = name?.trim() ?? '';
+  return who.isEmpty ? 'Chào bạn' : 'Chào bạn, $who';
 }
 
 class _HomeTopBar extends StatelessWidget {
@@ -117,31 +137,43 @@ class _HomeTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+    final name = context.select<SessionProvider, String?>((s) => s.user?.name);
+    return MeowTabBand(
+      color: Colors.transparent,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Máy hẹp: thu nhỏ tên quán thay vì tràn dòng.
-          const Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Row(
-                children: [
-                  Text(
+          const MeowLogo(),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Máy hẹp: thu nhỏ tên quán thay vì tràn dòng.
+                const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
                     'Meow Coffee',
                     style: TextStyle(
-                      fontSize: 23,
+                      fontSize: 18,
+                      height: 1.3,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.inkSlate,
-                      letterSpacing: -0.6,
+                      color: AppColors.ink,
+                      letterSpacing: -0.3,
                     ),
                   ),
-                  SizedBox(width: 6),
-                  Text('☕', style: TextStyle(fontSize: 20)),
-                ],
-              ),
+                ),
+                Text(
+                  homeGreeting(name),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(width: 8),
@@ -159,27 +191,29 @@ class AssistantButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isCustomer = context.select<SessionProvider, bool>((s) => s.isCustomer);
+    final isCustomer = context.select<SessionProvider, bool>(
+      (s) => s.isCustomer,
+    );
     if (!isCustomer || !EnvConfig.chatbotDemo) return const SizedBox.shrink();
     return Material(
-      color: AppColors.soft,
+      color: AppColors.surface,
       shape: const StadiumBorder(side: BorderSide(color: AppColors.softBorder)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.pushNamed(context, '/assistant'),
         child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.smart_toy_outlined, size: 16, color: AppColors.brand),
-              SizedBox(width: 5),
+              Icon(Icons.smart_toy_outlined, size: 18, color: AppColors.action),
+              SizedBox(width: 6),
               Text(
                 'Trợ lý AI',
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.brand,
+                  color: AppColors.ink,
                 ),
               ),
             ],
@@ -202,7 +236,7 @@ class _BannerSection extends StatefulWidget {
 class _BannerSectionState extends State<_BannerSection> {
   static const _height = 184.0;
 
-  final PageController _pageController = PageController(viewportFraction: 0.90);
+  final PageController _pageController = PageController();
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
   List<BannerModel> _banners = [];
   bool _isLoading = true;
@@ -215,24 +249,28 @@ class _BannerSectionState extends State<_BannerSection> {
     _sub = FirebaseFirestore.instance
         .collection(FsCollections.banners)
         .snapshots()
-        .listen(_onSnapshot, onError: (Object e) {
-      debugPrint('_BannerSection banners stream error: $e');
-      if (!mounted) return;
-      setState(() {
-        _banners = [];
-        _isLoading = false;
-      });
-      _restartAutoScroll();
-    });
+        .listen(
+          _onSnapshot,
+          onError: (Object e) {
+            debugPrint('_BannerSection banners stream error: $e');
+            if (!mounted) return;
+            setState(() {
+              _banners = [];
+              _isLoading = false;
+            });
+            _restartAutoScroll();
+          },
+        );
   }
 
   void _onSnapshot(QuerySnapshot<Map<String, dynamic>> snapshot) {
     if (!mounted) return;
-    final loaded = snapshot.docs
-        .map((doc) => BannerModel.fromMap(doc.data(), id: doc.id))
-        .where((b) => b.isActive && b.bannerUrl.isNotEmpty)
-        .toList()
-      ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    final loaded =
+        snapshot.docs
+            .map((doc) => BannerModel.fromMap(doc.data(), id: doc.id))
+            .where((b) => b.isActive && b.bannerUrl.isNotEmpty)
+            .toList()
+          ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
     setState(() {
       _banners = loaded;
       _isLoading = false;
@@ -269,13 +307,13 @@ class _BannerSectionState extends State<_BannerSection> {
 
   Widget _frame({required Widget child, Color? color}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
         height: _height,
         width: double.infinity,
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(16),
           boxShadow: AppColors.cardShadow,
         ),
         clipBehavior: Clip.antiAlias,
@@ -300,45 +338,71 @@ class _BannerSectionState extends State<_BannerSection> {
 
     if (_banners.isEmpty) {
       // Không có banner đang hiện (hoặc lỗi tải): ảnh tĩnh dự phòng.
-      return _frame(
-        child: const BannerFallback(),
-      );
+      return _frame(child: const BannerFallback());
     }
 
-    return SizedBox(
-      height: 184,
-      width: double.infinity,
-      child: PageView.builder(
-        controller: _pageController,
-        itemCount: _banners.length,
-        onPageChanged: (index) => _currentPage = index,
-        itemBuilder: (context, index) {
-          final banner = _banners[index];
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: AppColors.cardShadow,
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: CachedNetworkImage(
-                imageUrl: banner.bannerUrl,
-                fit: BoxFit.cover,
-                placeholder: (_, _) => Container(
-                  color: AppColors.soft,
-                  alignment: Alignment.center,
-                  child: const CircularProgressIndicator(
-                    color: AppColors.brand,
-                    strokeWidth: 2,
+    return Stack(
+      children: [
+        SizedBox(
+          height: _height,
+          width: double.infinity,
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: _banners.length,
+            onPageChanged: (index) => setState(() => _currentPage = index),
+            itemBuilder: (context, index) {
+              final banner = _banners[index];
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: AppColors.cardShadow,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: CachedNetworkImage(
+                    imageUrl: banner.bannerUrl,
+                    fit: BoxFit.cover,
+                    placeholder: (_, _) => Container(
+                      color: AppColors.soft,
+                      alignment: Alignment.center,
+                      child: const CircularProgressIndicator(
+                        color: AppColors.brand,
+                        strokeWidth: 2,
+                      ),
+                    ),
+                    errorWidget: (_, _, _) => const BannerFallback(),
                   ),
                 ),
-                errorWidget: (_, _, _) => const BannerFallback(),
-              ),
+              );
+            },
+          ),
+        ),
+        if (_banners.length > 1)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 10,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < _banners.length; i++)
+                  Container(
+                    width: i == _currentPage ? 18 : 7,
+                    height: 7,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      color: i == _currentPage
+                          ? AppColors.action
+                          : AppColors.surface,
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: AppColors.inputShadow,
+                    ),
+                  ),
+              ],
             ),
-          );
-        },
-      ),
+          ),
+      ],
     );
   }
 }
@@ -368,26 +432,28 @@ class BestSellerSection extends StatelessWidget {
       (s) => s.bestSellerIds,
     );
     return _CategorySection(
-      eyebrow: 'ĐƯỢC ĐẶT NHIỀU',
       title: 'Món bán chạy',
       products: pick(products, ids),
       ranked: true,
+      framed: true,
     );
   }
 }
 
 class _CategorySection extends StatelessWidget {
-  final String eyebrow;
   final String title;
   final List<Product> products;
 
   /// Hiện nhãn "Top 1", "Top 2"… trên ảnh và bỏ nút "Xem tất cả".
   final bool ranked;
 
+  /// Nằm trên mảng trắng (chỉ bo góc trên); false = nằm thẳng trên nền kem.
+  final bool framed;
+
   const _CategorySection({
-    required this.eyebrow,
     required this.title,
     required this.products,
+    required this.framed,
     this.ranked = false,
   });
 
@@ -395,72 +461,73 @@ class _CategorySection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (products.isEmpty) return const SizedBox.shrink();
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(0, 16, 0, 20),
+      decoration: framed
+          ? const BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
               children: [
-                Text(
-                  eyebrow,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.warmLabel,
-                    letterSpacing: 1.0,
+                Flexible(
+                  // Tên chiếm hết phần còn lại để "Xem tất cả" sát lề phải.
+                  fit: ranked ? FlexFit.loose : FlexFit.tight,
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                      letterSpacing: -0.3,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
-                        letterSpacing: -0.3,
+                if (ranked) ...[
+                  const SizedBox(width: 5),
+                  const MeowGlyphIcon(MeowGlyph.fire, size: 21),
+                ],
+                // Khách chuyển tab Thực đơn bằng thanh dưới của CustomerShell.
+                if (!ranked &&
+                    !context.select<SessionProvider, bool>(
+                      (s) => s.isCustomer,
+                    ))
+                  GestureDetector(
+                    onTap: () =>
+                        Navigator.pushReplacementNamed(context, '/product'),
+                    child: const Text(
+                      'Xem tất cả',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.brand,
                       ),
                     ),
-                    // Khách chuyển tab Thực đơn bằng thanh dưới của CustomerShell.
-                    if (!ranked &&
-                        !context.select<SessionProvider, bool>(
-                            (s) => s.isCustomer))
-                      GestureDetector(
-                        onTap: () =>
-                            Navigator.pushReplacementNamed(context, '/product'),
-                        child: const Text(
-                          'Xem tất cả',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+                  ),
               ],
             ),
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 250,
+            height: _ProductItemCard.heightOf(context),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: products.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
               itemBuilder: (context, index) {
                 final product = products[index];
                 return _ProductItemCard(
                   product: product,
                   rank: ranked ? index + 1 : null,
+                  // Thẻ kem trên mảng trắng, thẻ trắng trên nền kem.
+                  color: framed ? AppColors.cream : AppColors.surface,
                 );
               },
             ),
@@ -472,152 +539,151 @@ class _CategorySection extends StatelessWidget {
 }
 
 class _ProductItemCard extends StatelessWidget {
+  /// Tỉ lệ như Trang chủ app Phê La: 2 thẻ rộng, thẻ thứ ba ló mép để khách biết còn vuốt được.
+  static double widthOf(BuildContext context) =>
+      (MediaQuery.sizeOf(context).width * 0.425).clamp(136, 176);
+
+  /// Ảnh vuông, hai dòng tên cao theo cỡ chữ của máy, hàng giá cao bằng vùng chạm nút +.
+  static double heightOf(BuildContext context) =>
+      widthOf(context) + 50 + MediaQuery.textScalerOf(context).scale(38);
+
   final Product product;
 
   /// Thứ hạng bán chạy; null = thẻ thường.
   final int? rank;
 
-  const _ProductItemCard({required this.product, this.rank});
+  final Color color;
+
+  const _ProductItemCard({
+    required this.product,
+    required this.color,
+    this.rank,
+  });
 
   @override
   Widget build(BuildContext context) {
     final soldOut = !product.isAvailable;
     // Chỉ NV/admin đánh dấu hết hàng; khách và NV/admin đều thêm vào giỏ
     // (giỏ online / giỏ tại quầy); shipper chỉ xem.
-    final canSell =
-        context.select<SessionProvider, bool>((s) => !s.isCustomer && !s.isShipper);
+    final canSell = context.select<SessionProvider, bool>(
+      (s) => !s.isCustomer && !s.isShipper,
+    );
     final canAdd = context.select<SessionProvider, bool>((s) => !s.isShipper);
-    void openDetail() =>
-        Navigator.pushNamed(context, '/product_detail', arguments: product.id);
+    final width = widthOf(context);
     return Opacity(
-      opacity: soldOut ? 0.55 : 1,
+      opacity: soldOut ? 0.6 : 1,
       child: Container(
-      width: 158,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.cardShadow,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: openDetail,
-          // Nhấn giữ → đánh dấu hết hàng / bán lại (L10).
-          onLongPress:
-              canSell ? () => showAvailabilitySheet(context, product) : null,
-          child: Padding(
-            padding: const EdgeInsets.all(10),
+        width: width,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.borderSubtle),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => Navigator.pushNamed(
+              context,
+              '/product_detail',
+              arguments: product.id,
+            ),
+            // Nhấn giữ → đánh dấu hết hàng / bán lại (L10).
+            onLongPress: canSell
+                ? () => showAvailabilitySheet(context, product)
+                : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 110,
-                        child: CachedNetworkImage(
-                          imageUrl: product.imageUrl,
-                          fit: BoxFit.cover,
-                          placeholder: (_, _) => Container(
-                            color: AppColors.soft,
-                            alignment: Alignment.center,
-                            child: const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.brand,
+                SizedBox(
+                  width: double.infinity,
+                  height: width,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ProductImage(url: product.imageUrl),
+                      if (rank != null)
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: const BoxDecoration(
+                              color: AppColors.tag,
+                              borderRadius: BorderRadius.only(
+                                bottomRight: Radius.circular(10),
+                              ),
+                            ),
+                            child: Text(
+                              'Top $rank',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
                               ),
                             ),
                           ),
-                          errorWidget: (_, _, _) => Container(
-                            color: AppColors.soft,
-                            alignment: Alignment.center,
-                            child: const Icon(Icons.coffee, color: AppColors.brand),
-                          ),
                         ),
+                      if (soldOut)
+                        const Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: SoldOutStrip(),
+                        ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                    // Dòng đầu của mọi thẻ thẳng hàng nhau.
+                    child: Text(
+                      product.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                        height: 1.3,
                       ),
                     ),
-                    if (rank != null)
-                      Positioned(
-                        top: 8,
-                        left: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.brand,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
+                  ),
+                ),
+                SizedBox(
+                  height: 40,
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
                           child: Text(
-                            'Top $rank',
+                            product.fromPriceLabel,
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: AppColors.brand,
                             ),
                           ),
                         ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 36,
-                  child: Text(
-                    product.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink,
-                      height: 1.35,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  product.priceLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.brand,
-                  ),
-                ),
-                const Spacer(),
-                SizedBox(
-                  width: double.infinity,
-                  height: 32,
-                  child: Material(
-                    color: soldOut ? AppColors.dangerSoft : AppColors.soft,
-                    borderRadius: BorderRadius.circular(10),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      // "Thêm" mở bảng chọn size (Q11), không thêm thẳng.
-                      // Khách: tạm chỉ xem chi tiết (đặt online ở bước 5).
-                      onTap: soldOut
-                          ? null
-                          : canAdd
-                              ? () => showAddToCartSheet(context, product)
-                              : openDetail,
-                      child: Center(
-                        child: AddToCartLabel(soldOut: soldOut, canAdd: canAdd),
-                      ),
-                    ),
+                      if (canAdd && !soldOut)
+                        AddToCartButton(product: product)
+                      else
+                        const SizedBox(width: 10),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
         ),
-      ),
       ),
     );
   }

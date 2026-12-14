@@ -114,11 +114,20 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
       var added = 0;
       for (final item in order.items) {
         final p = products[item.productId];
-        if (p == null || !p.isAvailable || !p.prices.containsKey(item.size)) {
+        if (p == null ||
+            !p.isAvailable ||
+            !p.prices.containsKey(item.size) ||
+            !p.serves(item.temperature)) {
           skipped.add(item.displayName);
           continue;
         }
-        cart.add(p, size: item.size, quantity: item.quantity, note: item.note);
+        cart.add(
+          p,
+          size: item.size,
+          quantity: item.quantity,
+          note: item.note,
+          temperature: item.temperature,
+        );
         added++;
       }
       if (!mounted) return;
@@ -140,8 +149,7 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Chi Tiết Đơn'),
+      appBar: const MeowHeader(title: 'Chi tiết đơn'),
       body: StreamBuilder<Order?>(
         stream: _stream,
         builder: (context, snap) {
@@ -168,12 +176,12 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('MÃ ĐƠN',
-                              style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                          const Text('Mã đơn',
+                              style: TextStyle(fontSize: 12, color: AppColors.muted)),
                           Text(order.orderCode,
                               style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
                                   color: AppColors.brand)),
                           Text('Đặt lúc ${formatDateTime(order.createdAt)}',
                               style: const TextStyle(fontSize: 12, color: AppColors.muted)),
@@ -196,7 +204,7 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
               if (order.refund?.required == true) ...[
                 RefundNotice(
                   refund: order.refund!,
-                  // Khách gửi số tài khoản qua chat Meow Shop (O32).
+                  // Khách gửi số tài khoản qua chat Meow Coffee (O32).
                   onSendBankInfo: () => ChatNav.shopAsCustomer(
                     context,
                     attach: OrderCard.of(order),
@@ -227,10 +235,12 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
                   onPressed: _busy ? null : () => _cancel(order),
                 )
               else if (order.status.isActive)
-                const Text(
-                  'Quán đã xác nhận đơn. Muốn hủy hoặc đổi món, vui lòng nhắn Meow Shop.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                const MeowCard(
+                  child: Text(
+                    'Quán đã xác nhận đơn. Muốn hủy hoặc đổi món, vui lòng nhắn Meow Coffee.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: AppColors.muted),
+                  ),
                 )
               else
                 MeowPrimaryButton(
@@ -246,13 +256,6 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
     );
   }
 }
-
-const _title = TextStyle(
-  fontSize: 12,
-  fontWeight: FontWeight.w700,
-  color: Color(0xFF475569),
-  letterSpacing: 0.5,
-);
 
 class _VietQrPanel extends StatelessWidget {
   final Order order;
@@ -280,7 +283,7 @@ class _VietQrPanel extends StatelessWidget {
       borderColor: AppColors.warning,
       child: Column(
         children: [
-          const Text('QUÉT MÃ ĐỂ THANH TOÁN', style: _title),
+          const Text('Quét mã để thanh toán', style: meowSectionStyle),
           const SizedBox(height: 4),
           Text(
             expired
@@ -309,7 +312,7 @@ class _VietQrPanel extends StatelessWidget {
             const SizedBox(height: 8),
             Text(formatMoney(order.total),
                 style: const TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.brand)),
+                    fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.brand)),
             SelectableText('Nội dung: ${order.transferContent}',
                 style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
@@ -336,7 +339,7 @@ class _CancelledBox extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.dangerSoft,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
           'Đơn đã hủy lúc ${formatDateTime(order.cancelledAt)}'
@@ -362,7 +365,7 @@ class RefundNotice extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: done ? const Color(0xFFECFDF5) : const Color(0xFFFFF7ED),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -372,9 +375,9 @@ class RefundNotice extends StatelessWidget {
                 ? 'Quán đã hoàn ${formatMoney(refund.amount)} lúc ${formatDateTime(refund.doneAt)}'
                 : ask
                     ? 'Quán sẽ hoàn ${formatMoney(refund.amount)} cho bạn. '
-                        'Bạn gửi số tài khoản nhận tiền cho Meow Shop qua chat nhé.'
+                        'Bạn gửi số tài khoản nhận tiền cho Meow Coffee qua chat nhé.'
                     : 'Quán sẽ hoàn ${formatMoney(refund.amount)} cho khách. '
-                        'Khách gửi số tài khoản qua chat Meow Shop.',
+                        'Khách gửi số tài khoản qua chat Meow Coffee.',
             style: TextStyle(
               height: 1.4,
               fontWeight: FontWeight.w600,
@@ -396,7 +399,7 @@ class RefundNotice extends StatelessWidget {
   }
 }
 
-/// Nhắn Meow Shop (kèm thẻ đơn) / nhắn shipper của đơn.
+/// Nhắn Meow Coffee (kèm thẻ đơn) / nhắn shipper của đơn.
 class _ChatButtons extends StatelessWidget {
   final Order order;
 
@@ -410,7 +413,7 @@ class _ChatButtons extends StatelessWidget {
       children: [
         Expanded(
           child: ChatActionButton(
-            label: 'Nhắn Meow Shop',
+            label: 'Nhắn Meow Coffee',
             chat: ChatRef.shop(uid),
             onPressed: () => ChatNav.shopAsCustomer(context, attach: OrderCard.of(order)),
           ),
@@ -438,8 +441,8 @@ class _Timeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final steps = [
-      if (order.paymentMethod == PaymentMethod.vietqr) OrderStatus.awaitingPayment,
+    const flow = [
+      OrderStatus.awaitingPayment,
       OrderStatus.pending,
       OrderStatus.confirmed,
       OrderStatus.preparing,
@@ -447,6 +450,12 @@ class _Timeline extends StatelessWidget {
       OrderStatus.delivering,
       OrderStatus.completed,
     ];
+    // Đơn đã hủy: chỉ các bước đã qua rồi tới "Đã hủy".
+    final steps = order.isCancelled
+        ? [...flow.where((s) => order.timeOf(s) != null), OrderStatus.cancelled]
+        : order.paymentMethod == PaymentMethod.vietqr
+        ? flow
+        : flow.sublist(1);
     final reachedIndex = steps.lastIndexWhere((s) => order.timeOf(s) != null);
     final currentIndex = steps.indexOf(order.status);
 
@@ -455,14 +464,19 @@ class _Timeline extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('TIẾN TRÌNH', style: _title),
+          const Text('Tiến trình', style: meowSectionStyle),
           const SizedBox(height: 10),
           for (var i = 0; i < steps.length; i++)
             _StepRow(
               label: steps[i].label,
-              time: order.timeOf(steps[i]),
-              done: i <= reachedIndex && !order.isCancelled,
+              time: steps[i] == OrderStatus.cancelled
+                  ? order.cancelledAt
+                  : order.timeOf(steps[i]),
+              done: i <= reachedIndex,
               current: i == currentIndex,
+              icon: steps[i] == OrderStatus.cancelled
+                  ? Icons.cancel_rounded
+                  : Icons.check_circle_rounded,
               color: statusColor(steps[i]),
               isLast: i == steps.length - 1,
             ),
@@ -481,6 +495,7 @@ class _StepRow extends StatelessWidget {
   final bool done;
   final bool current;
   final Color color;
+  final IconData icon;
   final bool isLast;
 
   const _StepRow({
@@ -489,6 +504,7 @@ class _StepRow extends StatelessWidget {
     required this.done,
     required this.current,
     required this.color,
+    required this.icon,
     required this.isLast,
   });
 
@@ -502,7 +518,7 @@ class _StepRow extends StatelessWidget {
           Column(
             children: [
               Icon(
-                active ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+                active ? icon : Icons.radio_button_unchecked,
                 size: 20,
                 color: active ? (current ? color : AppColors.success) : AppColors.borderSubtle,
               ),
@@ -518,7 +534,7 @@ class _StepRow extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 14),
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
               child: Row(
                 children: [
                   Expanded(
@@ -624,7 +640,7 @@ class _ShipperMapCardState extends State<_ShipperMapCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('SHIPPER ĐANG ĐẾN', style: _title),
+          const Text('Shipper đang đến', style: meowSectionStyle),
           const SizedBox(height: 4),
           Text(
             _error
@@ -635,14 +651,14 @@ class _ShipperMapCardState extends State<_ShipperMapCard> {
                         ? 'Mất tín hiệu từ ${timeAgo(loc.at)} – vị trí có thể đã cũ'
                         : 'Cập nhật ${timeAgo(loc.at)}',
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: 13,
               color: stale || _error ? AppColors.danger : AppColors.muted,
             ),
           ),
           if (center != null) ...[
             const SizedBox(height: 10),
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               child: SizedBox(
                 height: 220,
                 child: FlutterMap(
@@ -709,7 +725,7 @@ class _DeliveryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('GIAO ĐẾN', style: _title),
+          const Text('Giao đến', style: meowSectionStyle),
           const SizedBox(height: 6),
           if (d != null) ...[
             Text('${d.receiverName} · ${d.receiverPhone}',
@@ -721,7 +737,7 @@ class _DeliveryCard extends StatelessWidget {
             Text(
               'Quãng đường: ${d.distanceEstimated ? '~' : ''}'
               '${d.distanceKm.toStringAsFixed(1).replaceAll('.', ',')} km',
-              style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+              style: const TextStyle(fontSize: 13, color: AppColors.muted),
             ),
             if (d.shipper != null)
               Text('Shipper: ${d.shipper!.name}',
@@ -746,59 +762,34 @@ class _ItemsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('MÓN', style: _title),
+          const Text('Món', style: meowSectionStyle),
           const SizedBox(height: 8),
           for (final i in order.items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('${i.displayName} × ${i.quantity}',
-                            style: const TextStyle(fontWeight: FontWeight.w600)),
-                        if (i.note.isNotEmpty)
-                          Text(i.note,
-                              style: const TextStyle(
-                                  fontSize: 12,
-                                  fontStyle: FontStyle.italic,
-                                  color: AppColors.muted)),
-                      ],
-                    ),
-                  ),
-                  Text(formatMoney(i.lineTotal)),
-                ],
-              ),
+            MeowOrderLine(
+              name: i.displayName,
+              quantity: i.quantity,
+              note: i.note,
+              total: formatMoney(i.lineTotal),
             ),
           if (order.note.isNotEmpty)
             Text('Ghi chú đơn: ${order.note}',
-                style: const TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic)),
+                style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic)),
           for (final c in order.itemChanges)
             Text(
               'Quán đã bỏ ${c.displayName} × ${c.quantity} (−${formatMoney(c.amount)})'
               ' · ${c.reason}',
-              style: const TextStyle(fontSize: 12.5, color: AppColors.danger),
+              style: const TextStyle(fontSize: 13, color: AppColors.danger),
             ),
           const Divider(),
           _row('Tạm tính', formatMoney(order.subtotal)),
           _row('Phí giao hàng', fee == 0 ? 'Miễn phí' : formatMoney(fee)),
           for (final f in order.extraFees) _row(f.label, formatMoney(f.amount)),
           _row('Tổng cộng', formatMoney(order.total), bold: true),
-          if (order.delivery?.shipper != null &&
-              (order.status == OrderStatus.ready || order.status == OrderStatus.delivering))
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text('Shipper: ${order.delivery!.shipper!.name}',
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-            ),
           const SizedBox(height: 4),
           Text(
             '${order.paymentMethod == PaymentMethod.cash ? 'Tiền mặt khi nhận hàng' : 'Chuyển khoản VietQR'}'
             ' · ${order.paymentStatus.label}',
-            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+            style: const TextStyle(fontSize: 13, color: AppColors.muted),
           ),
         ],
       ),
@@ -815,7 +806,7 @@ class _ItemsCard extends StatelessWidget {
             Text(v,
                 style: TextStyle(
                     fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                    fontSize: bold ? 17 : 14,
+                    fontSize: bold ? 16 : 14,
                     color: bold ? AppColors.brand : AppColors.ink)),
           ],
         ),

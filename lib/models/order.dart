@@ -40,6 +40,9 @@ class OrderItem {
   final int unitPrice;
   final int quantity;
   final String note;
+
+  /// Nóng hay lạnh khách đã chọn (món phục vụ cả hai); null = món không có lựa chọn này hoặc đơn cũ.
+  final ProductTemperature? temperature;
   final bool isValidForStats;
 
   const OrderItem({
@@ -50,17 +53,22 @@ class OrderItem {
     required this.unitPrice,
     required this.quantity,
     this.note = '',
+    this.temperature,
     this.isValidForStats = true,
   });
 
   int get lineTotal => unitPrice * quantity;
 
-  /// "Cà Phê Sữa Đá (M)" hoặc "Bánh Flan".
-  String get displayName =>
-      size == Product.defaultSize ? name : '$name ($size)';
+  String get displayName => Product.itemLabel(name, size, temperature);
 
   factory OrderItem.fromMap(Map<String, dynamic> map) {
     int toInt(dynamic v) => v is num && v.isFinite ? v.round() : 0;
+    var temperature = ProductTemperature.choiceFromValue(map['temperature']);
+    var note = map['note']?.toString() ?? '';
+    // Đơn online: lựa chọn nóng/lạnh nằm ở đầu ghi chú món.
+    if (temperature == null) {
+      (temperature, note) = ProductTemperature.splitNote(note);
+    }
     return OrderItem(
       productId: map['product_id']?.toString() ?? '',
       name: map['name']?.toString() ?? '',
@@ -68,7 +76,8 @@ class OrderItem {
       size: map['size']?.toString() ?? Product.defaultSize,
       unitPrice: toInt(map['unit_price']),
       quantity: toInt(map['quantity']),
-      note: map['note']?.toString() ?? '',
+      note: note,
+      temperature: temperature,
       isValidForStats: validOrderItem(map),
     );
   }
@@ -81,6 +90,7 @@ class OrderItem {
     'unit_price': unitPrice,
     'quantity': quantity,
     'note': note,
+    'temperature': ?temperature?.value,
     'line_total': lineTotal,
   };
 }
@@ -531,6 +541,7 @@ class ItemChange {
   final PersonRef by;
   final String name;
   final String size;
+  final ProductTemperature? temperature;
   final int quantity;
   final int amount;
   final String reason;
@@ -540,13 +551,13 @@ class ItemChange {
     required this.by,
     required this.name,
     required this.size,
+    this.temperature,
     required this.quantity,
     required this.amount,
     required this.reason,
   });
 
-  String get displayName =>
-      size == Product.defaultSize ? name : '$name ($size)';
+  String get displayName => Product.itemLabel(name, size, temperature);
 
   factory ItemChange.fromMap(Map<String, dynamic> m) {
     final removed = m['removed'] is Map ? m['removed'] as Map : const {};
@@ -556,6 +567,7 @@ class ItemChange {
       by: PersonRef.fromMap(m['by']),
       name: removed['name']?.toString() ?? '',
       size: removed['size']?.toString() ?? Product.defaultSize,
+      temperature: ProductTemperature.choiceFromValue(removed['temperature']),
       quantity: _int(removed['quantity']),
       amount: _int(removed['line_total']),
       reason: m['reason']?.toString() ?? '',

@@ -68,9 +68,8 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
   Widget build(BuildContext context) {
     final shop = context.watch<ShopSettingsProvider>().settings;
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: MeowHeader(
-        title: widget.pickMode ? 'Chọn Địa Chỉ Giao' : 'Sổ Địa Chỉ',
+        title: widget.pickMode ? 'Chọn địa chỉ giao' : 'Sổ địa chỉ',
       ),
       body: StreamBuilder<List<Address>>(
         stream: _stream,
@@ -91,17 +90,10 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
               if (list.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Column(
-                    children: [
-                      Icon(Icons.location_off_outlined,
-                          size: 48, color: AppColors.mutedLight),
-                      SizedBox(height: 10),
-                      Text('Chưa có địa chỉ nào',
-                          style: TextStyle(color: AppColors.muted)),
-                    ],
-                  ),
+                const MeowEmptyState(
+                  icon: Icons.location_on_outlined,
+                  title: 'Chưa có địa chỉ nào',
+                  message: 'Thêm địa chỉ để Meow giao tận nơi.',
                 ),
               for (final a in list) ...[
                 _AddressCard(
@@ -199,7 +191,7 @@ class _AddressCard extends StatelessWidget {
                         ),
                         child: const Text('Mặc định',
                             style: TextStyle(
-                                fontSize: 10.5,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.brand)),
                       ),
@@ -213,10 +205,7 @@ class _AddressCard extends StatelessWidget {
                     style: const TextStyle(fontSize: 13, color: AppColors.muted)),
                 if (a.note.isNotEmpty)
                   Text('Ghi chú: ${a.note}',
-                      style: const TextStyle(
-                          fontSize: 12,
-                          fontStyle: FontStyle.italic,
-                          color: AppColors.muted)),
+                      style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 const SizedBox(height: 4),
                 _DistanceLine(address: a, shop: shop),
               ],

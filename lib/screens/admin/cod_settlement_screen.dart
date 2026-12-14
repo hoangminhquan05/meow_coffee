@@ -68,16 +68,12 @@ class _CodSettlementScreenState extends State<CodSettlementScreen> {
   Widget build(BuildContext context) {
     final orders = _orders;
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Đối Soát COD'),
+      appBar: const MeowHeader(title: 'Đối soát COD'),
       body: _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text('Lỗi tải: $_error',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.danger)),
-              ),
+          ? MeowEmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'Không tải được dữ liệu',
+              message: '$_error',
             )
           : orders == null
               ? const Center(child: CircularProgressIndicator(color: AppColors.brand))
@@ -91,38 +87,39 @@ class _CodSettlementScreenState extends State<CodSettlementScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         if (balances.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 32),
-            child: Text('Không shipper nào đang giữ tiền thu hộ',
-                textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+          const MeowEmptyState.inList(
+            icon: Icons.payments_outlined,
+            title: 'Không shipper nào đang giữ tiền thu hộ',
           )
         else ...[
-          Text('${balances.length} shipper · tổng chưa nộp ${formatMoney(total)}',
-              style: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
-          const SizedBox(height: 8),
+          MeowTotalCard(
+            label: 'Tổng chưa nộp · ${balances.length} shipper',
+            amount: formatMoney(total),
+          ),
+          const SizedBox(height: 12),
           for (final b in balances) ...[
             _BalanceCard(balance: b),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
           ],
         ],
-        const SizedBox(height: 12),
-        const Text('ĐÃ CHỐT GẦN ĐÂY',
-            style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF475569),
-                letterSpacing: 0.5)),
-        const SizedBox(height: 8),
-        if (_recentError != null)
-          Text('Lỗi tải lịch sử: $_recentError',
-              style: const TextStyle(color: AppColors.danger))
-        else if (_recent == null)
-          const LinearProgressIndicator(color: AppColors.brand)
-        else if (_recent!.isEmpty)
-          const Text('Chưa có lần chốt nào', style: TextStyle(color: AppColors.muted))
-        else
-          for (final s in _recent!) _SettlementTile(s),
+        MeowSection(
+          title: 'Đã chốt gần đây',
+          children: [
+            if (_recentError != null)
+              Text('Lỗi tải lịch sử: $_recentError',
+                  style: const TextStyle(fontSize: 13, color: AppColors.danger))
+            else if (_recent == null)
+              const LinearProgressIndicator(color: AppColors.brand)
+            else if (_recent!.isEmpty)
+              const Text('Chưa có lần chốt nào',
+                  style: TextStyle(fontSize: 14, color: AppColors.muted))
+            else
+              for (final (i, s) in _recent!.indexed) ...[
+                if (i > 0) const Divider(height: 1),
+                _SettlementTile(s),
+              ],
+          ],
+        ),
       ],
     );
   }
@@ -176,7 +173,6 @@ class _BalanceCardState extends State<_BalanceCard> {
   Widget build(BuildContext context) {
     final b = widget.balance;
     return MeowCard(
-      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -189,15 +185,15 @@ class _BalanceCardState extends State<_BalanceCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(b.shipperName.isEmpty ? '(không tên)' : b.shipperName,
-                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                     Text('${b.orders.length} đơn chưa nộp',
-                        style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                        style: const TextStyle(fontSize: 13, color: AppColors.muted)),
                   ],
                 ),
               ),
               Text(formatMoney(b.amount),
                   style: const TextStyle(
-                      fontSize: 17, fontWeight: FontWeight.w900, color: AppColors.warning)),
+                      fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.warning)),
             ],
           ),
           if (b.mismatch)
@@ -206,7 +202,7 @@ class _BalanceCardState extends State<_BalanceCard> {
               child: Text(
                 'Số đang giữ ghi nhận là ${formatMoney(b.holding!)}, khác tổng các đơn. '
                 'Chốt theo tổng các đơn; số đang giữ sẽ trừ tương ứng.',
-                style: const TextStyle(fontSize: 12.5, color: AppColors.danger),
+                style: const TextStyle(fontSize: 13, color: AppColors.danger),
               ),
             ),
           if (b.orders.isNotEmpty) ...[
@@ -221,17 +217,18 @@ class _BalanceCardState extends State<_BalanceCard> {
                 InkWell(
                   onTap: () => Navigator.pushNamed(context, '/online_order', arguments: o.id),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(o.orderCode,
-                              style: const TextStyle(fontWeight: FontWeight.w600)),
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                         ),
                         Text(formatDateTime(o.codCollectedAt),
                             style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                         const SizedBox(width: 10),
-                        Text(formatMoney(o.codAmount)),
+                        Text(formatMoney(o.codAmount),
+                            style: const TextStyle(fontSize: 14)),
                       ],
                     ),
                   ),
@@ -240,7 +237,6 @@ class _BalanceCardState extends State<_BalanceCard> {
             MeowPrimaryButton(
               label: 'Đã nộp ${formatMoney(b.amount)}',
               icon: Icons.check_rounded,
-              height: 44,
               isLoading: _busy,
               onPressed: _busy ? null : _settle,
             ),
@@ -250,7 +246,7 @@ class _BalanceCardState extends State<_BalanceCard> {
               child: Text(
                 'Ghi nhận đang giữ tiền nhưng không còn đơn nào chưa nộp, nên '
                 'không chốt được ở đây. Kiểm tra lại với shipper.',
-                style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                style: TextStyle(fontSize: 13, color: AppColors.muted),
               ),
             ),
         ],
@@ -266,7 +262,7 @@ class _SettlementTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
             Expanded(
@@ -274,13 +270,15 @@ class _SettlementTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('${s.shipper.name} · ${s.orderCount} đơn',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                   Text('${formatDateTime(s.createdAt)} · chốt bởi ${s.settledBy.name}',
                       style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 ],
               ),
             ),
-            Text(formatMoney(s.amount), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(width: 10),
+            Text(formatMoney(s.amount),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
           ],
         ),
       );

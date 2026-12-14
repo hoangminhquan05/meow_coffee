@@ -99,12 +99,9 @@ class _OnlineOrdersScreenState extends State<OnlineOrdersScreen> {
     return DefaultTabController(
       length: _columns.length + 1,
       child: Scaffold(
-        backgroundColor: AppColors.bg,
         bottomNavigationBar: const BottomNavBar(currentIndex: 3),
-        appBar: AppBar(
-          title: const Text('Đơn Online'),
-          automaticallyImplyLeading: false,
-          backgroundColor: AppColors.bg,
+        appBar: MeowTabHeader(
+          title: 'Đơn online',
           actions: [
             TextButton.icon(
               onPressed: () => Navigator.pushNamed(context, '/shippers_live'),
@@ -119,9 +116,6 @@ class _OnlineOrdersScreenState extends State<OnlineOrdersScreen> {
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            labelColor: AppColors.brand,
-            indicatorColor: AppColors.brand,
-            unselectedLabelColor: AppColors.muted,
             tabs: [
               for (final c in _columns)
                 Tab(child: _TabLabel(c.label, provider.byStatuses(c.statuses).length,
@@ -132,20 +126,11 @@ class _OnlineOrdersScreenState extends State<OnlineOrdersScreen> {
         ),
         body: SellerChatBubble(child: Builder(builder: (context) {
           if (provider.error != null) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('Lỗi tải đơn: ${provider.error}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.danger)),
-                    const SizedBox(height: 12),
-                    MeowSecondaryButton(label: 'Thử lại', onPressed: provider.retry),
-                  ],
-                ),
-              ),
+            return MeowEmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'Không tải được đơn',
+              message: '${provider.error}',
+              action: MeowSecondaryButton(label: 'Thử lại', onPressed: provider.retry),
             );
           }
           if (!provider.isLoaded) {
@@ -188,7 +173,7 @@ class _TabLabel extends StatelessWidget {
             child: Text(
               '$count',
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: highlight ? Colors.white : AppColors.brand,
               ),
@@ -209,7 +194,7 @@ class _OrderList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (orders.isEmpty) {
-      return Center(child: Text(empty, style: const TextStyle(color: AppColors.muted)));
+      return MeowEmptyState(icon: Icons.receipt_long_outlined, title: empty);
     }
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -231,12 +216,10 @@ class _DeliveredList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text('Lỗi tải đơn đã giao: $error',
-              textAlign: TextAlign.center, style: const TextStyle(color: AppColors.danger)),
-        ),
+      return MeowEmptyState(
+        icon: Icons.error_outline_rounded,
+        title: 'Không tải được đơn đã giao',
+        message: '$error',
       );
     }
     final list = orders;
@@ -244,9 +227,9 @@ class _DeliveredList extends StatelessWidget {
       return const Center(child: CircularProgressIndicator(color: AppColors.brand));
     }
     if (list.isEmpty) {
-      return const Center(
-        child: Text('Hôm nay chưa có đơn giao thành công',
-            style: TextStyle(color: AppColors.muted)),
+      return const MeowEmptyState(
+        icon: Icons.task_alt_rounded,
+        title: 'Hôm nay chưa có đơn giao thành công',
       );
     }
     return ListView.separated(
@@ -283,10 +266,9 @@ class _DeliveredOrderCard extends StatelessWidget {
               const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 20),
               const SizedBox(width: 6),
               Text(order.orderCode,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
               const Spacer(),
-              Text('Giao lúc ${_time(d?.deliveredAt)}',
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              Text('Giao lúc ${_time(d?.deliveredAt)}', style: label),
             ],
           ),
           const Divider(height: 18),
@@ -296,32 +278,22 @@ class _DeliveredOrderCard extends StatelessWidget {
           Text(d?.addressText ?? '', style: const TextStyle(fontSize: 13, height: 1.35)),
           if ((d?.note ?? '').isNotEmpty)
             Text('Ghi chú cho shipper: ${d!.note}',
-                style: const TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic)),
+                style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic)),
           const SizedBox(height: 8),
           // Món
           for (final i in order.items)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 1.5),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${i.displayName} × ${i.quantity}'
-                      '${i.note.isNotEmpty ? '\n   Ghi chú: ${i.note}' : ''}',
-                      style: const TextStyle(fontSize: 13.5, height: 1.35),
-                    ),
-                  ),
-                  Text(formatMoney(i.lineTotal), style: const TextStyle(fontSize: 13.5)),
-                ],
-              ),
+            MeowOrderLine(
+              name: i.displayName,
+              quantity: i.quantity,
+              note: i.note,
+              total: formatMoney(i.lineTotal),
             ),
           for (final c in order.itemChanges)
             Text('Đã bỏ ${c.displayName} × ${c.quantity} · ${c.reason}',
-                style: const TextStyle(fontSize: 12.5, color: AppColors.danger)),
+                style: const TextStyle(fontSize: 13, color: AppColors.danger)),
           if (order.note.isNotEmpty)
             Text('Ghi chú đơn: ${order.note}',
-                style: const TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic)),
+                style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic)),
           const Divider(height: 18),
           Row(
             children: [
@@ -357,15 +329,17 @@ class _DeliveredOrderCard extends StatelessWidget {
                   size: 18,
                   color: order.codAmount > 0 ? AppColors.warning : AppColors.success),
               const SizedBox(width: 6),
-              Text(
-                order.codAmount > 0
-                    ? 'Shipper đã thu ${formatMoney(order.codAmount)}'
-                        '${order.paymentMethod == PaymentMethod.cash ? ' (COD)' : ' (phí giao lại)'}'
-                    : 'Đã trả trước (VietQR) – không thu tiền',
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: order.codAmount > 0 ? AppColors.warning : AppColors.success),
+              Expanded(
+                child: Text(
+                  order.codAmount > 0
+                      ? 'Shipper đã thu ${formatMoney(order.codAmount)}'
+                          '${order.paymentMethod == PaymentMethod.cash ? ' (COD)' : ' (phí giao lại)'}'
+                      : 'Đã trả trước (VietQR) – không thu tiền',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: order.codAmount > 0 ? AppColors.warning : AppColors.success),
+                ),
               ),
             ],
           ),
@@ -426,7 +400,7 @@ class _OnlineOrderCardState extends State<OnlineOrderCard> {
           Row(
             children: [
               Text(order.orderCode,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(timeAgo(since),
@@ -450,7 +424,7 @@ class _OnlineOrderCardState extends State<OnlineOrderCard> {
             Text('Ghi chú: ${order.note}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic)),
+                style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic)),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -464,7 +438,7 @@ class _OnlineOrderCardState extends State<OnlineOrderCard> {
                       ? 'COD – thu khi giao'
                       : (paid ? 'VietQR – đã trả' : 'VietQR'),
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: paid ? AppColors.success : AppColors.muted,
                   ),

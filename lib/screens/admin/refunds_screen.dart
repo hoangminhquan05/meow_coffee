@@ -27,29 +27,19 @@ class _RefundsScreenState extends State<RefundsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Cần Hoàn Tiền'),
+      appBar: const MeowHeader(title: 'Cần hoàn tiền'),
       body: StreamBuilder<List<Order>>(
         stream: _stream,
         builder: (context, snap) {
           if (snap.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('Lỗi tải danh sách: ${snap.error}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.danger)),
-                    const SizedBox(height: 12),
-                    MeowSecondaryButton(
-                      label: 'Thử lại',
-                      onPressed: () => setState(
-                          () => _stream = StaffOrderService.watchPendingRefunds()),
-                    ),
-                  ],
-                ),
+            return MeowEmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'Không tải được danh sách',
+              message: '${snap.error}',
+              action: MeowSecondaryButton(
+                label: 'Thử lại',
+                onPressed: () => setState(
+                    () => _stream = StaffOrderService.watchPendingRefunds()),
               ),
             );
           }
@@ -58,22 +48,23 @@ class _RefundsScreenState extends State<RefundsScreen> {
           }
           final orders = snap.data!;
           if (orders.isEmpty) {
-            return const Center(
-              child: Text('Không có đơn nào cần hoàn tiền',
-                  style: TextStyle(color: AppColors.muted)),
+            return const MeowEmptyState(
+              icon: Icons.currency_exchange_rounded,
+              title: 'Không có đơn nào cần hoàn tiền',
             );
           }
           final total = orders.fold<int>(0, (s, o) => s + o.refund!.amount);
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              Text('${orders.length} đơn · tổng ${formatMoney(total)}',
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
-              const SizedBox(height: 8),
+              MeowTotalCard(
+                label: 'Tổng cần hoàn · ${orders.length} đơn',
+                amount: formatMoney(total),
+              ),
+              const SizedBox(height: 12),
               for (final o in orders) ...[
                 _RefundTile(order: o),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
               ],
             ],
           );
@@ -107,11 +98,18 @@ class _RefundTileState extends State<_RefundTile> {
           children: [
             Text('Đơn ${order.orderCode} · ${order.customer?.name ?? ''}'),
             const SizedBox(height: 8),
+            const SizedBox(height: 8),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Ghi chú', style: meowLabelStyle),
+            ),
+            const SizedBox(height: 8),
             TextField(
               controller: note,
               maxLength: 200,
+              style: const TextStyle(fontSize: 14),
               decoration: const InputDecoration(
-                labelText: 'Ghi chú (ngân hàng, mã giao dịch…)',
+                hintText: 'Ngân hàng, mã giao dịch…',
               ),
             ),
           ],
@@ -154,7 +152,6 @@ class _RefundTileState extends State<_RefundTile> {
         ? 'Hủy đơn: ${o.cancelReason ?? ''}'
         : 'Quán bỏ món: ${o.itemChanges.map((c) => '${c.displayName} ×${c.quantity}').join(', ')}';
     return MeowCard(
-      padding: const EdgeInsets.all(14),
       onTap: () => Navigator.pushNamed(context, '/online_order', arguments: o.id),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -163,7 +160,7 @@ class _RefundTileState extends State<_RefundTile> {
             children: [
               Expanded(
                 child: Text(o.orderCode,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               ),
               Text(formatMoney(o.refund!.amount),
                   style: const TextStyle(
@@ -175,7 +172,7 @@ class _RefundTileState extends State<_RefundTile> {
             children: [
               Expanded(
                 child: Text('${o.customer?.name ?? ''} · $phone',
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               ),
               if (phone.isNotEmpty)
                 IconButton(
@@ -189,7 +186,7 @@ class _RefundTileState extends State<_RefundTile> {
           Text(reason,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+              style: const TextStyle(fontSize: 13, color: AppColors.muted)),
           Text(
             '${o.paymentMethod == PaymentMethod.vietqr ? 'Đã trả VietQR' : 'Đã trả'} '
             '· ${formatDateTime(o.cancelledAt ?? o.createdAt)}',
@@ -201,9 +198,8 @@ class _RefundTileState extends State<_RefundTile> {
               Expanded(
                 child: MeowSecondaryButton(
                   label: 'Nhắn khách',
-                  icon: Icons.chat_bubble_outline_rounded,
                   height: 44,
-                  // Xin số tài khoản qua chat Meow Shop, kèm thẻ đơn.
+                  // Xin số tài khoản qua chat Meow Coffee, kèm thẻ đơn.
                   onPressed: () => ChatNav.shopWithCustomer(
                     context,
                     o,

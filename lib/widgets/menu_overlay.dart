@@ -143,7 +143,7 @@ class _CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: selected ? AppColors.brand : AppColors.soft,
+    color: selected ? AppColors.action : AppColors.soft,
     borderRadius: BorderRadius.circular(20),
     child: InkWell(
       key: Key('menu-category-$label'),

@@ -229,12 +229,7 @@ class _ShipperHistoryScreenState extends State<ShipperHistoryScreen> {
     final isToday = _range == DayRange.today();
     _ensureStreams(uid);
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: const Text('Lịch Sử Giao Hàng'),
-        automaticallyImplyLeading: false,
-        backgroundColor: AppColors.bg,
-      ),
+      appBar: const MeowTabHeader(title: 'Lịch sử giao hàng'),
       body: StreamBuilder<List<Order>>(
         stream: _done,
         builder: (context, doneSnap) => StreamBuilder<List<ShipperFailure>>(
@@ -248,7 +243,10 @@ class _ShipperHistoryScreenState extends State<ShipperHistoryScreen> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                DateRangeBar(value: _range, onChanged: (r) => setState(() => _range = r)),
+                MeowCard(
+                  child: DateRangeBar(
+                      value: _range, onChanged: (r) => setState(() => _range = r)),
+                ),
                 const SizedBox(height: 12),
                 if (isToday)
                   _TodayStats(
@@ -266,11 +264,10 @@ class _ShipperHistoryScreenState extends State<ShipperHistoryScreen> {
                     children: [
                       for (final f in HistoryFilter.values)
                         Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(
-                            label: Text(f.label),
+                          padding: const EdgeInsets.only(right: 8),
+                          child: MeowChoiceChip(
+                            label: f.label,
                             selected: _filter == f,
-                            selectedColor: AppColors.soft,
                             onSelected: (_) => setState(() => _filter = f),
                           ),
                         ),
@@ -279,8 +276,7 @@ class _ShipperHistoryScreenState extends State<ShipperHistoryScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (error != null)
-                  Text('Không tải được danh sách: $error',
-                      style: const TextStyle(color: AppColors.danger))
+                  MeowNotice('Không tải được danh sách: $error')
                 else if (loading)
                   const Padding(
                     padding: EdgeInsets.all(24),
@@ -330,14 +326,11 @@ class ShipperHistoryGroups extends StatelessWidget {
     }
 
     if (daySections.isEmpty) {
-      return MeowCard(
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          items.isEmpty
-              ? (isToday ? 'Chưa có đơn nào hôm nay.' : 'Không có đơn nào trong khoảng này.')
-              : 'Không có đơn khớp bộ lọc.',
-          style: const TextStyle(color: AppColors.muted),
-        ),
+      return MeowEmptyState.inList(
+        icon: Icons.history_rounded,
+        title: items.isEmpty
+            ? (isToday ? 'Chưa có đơn nào hôm nay' : 'Không có đơn nào trong khoảng này')
+            : 'Không có đơn khớp bộ lọc',
       );
     }
 
@@ -383,21 +376,20 @@ class _TodayStats extends StatelessWidget {
             failedToday != ledgerFailedCount;
         return Column(
           children: [
-            Row(
-              children: [
+            _StatRow(
+              [
                 _Stat(label: 'Đã giao', value: '${s.deliveredToday(now)}', color: AppColors.success),
-                const SizedBox(width: 10),
                 _Stat(label: 'Lần giao thất bại', value: '$failedToday', color: AppColors.danger),
-                const SizedBox(width: 10),
                 _Stat(label: 'COD đang giữ', value: formatMoney(s.codHolding), color: AppColors.warning),
               ],
             ),
             if (mismatch) ...[
               const SizedBox(height: 10),
-              _WarningBanner(
-                message: 'Sổ lịch sử hiện có $ledgerFailedCount lần, chưa khớp bộ đếm trong ngày '
-                    '($failedToday lần). Dữ liệu có thể đang cập nhật; nếu kéo dài, quản trị viên '
-                    'cần kiểm tra hoặc chạy migration dữ liệu cũ.',
+              MeowNotice(
+                'Sổ lịch sử hiện có $ledgerFailedCount lần, chưa khớp bộ đếm trong ngày '
+                '($failedToday lần). Dữ liệu có thể đang cập nhật; nếu kéo dài, quản trị viên '
+                'cần kiểm tra hoặc chạy migration dữ liệu cũ.',
+                warning: true,
               ),
             ],
             const SizedBox(height: 10),
@@ -409,45 +401,16 @@ class _TodayStats extends StatelessWidget {
   }
 }
 
-class _WarningBanner extends StatelessWidget {
-  final String message;
-
-  const _WarningBanner({required this.message});
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.warningSoft,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.warning),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(fontSize: 12, color: AppColors.ink, height: 1.35),
-              ),
-            ),
-          ],
-        ),
-      );
-}
-
 class _RangeStats extends StatelessWidget {
   final HistorySummary summary;
 
   const _RangeStats({required this.summary});
 
   @override
-  Widget build(BuildContext context) => Row(
-        children: [
+  Widget build(BuildContext context) => _StatRow(
+        [
           _Stat(label: 'Đã giao', value: '${summary.delivered}', color: AppColors.success),
-          const SizedBox(width: 10),
           _Stat(label: 'Lần giao thất bại', value: '${summary.failed}', color: AppColors.danger),
-          const SizedBox(width: 10),
           _Stat(label: 'COD đã thu', value: formatMoney(summary.codTotal), color: AppColors.warning),
         ],
       );
@@ -479,12 +442,12 @@ class _DayHeader extends StatelessWidget {
       padding: const EdgeInsets.only(top: 4, bottom: 8),
       child: Text(
         [
-          '${_weekday(day)}, ${_two(day.day)}/${_two(day.month)}'.toUpperCase(),
+          '${_weekday(day)}, ${_two(day.day)}/${_two(day.month)}',
           if (delivered > 0) '$delivered đã giao',
           if (failedAttempts > 0) '$failedOrders đơn · $failedAttempts lần giao thất bại',
           if (codTotal > 0) 'thu ${formatMoney(codTotal)}',
         ].join(' · '),
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink),
       ),
     );
   }
@@ -516,14 +479,14 @@ class _OrderHistoryTile extends StatelessWidget {
           if (cod)
             Text(delivered.codSettled ? 'Đã nộp' : 'Chưa nộp',
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: delivered.codSettled ? AppColors.success : AppColors.warning,
                 )),
           if (group.hasFailures)
             Text('Thất bại ${group.failedCount} lần',
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: AppColors.danger,
                 )),
@@ -539,7 +502,7 @@ class _OrderHistoryTile extends StatelessWidget {
       subtitleColor: AppColors.danger,
       onTap: () => _showOrderFailures(context, group, onOpenOrder: onOpenOrder),
       trailing: [
-        Text('Lần gần nhất ${_time(latest.at)}',
+        Text(_time(latest.at),
             style: const TextStyle(fontSize: 12, color: AppColors.muted)),
         Text('Thất bại ${group.failedCount} lần',
             style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.danger)),
@@ -575,7 +538,7 @@ Future<void> _showOrderFailures(
                     children: [
                       Expanded(
                         child: Text(group.orderCode,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -609,7 +572,7 @@ Future<void> _showOrderFailures(
                               'Đã giao thành công lúc '
                               '${formatDateTime(delivered.delivery?.deliveredAt)}',
                               style: const TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.success,
                               ),
@@ -639,7 +602,7 @@ Future<void> _showOrderFailures(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: AppColors.bg,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: AppColors.border),
                           ),
                           child: Column(
@@ -754,6 +717,26 @@ class _Tile extends StatelessWidget {
       );
 }
 
+/// Các ô số liệu cao bằng nhau dù nhãn dài ngắn khác nhau.
+class _StatRow extends StatelessWidget {
+  final List<_Stat> stats;
+
+  const _StatRow(this.stats);
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, s) in stats.indexed) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(child: s),
+            ],
+          ],
+        ),
+      );
+}
+
 class _Stat extends StatelessWidget {
   final String label;
   final String value;
@@ -762,23 +745,25 @@ class _Stat extends StatelessWidget {
   const _Stat({required this.label, required this.value, required this.color});
 
   @override
-  Widget build(BuildContext context) => Expanded(
-        child: MeowCard(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-          child: Column(
-            children: [
-              FittedBox(
+  Widget build(BuildContext context) => MeowCard(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+        child: Column(
+          children: [
+            SizedBox(
+              height: 26,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
                 child: Text(value,
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: color)),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
               ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            ),
+          ],
         ),
       );
 }

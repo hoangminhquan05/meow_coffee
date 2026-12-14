@@ -171,8 +171,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Widget build(BuildContext context) {
     final session = context.watch<SessionProvider>();
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Lịch Sử Đơn Hàng'),
+      appBar: const MeowHeader(title: 'Lịch sử đơn hàng'),
       body: StreamBuilder<List<Order>>(
         key: ValueKey(
           '$_sessionKey|${_range.from}|${_range.to}|${_snapshot?.loadedAt}',
@@ -213,108 +212,133 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                if (session.isSeller && !session.isAdmin)
-                  const Text(
+                if (session.isSeller && !session.isAdmin) ...[
+                  const MeowNotice(
                     'Đơn online được tính khi xác nhận bằng bản cập nhật mới; lịch sử cũ có thể chưa đầy đủ.',
+                    warning: true,
                   ),
-                DateRangeBar(
-                  value: _range,
-                  maxDays: 92,
-                  onChanged: (r) => setState(() {
-                    _requests.invalidate();
-                    _refreshing = false;
-                    _refreshError = null;
-                    _range = r;
-                    _snapshot = null;
-                    _stream = null;
-                  }),
-                ),
-                if (_snapshot != null)
-                  Text(
-                    'Dữ liệu báo cáo lúc ${formatDateTime(_snapshot!.loadedAt)} · Kéo xuống để làm mới',
-                  ),
-                if (group != null)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: InputChip(
-                      label: Text(group),
-                      onDeleted: () => setState(() {
-                        _cancellation = null;
-                        _incident = null;
-                        _progress = false;
-                        _needsCheck = false;
-                      }),
-                    ),
-                  ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _DropdownChip<OrderStatus?>(
-                      label: 'Trạng thái',
-                      value: _status,
-                      items: {
-                        null: 'Tất cả',
-                        for (final s in OrderStatus.values) s: s.label,
-                      },
-                      onChanged: (v) => setState(() => _status = v),
-                    ),
-                    _DropdownChip<PaymentMethod?>(
-                      label: 'Thanh toán',
-                      value: _method,
-                      items: {
-                        null: 'Tất cả',
-                        for (final m in PaymentMethod.values) m: m.label,
-                      },
-                      onChanged: (v) => setState(() => _method = v),
-                    ),
-                    if (session.isAdmin) ...[
-                      _DropdownChip<OrderChannel?>(
-                        label: 'Kênh',
-                        value: _channel,
-                        items: {
-                          null: 'Tất cả',
-                          for (final c in OrderChannel.values) c: c.label,
-                        },
-                        onChanged: (v) => setState(() => _channel = v),
-                      ),
-                      _DropdownChip<String?>(
-                        label: 'Nhân viên',
-                        value: _sellerId,
-                        items: {null: 'Tất cả', ...sellers},
-                        onChanged: (v) => setState(() {
-                          _sellerId = v;
-                          _sellerName = sellers[v] ?? '';
+                  const SizedBox(height: 12),
+                ],
+                MeowCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DateRangeBar(
+                        value: _range,
+                        maxDays: 92,
+                        onChanged: (r) => setState(() {
+                          _requests.invalidate();
+                          _refreshing = false;
+                          _refreshError = null;
+                          _range = r;
+                          _snapshot = null;
+                          _stream = null;
                         }),
                       ),
+                      if (_snapshot != null)
+                        Text(
+                          'Dữ liệu báo cáo lúc ${formatDateTime(_snapshot!.loadedAt)} · Kéo xuống để làm mới',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      if (group != null)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: InputChip(
+                            label: Text(group),
+                            onDeleted: () => setState(() {
+                              _cancellation = null;
+                              _incident = null;
+                              _progress = false;
+                              _needsCheck = false;
+                            }),
+                          ),
+                        ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _DropdownChip<OrderStatus?>(
+                            label: 'Trạng thái',
+                            value: _status,
+                            items: {
+                              null: 'Tất cả',
+                              for (final s in OrderStatus.values) s: s.label,
+                            },
+                            onChanged: (v) => setState(() => _status = v),
+                          ),
+                          _DropdownChip<PaymentMethod?>(
+                            label: 'Thanh toán',
+                            value: _method,
+                            items: {
+                              null: 'Tất cả',
+                              for (final m in PaymentMethod.values) m: m.label,
+                            },
+                            onChanged: (v) => setState(() => _method = v),
+                          ),
+                          if (session.isAdmin) ...[
+                            _DropdownChip<OrderChannel?>(
+                              label: 'Kênh',
+                              value: _channel,
+                              items: {
+                                null: 'Tất cả',
+                                for (final c in OrderChannel.values) c: c.label,
+                              },
+                              onChanged: (v) => setState(() => _channel = v),
+                            ),
+                            _DropdownChip<String?>(
+                              label: 'Nhân viên',
+                              value: _sellerId,
+                              items: {null: 'Tất cả', ...sellers},
+                              onChanged: (v) => setState(() {
+                                _sellerId = v;
+                                _sellerName = sellers[v] ?? '';
+                              }),
+                            ),
+                          ],
+                        ],
+                      ),
                     ],
-                  ],
-                ),
-                if (_refreshing) const LinearProgressIndicator(),
-                if (_refreshError != null)
-                  Text(
-                    '$_refreshError — dữ liệu cũ vẫn được giữ',
-                    style: const TextStyle(color: AppColors.danger),
                   ),
+                ),
+                const SizedBox(height: 12),
+                if (_refreshing) const LinearProgressIndicator(),
+                if (_refreshError != null) ...[
+                  MeowNotice('$_refreshError — dữ liệu cũ vẫn được giữ'),
+                  const SizedBox(height: 12),
+                ],
                 if (snapshot.hasError)
-                  Text(
-                    'Lỗi tải đơn: ${snapshot.error}',
-                    style: const TextStyle(color: AppColors.danger),
-                  )
+                  MeowNotice('Lỗi tải đơn: ${snapshot.error}')
                 else if (!snapshot.hasData)
-                  const Center(child: CircularProgressIndicator())
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
                 else ...[
-                  const SizedBox(height: 14),
-                  Text('${orders.length} đơn'),
                   if (orders.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Text('Không có đơn nào'),
+                    const MeowEmptyState.inList(
+                      icon: Icons.receipt_long_outlined,
+                      title: 'Không có đơn nào',
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        '${orders.length} đơn',
+                        style: meowSectionStyle,
+                      ),
                     ),
                   for (final o in orders) ...[
                     if (_needsCheck)
                       Text(
                         '${o.orderCode.isEmpty ? o.id : o.orderCode}: ${checkReasons(o).join(', ')}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.danger,
+                        ),
                       ),
                     OrderListTile(
                       order: o,
@@ -377,7 +401,7 @@ class OrderListTile extends StatelessWidget {
                     Text(
                       order.orderCode,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: cancelled ? AppColors.muted : AppColors.ink,
                         decoration: cancelled
@@ -385,12 +409,11 @@ class OrderListTile extends StatelessWidget {
                             : null,
                       ),
                     ),
-                    const SizedBox(width: 8),
                     if (!cancelled && order.isOnline && order.status.isActive)
                       Text(
                         order.status.label,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: AppColors.brand,
                         ),
@@ -403,12 +426,12 @@ class OrderListTile extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.dangerSoft,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(999),
                         ),
                         child: const Text(
                           'Đã hủy',
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: AppColors.danger,
                           ),
@@ -440,7 +463,7 @@ class OrderListTile extends StatelessWidget {
           Text(
             order.hasValidTotal ? formatMoney(order.total) : 'Chưa rõ tổng',
             style: TextStyle(
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: FontWeight.w800,
               color: cancelled ? AppColors.muted : AppColors.brand,
             ),
@@ -481,17 +504,29 @@ class _DropdownChip<T> extends StatelessWidget {
       child: Chip(
         backgroundColor: active ? AppColors.soft : AppColors.surface,
         side: BorderSide(color: active ? AppColors.brand : AppColors.border),
-        label: Text(
-          active ? '$label: ${items[value]}' : label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: active ? AppColors.brand : AppColors.ink,
-          ),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: const EdgeInsets.fromLTRB(8, 8, 2, 8),
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                active ? '$label: ${items[value]}' : label,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: active ? AppColors.brand : AppColors.ink,
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.arrow_drop_down_rounded,
+              size: 20,
+              color: AppColors.muted,
+            ),
+          ],
         ),
-        deleteIcon: const Icon(Icons.arrow_drop_down_rounded),
-        onDeleted: null,
-        avatar: const Icon(Icons.filter_list_rounded, size: 16),
       ),
     );
   }

@@ -638,6 +638,24 @@ describe('chat', () => {
     await assertFails(getDoc(doc(as(env, 'customer'), 'shop_message_authors/r1')));
   });
 
+  test('khách ghi ảnh đại diện vào cuộc chat của mình, không ghi được của người khác', async () => {
+    const thread = (id) => ({
+      customer: { id, name: 'Khách', phone: '' },
+      last_message: { text: 'Xin chào', sender_role: 'customer' },
+      last_message_at: Timestamp.now(),
+      unread_shop: 1,
+      unread_customer: 0,
+    });
+    await seed(env, {
+      'shop_chats/customer': thread('customer'),
+      'shop_chats/customer2': thread('customer2'),
+    });
+    const db = as(env, 'customer');
+    const avatar = { 'customer.avt_url': 'https://res.cloudinary.com/x/image/upload/a.jpg' };
+    await assertSucceeds(updateDoc(doc(db, 'shop_chats/customer'), avatar));
+    await assertFails(updateDoc(doc(db, 'shop_chats/customer2'), avatar));
+  });
+
   test('chat shipper–khách chỉ mở khi đơn đang giao, NV không xem', async () => {
     await seed(env, {
       'orders/d1': deliveringOrder('shipper'),

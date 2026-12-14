@@ -59,69 +59,65 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Quên Mật Khẩu'),
+      appBar: const MeowHeader(title: 'Quên mật khẩu'),
       body: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const MeowEditorialHero(
-                eyebrow: 'MEOW COFFEE',
-                title: 'Bạn quên mật khẩu?',
-                subtitle:
-                    'Nhập email đã đăng ký. Chúng tôi sẽ gửi liên kết để bạn đặt lại mật khẩu.',
+        child: MeowFormPage(
+          children: [
+            const MeowEditorialHero(
+              title: 'Bạn quên mật khẩu?',
+              subtitle:
+                  'Nhập email đã đăng ký. Chúng tôi sẽ gửi liên kết để bạn đặt lại mật khẩu.',
+            ),
+            const SizedBox(height: 20),
+            MeowFormField(
+              label: 'Email',
+              controller: _emailController,
+              hintText: 'Nhập email đã đăng ký',
+              keyboardType: TextInputType.emailAddress,
+            ),
+            const SizedBox(height: 20),
+            MeowPrimaryButton(
+              label: 'Gửi liên kết đặt lại mật khẩu',
+              isLoading: _isLoading,
+              onPressed: _sendResetEmail,
+            ),
+            const SizedBox(height: 14),
+            MeowSecondaryButton(
+              label: 'Quay lại đăng nhập',
+              onPressed: () => Navigator.pop(context),
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.bg,
+                borderRadius: BorderRadius.circular(12),
               ),
-              const SizedBox(height: 20),
-              MeowFormField(
-                label: 'EMAIL',
-                controller: _emailController,
-                hintText: 'Nhập email đã đăng ký',
-                keyboardType: TextInputType.emailAddress,
-              ),
-              const SizedBox(height: 20),
-              MeowPrimaryButton(
-                label: 'Gửi liên kết đặt lại mật khẩu',
-                isLoading: _isLoading,
-                onPressed: _sendResetEmail,
-              ),
-              const SizedBox(height: 14),
-              MeowSecondaryButton(
-                label: 'Quay lại đăng nhập',
-                onPressed: () => Navigator.pop(context),
-              ),
-              const SizedBox(height: 20),
-              MeowCard(
-                color: AppColors.soft,
-                padding: const EdgeInsets.all(20),
-                borderRadius: 24,
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Kiểm tra hộp thư của bạn',
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.brand,
-                      ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Kiểm tra hộp thư của bạn',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
                     ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Nếu chưa nhận được email, hãy kiểm tra cả thư mục Spam.',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        color: AppColors.muted,
-                        height: 1.45,
-                      ),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Nếu chưa nhận được email, hãy kiểm tra cả thư mục Spam.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.muted,
+                      height: 1.45,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

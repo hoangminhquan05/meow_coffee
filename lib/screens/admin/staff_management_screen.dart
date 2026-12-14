@@ -95,14 +95,10 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.bg,
-        appBar: const MeowHeader(title: 'Quản Lý Nhân Viên'),
+        appBar: const MeowHeader(title: 'Quản lý nhân viên'),
         body: Column(
           children: [
-            const TabBar(
-              labelColor: AppColors.brand,
-              indicatorColor: AppColors.brand,
-              unselectedLabelColor: AppColors.muted,
+            const MeowTabStrip(
               tabs: [
                 Tab(text: 'Nhân viên'),
                 Tab(text: 'Shipper'),
@@ -133,7 +129,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       color: AppColors.brand,
       onRefresh: _loadStaffList,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           MeowPrimaryButton(
             label: isShipper ? 'Thêm shipper' : 'Thêm nhân viên',
@@ -145,16 +141,13 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
               _loadStaffList();
             },
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           if (users.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 36),
-              child: Center(
-                child: Text(
-                  isShipper ? 'Chưa có shipper nào' : 'Chưa có nhân viên nào',
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-              ),
+            MeowEmptyState.inList(
+              icon: isShipper
+                  ? Icons.delivery_dining_outlined
+                  : Icons.people_outline_rounded,
+              title: isShipper ? 'Chưa có shipper nào' : 'Chưa có nhân viên nào',
             )
           else
             for (final user in users) ...[
@@ -199,34 +192,55 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                           Text(
                             user.email,
                             style: const TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13,
                               color: AppColors.muted,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${user.phone} • ${user.role.label}'
-                            '${user.isActive ? '' : ' • ĐÃ KHÓA'}',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: user.isActive
-                                  ? AppColors.muted
-                                  : AppColors.danger,
+                            '${user.phone} · ${user.role.label}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.muted,
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          GestureDetector(
-                            onTap: () => _toggleLock(user),
-                            child: Text(
-                              user.isActive
-                                  ? 'Khóa tài khoản'
-                                  : 'Mở khóa tài khoản',
+                          if (!user.isActive) ...[
+                            const SizedBox(height: 2),
+                            const Text(
+                              'Đã khóa',
                               style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: user.isActive
-                                    ? AppColors.danger
-                                    : AppColors.success,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.danger,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          Material(
+                            color: user.isActive
+                                ? AppColors.dangerSoft
+                                : AppColors.successSoft,
+                            borderRadius: BorderRadius.circular(10),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => _toggleLock(user),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 9,
+                                ),
+                                child: Text(
+                                  user.isActive
+                                      ? 'Khóa tài khoản'
+                                      : 'Mở khóa tài khoản',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: user.isActive
+                                        ? AppColors.danger
+                                        : AppColors.success,
+                                  ),
+                                ),
                               ),
                             ),
                           ),

@@ -17,9 +17,11 @@ import '../../services/order_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/chat_day_chip.dart';
+import '../../widgets/customer_avatar.dart';
+import '../../widgets/meow_ui.dart';
 
 /// Màn chat dùng chung (bước 10):
-/// - Chat Meow Shop: khách ↔ mọi NV/admin (khách chỉ thấy "Meow Shop").
+/// - Chat Meow Coffee: khách ↔ mọi NV/admin (khách chỉ thấy "Meow Coffee").
 /// - Chat đơn: khách ↔ shipper đang giữ đơn; đơn kết thúc thì chỉ xem lại.
 class ChatScreen extends StatefulWidget {
   final ChatArgs args;
@@ -37,7 +39,7 @@ class _ChatScreenState extends State<ChatScreen> {
   late final ChatRole? _role = ChatRole.forUser(_session.user?.role);
   late final Stream<List<ChatMessage>> _messages = ChatService.watchMessages(_ref);
 
-  /// NV xem chat Meow Shop: tin nào do NV nào trả lời (O31).
+  /// NV xem chat Meow Coffee: tin nào do NV nào trả lời (O31).
   late final Stream<Map<String, String>>? _authors =
       _role == ChatRole.shop && _ref.kind == ChatKind.shop
           ? ChatService.watchAuthors(_ref.id)
@@ -55,6 +57,7 @@ class _ChatScreenState extends State<ChatScreen> {
   OrderCard? _attach;
   bool _sending = false;
   bool _uploading = false;
+  bool _avatarSynced = false;
 
   bool get _isOrderChat => _ref.kind == ChatKind.order;
 
@@ -95,6 +98,15 @@ class _ChatScreenState extends State<ChatScreen> {
         debugPrint('ChatScreen markRead error: $e');
       });
     }
+    if (role == ChatRole.customer && _ref.kind == ChatKind.shop && t != null && !_avatarSynced) {
+      _avatarSynced = true;
+      final avatar = _session.user?.avtUrl ?? '';
+      if (avatar != t.customerAvatar) {
+        ChatService.syncCustomerAvatar(_ref, avatar).catchError((Object e) {
+          debugPrint('ChatScreen sync avatar error: $e');
+        });
+      }
+    }
   }
 
   @override
@@ -107,7 +119,7 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  /// Chat Meow Shop: thông tin khách để ghi vào đầu cuộc chat.
+  /// Chat Meow Coffee: thông tin khách để ghi vào đầu cuộc chat.
   OrderCustomer? get _customer {
     if (_ref.kind != ChatKind.shop) return null;
     if (_role == ChatRole.customer) {
@@ -290,23 +302,33 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     final args = widget.args;
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
+        toolbarHeight: 64,
         titleSpacing: 0,
         title: Row(
           children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: AppColors.soft,
-              child: Icon(
-                _ref.kind == ChatKind.shop
-                    ? (_role == ChatRole.customer ? Icons.storefront_rounded : Icons.person_rounded)
-                    : (_role == ChatRole.shipper ? Icons.person_rounded : Icons.delivery_dining_rounded),
-                color: AppColors.brand,
-                size: 20,
+            if (_ref.kind == ChatKind.shop && _role == ChatRole.customer)
+              const ShopAvatar(radius: 24)
+            else if (_ref.kind == ChatKind.shop)
+              CustomerAvatar(
+                url: _thread?.customerAvatar.isNotEmpty == true
+                    ? _thread!.customerAvatar
+                    : args.avatarUrl,
+                name: args.title,
+              )
+            else
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: AppColors.soft,
+                child: Icon(
+                  _role == ChatRole.shipper
+                      ? Icons.person_rounded
+                      : Icons.delivery_dining_rounded,
+                  color: AppColors.brand,
+                  size: 26,
+                ),
               ),
-            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -454,10 +476,10 @@ class _ChatScreenState extends State<ChatScreen> {
     if (mine) {
       // NV thấy ai trong quán đã trả lời; người khác không cần nhãn cho tin của mình.
       if (_role != ChatRole.shop) return const SizedBox(height: 6);
-      label = author.isEmpty ? 'Meow Shop' : 'Meow Shop · $author';
+      label = author.isEmpty ? 'Meow Coffee' : 'Meow Coffee · $author';
     } else {
       label = switch (m.senderRole) {
-        ChatRole.shop => 'Meow Shop',
+        ChatRole.shop => 'Meow Coffee',
         ChatRole.shipper => 'Shipper',
         ChatRole.customer => _role == ChatRole.shop
             ? (_thread?.customerName.isNotEmpty == true ? _thread!.customerName : widget.args.title)
@@ -469,35 +491,28 @@ class _ChatScreenState extends State<ChatScreen> {
       child: Text(
         label,
         textAlign: mine ? TextAlign.right : TextAlign.left,
-        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.muted),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted),
       ),
     );
   }
 
   Widget _empty() {
-    final text = switch ((_ref.kind, _role)) {
-      (ChatKind.shop, ChatRole.customer) =>
-        'Cần đổi món, hủy đơn hay hỏi gì? Nhắn cho Meow Shop nhé – quán trả lời trong giờ mở cửa.',
-      (ChatKind.shop, _) => 'Chưa có tin nhắn. Gửi tin đầu tiên cho khách.',
-      (ChatKind.order, ChatRole.customer) =>
-        'Nhắn shipper nếu cần dặn thêm (ví dụ: gọi trước khi tới, để hàng ở bảo vệ…).',
-      (ChatKind.order, _) => 'Nhắn khách nếu cần hỏi đường hoặc báo sắp tới.',
-    };
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.forum_outlined, size: 48, color: AppColors.mutedLight),
-            const SizedBox(height: 12),
-            Text(text,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted, height: 1.4)),
-          ],
-        ),
+    final (title, text) = switch ((_ref.kind, _role)) {
+      (ChatKind.shop, ChatRole.customer) => (
+        'Nhắn cho Meow Coffee',
+        'Cần đổi món, hủy đơn hay hỏi gì cứ nhắn nhé. Quán trả lời trong giờ mở cửa.',
       ),
-    );
+      (ChatKind.shop, _) => ('Chưa có tin nhắn', 'Gửi tin đầu tiên cho khách.'),
+      (ChatKind.order, ChatRole.customer) => (
+        'Nhắn cho shipper',
+        'Dặn thêm nếu cần, ví dụ: gọi trước khi tới, để hàng ở bảo vệ…',
+      ),
+      (ChatKind.order, _) => (
+        'Nhắn cho khách',
+        'Hỏi đường hoặc báo sắp tới nếu cần.',
+      ),
+    };
+    return MeowEmptyState(icon: Icons.forum_outlined, title: title, message: text);
   }
 
   Widget _composer() {
@@ -564,16 +579,15 @@ class _ChatScreenState extends State<ChatScreen> {
                           ? Text('$currentLength/$maxLength',
                               style: const TextStyle(fontSize: 11, color: AppColors.muted))
                           : null,
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     hintText: 'Nhập tin nhắn…',
                     isDense: true,
                     filled: true,
                     fillColor: AppColors.bg,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      borderSide: BorderSide.none,
-                    ),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    border: meowChatInputBorder,
+                    enabledBorder: meowChatInputBorder,
+                    focusedBorder: meowChatInputBorder,
                   ),
                   onSubmitted: (_) => _send(),
                 ),
@@ -626,7 +640,7 @@ class _Bubble extends StatelessWidget {
           child: SelectableText(
             m.text,
             style: TextStyle(
-              fontSize: 14.5,
+              fontSize: 15,
               height: 1.35,
               color: mine ? Colors.white : AppColors.ink,
             ),
@@ -641,7 +655,7 @@ class _Bubble extends StatelessWidget {
           ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: content),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            child: Text(time, style: const TextStyle(fontSize: 10.5, color: AppColors.mutedLight)),
+            child: Text(time, style: const TextStyle(fontSize: 11, color: AppColors.mutedLight)),
           ),
         ],
       ),
@@ -719,7 +733,7 @@ class _ImageContentState extends State<_ImageContent> {
         builder: (_) => _ImageViewer(url: url),
       )),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         child: CachedNetworkImage(
           key: ValueKey(_attempt),
           imageUrl: chatThumbUrl(url),
@@ -801,15 +815,15 @@ class _OrderCardContent extends StatelessWidget {
     };
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         onTap: route == null ? null : () => Navigator.pushNamed(context, route, arguments: c.id),
         child: Container(
           width: 240,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: mine ? AppColors.brand : AppColors.border, width: 1.2),
           ),
           child: StreamBuilder<Order?>(
@@ -831,7 +845,7 @@ class _OrderCardContent extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(c.code,
-                            style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand)),
+                            style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brand)),
                       ),
                     ],
                   ),
@@ -840,12 +854,12 @@ class _OrderCardContent extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   if (status.isNotEmpty)
                     Text('Trạng thái: $status',
-                        style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                        style: const TextStyle(fontSize: 13, color: AppColors.muted)),
                   if (route != null)
                     const Padding(
                       padding: EdgeInsets.only(top: 4),
                       child: Text('Xem chi tiết đơn ›',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.brand)),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.brand)),
                     ),
                 ],
               );

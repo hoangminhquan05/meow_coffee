@@ -146,7 +146,7 @@ void main() {
       await tester.pumpWidget(app(session, repo));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('DOANH THU'), findsOneWidget);
+      expect(find.text('Doanh thu'), findsOneWidget);
       expect(find.textContaining('1 đơn chờ hoàn'), findsOneWidget);
       expect(repo.orderCalls, 1);
       expect(repo.refundCalls, 1);
@@ -198,9 +198,9 @@ void main() {
       oldOrders.complete(ReportSnapshot(basic()));
       oldRefunds.complete(ReportSnapshot([basic().last]));
       await tester.pumpAndSettle();
-      expect(find.text('Doanh Thu Của Tôi'), findsOneWidget);
+      expect(find.text('Doanh thu của tôi'), findsOneWidget);
       expect(find.text('375.000đ'), findsNothing);
-      expect(find.textContaining('TOÀN QUÁN'), findsNothing);
+      expect(find.textContaining('toàn quán'), findsNothing);
     },
   );
 
@@ -216,7 +216,7 @@ void main() {
         find.textContaining('Không tải được khoản chờ hoàn'),
         findsOneWidget,
       );
-      expect(find.text('DOANH THU'), findsOneWidget);
+      expect(find.text('Doanh thu'), findsOneWidget);
       expect(find.text('375.000đ'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -248,6 +248,7 @@ void main() {
         find.textContaining('Đang xử lý: 2 đơn'),
         180,
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.textContaining('Đang xử lý: 2 đơn'));
       await tester.pumpAndSettle();
       expect(args?.ownerId, 'admin');
@@ -312,7 +313,7 @@ void main() {
       expect(repo.orderCalls, 1);
       expect(repo.refundCalls, 1);
 
-      expect(find.text('DỮ LIỆU CẦN KIỂM TRA · 1 đơn'), findsOneWidget);
+      expect(find.text('Dữ liệu cần kiểm tra · 1 đơn'), findsOneWidget);
       expect(find.textContaining('Theo kỳ/bộ lọc (1 đơn'), findsOneWidget);
       expect(
         find.textContaining('Chờ hoàn toàn quán — không theo bộ lọc (1 đơn'),
@@ -323,11 +324,11 @@ void main() {
         findsOneWidget,
       );
 
-      // Banner sits before DOANH THU
+      // Banner sits before Doanh thu
       final bannerY = tester
-          .getTopLeft(find.text('DỮ LIỆU CẦN KIỂM TRA · 1 đơn'))
+          .getTopLeft(find.text('Dữ liệu cần kiểm tra · 1 đơn'))
           .dy;
-      final revenueY = tester.getTopLeft(find.text('DOANH THU')).dy;
+      final revenueY = tester.getTopLeft(find.text('Doanh thu')).dy;
       expect(bannerY, lessThan(revenueY));
 
       await tester.ensureVisible(find.text('Xem đơn cần kiểm tra trong kỳ'));
@@ -373,7 +374,7 @@ void main() {
       await tester.pumpWidget(app(session, repo));
       await tester.pumpAndSettle();
 
-      expect(find.text('DỮ LIỆU CẦN KIỂM TRA · 1 đơn'), findsOneWidget);
+      expect(find.text('Dữ liệu cần kiểm tra · 1 đơn'), findsOneWidget);
       expect(
         find.textContaining('Chờ hoàn toàn quán — không theo bộ lọc'),
         findsOneWidget,

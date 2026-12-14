@@ -11,6 +11,7 @@ import '../../services/shipper_order_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/alert_sound.dart';
 import '../../utils/formatters.dart';
+import '../../widgets/meow_ui.dart';
 
 /// Lời mời giao đơn toàn màn hình: đếm ngược, chuông + rung, Nhận / Từ chối.
 /// Hết giờ → báo Worker "hết giờ" (tính như từ chối – O35).
@@ -161,33 +162,32 @@ class _OfferDialogState extends State<_OfferDialog> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('ĐƠN MỚI CẦN GIAO',
+                const Text('Đơn mới cần giao',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                        fontWeight: FontWeight.w900, letterSpacing: 1, color: AppColors.brand)),
-                const SizedBox(height: 4),
+                        fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.brand)),
                 Text(offer.orderCode,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 16),
                 Center(
                   child: SizedBox(
-                    width: 120,
-                    height: 120,
+                    width: 104,
+                    height: 104,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
                         CircularProgressIndicator(
                           value: left / _total,
-                          strokeWidth: 10,
+                          strokeWidth: 8,
                           backgroundColor: AppColors.soft,
                           color: left <= 10 ? AppColors.danger : AppColors.brand,
                         ),
                         Center(
                           child: Text('$left',
                               style: TextStyle(
-                                  fontSize: 40,
-                                  fontWeight: FontWeight.w900,
+                                  fontSize: 32,
+                                  fontWeight: FontWeight.w800,
                                   color: left <= 10 ? AppColors.danger : AppColors.ink)),
                         ),
                       ],
@@ -200,28 +200,34 @@ class _OfferDialogState extends State<_OfferDialog> {
                       ? const Center(child: CircularProgressIndicator(color: AppColors.brand))
                       : ListView(
                           children: [
-                            _row(Icons.place_outlined, o.delivery?.addressText ?? ''),
-                            _row(Icons.route_outlined,
-                                '${(o.delivery?.distanceKm ?? 0).toStringAsFixed(1)} km từ quán'),
-                            _row(
-                              Icons.payments_outlined,
-                              collect > 0
-                                  ? 'Thu của khách: ${formatMoney(collect)}'
-                                      '${o.paymentMethod == PaymentMethod.cash ? ' (COD)' : ' (phí giao lại)'}'
-                                  : 'Đã thanh toán trước – không thu tiền',
-                              bold: true,
-                              color: collect > 0 ? AppColors.warning : AppColors.success,
-                            ),
-                            _row(Icons.receipt_long_outlined, 'Tổng đơn: ${formatMoney(o.total)}'),
-                            const Divider(height: 24),
-                            Text('${o.totalItems} món',
-                                style: const TextStyle(fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 6),
-                            for (final i in o.items)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 2),
-                                child: Text('${i.quantity} × ${i.displayName}'),
+                            MeowCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _row(Icons.place_outlined, o.delivery?.addressText ?? ''),
+                                  _row(Icons.route_outlined,
+                                      '${(o.delivery?.distanceKm ?? 0).toStringAsFixed(1).replaceAll('.', ',')} km từ quán'),
+                                  _row(
+                                    Icons.payments_outlined,
+                                    collect > 0
+                                        ? 'Thu của khách: ${formatMoney(collect)}'
+                                            '${o.paymentMethod == PaymentMethod.cash ? ' (COD)' : ' (phí giao lại)'}'
+                                        : 'Đã thanh toán trước – không thu tiền',
+                                    bold: true,
+                                    color: collect > 0 ? AppColors.warning : AppColors.success,
+                                  ),
+                                  _row(Icons.receipt_long_outlined, 'Tổng đơn: ${formatMoney(o.total)}'),
+                                  const Divider(height: 24),
+                                  Text('${o.totalItems} món', style: meowSectionStyle),
+                                  const SizedBox(height: 6),
+                                  for (final i in o.items)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 2),
+                                      child: Text('${i.quantity} × ${i.displayName}'),
+                                    ),
+                                ],
                               ),
+                            ),
                           ],
                         ),
                 ),
@@ -231,10 +237,10 @@ class _OfferDialogState extends State<_OfferDialog> {
                     Expanded(
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(56),
+                          minimumSize: const Size.fromHeight(52),
                           foregroundColor: AppColors.danger,
                           side: const BorderSide(color: AppColors.danger),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         onPressed: _busy ? null : () => _respond('decline'),
                         child: _sending == 'decline'
@@ -244,7 +250,7 @@ class _OfferDialogState extends State<_OfferDialog> {
                                 child: CircularProgressIndicator(
                                     strokeWidth: 2.5, color: AppColors.danger))
                             : const Text('Từ chối',
-                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -252,9 +258,9 @@ class _OfferDialogState extends State<_OfferDialog> {
                       flex: 2,
                       child: FilledButton(
                         style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(56),
+                          minimumSize: const Size.fromHeight(52),
                           backgroundColor: AppColors.success,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         onPressed: _busy || o == null ? null : () => _respond('accept'),
                         child: _sending == 'accept'
@@ -263,7 +269,7 @@ class _OfferDialogState extends State<_OfferDialog> {
                                 height: 22,
                                 child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
                             : const Text('Nhận đơn',
-                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                       ),
                     ),
                   ],
@@ -286,7 +292,7 @@ class _OfferDialogState extends State<_OfferDialog> {
             Expanded(
               child: Text(text,
                   style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 14,
                       height: 1.35,
                       color: color ?? AppColors.ink,
                       fontWeight: bold ? FontWeight.w800 : FontWeight.w500)),

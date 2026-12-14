@@ -7,13 +7,16 @@ import '../core/firestore_paths.dart';
 import '../models/product.dart';
 import '../services/product_service.dart';
 
-/// Một dòng giỏ của khách: chỉ lưu mã món, size, số lượng, ghi chú.
+/// Một dòng giỏ của khách: chỉ lưu mã món, size, nóng/lạnh, số lượng, ghi chú.
 /// Giá / tên / trạng thái hết hàng luôn lấy theo thực đơn hiện tại.
 class CustomerCartLine {
   final String productId;
   final String size;
   final int quantity;
   final String note;
+
+  /// Nóng hay lạnh; chỉ có khi món phục vụ cả hai.
+  final ProductTemperature? temperature;
 
   /// Món tương ứng trong thực đơn hiện tại (null = không còn trong thực đơn).
   final Product? product;
@@ -23,37 +26,56 @@ class CustomerCartLine {
     required this.size,
     required this.quantity,
     required this.note,
+    this.temperature,
     this.product,
   });
 
-  String get key => '$productId|$size|${note.trim()}';
+  String get key =>
+      '$productId|$size|${temperature?.value ?? ''}|${note.trim()}';
 
-  /// Còn đặt được: món còn trong thực đơn, đang bán, còn size này.
-  bool get isOrderable =>
-      product != null && product!.isAvailable && product!.prices.containsKey(size);
+  /// Còn đặt được: món còn trong thực đơn, đang bán, còn size này, đã chọn nóng/lạnh nếu cần.
+  bool get isOrderable => problem == null;
+
+  /// Món còn bán nhưng chưa chọn nóng/lạnh (món thêm từ trước hoặc từ đơn cũ): sửa dòng là đặt được.
+  bool get needsTemperature =>
+      _unavailable == null &&
+      temperature == null &&
+      product!.needsTemperatureChoice;
 
   /// Lý do không đặt được (null nếu đặt được).
-  String? get problem {
-    if (product == null) return 'Món không còn trong thực đơn';
-    if (!product!.isAvailable) return 'Hết hàng';
-    if (!product!.prices.containsKey(size)) return 'Không còn size $size';
+  String? get problem =>
+      needsTemperature ? 'Chạm để chọn nóng hoặc lạnh' : _unavailable;
+
+  String? get _unavailable {
+    final p = product;
+    if (p == null) return 'Món không còn trong thực đơn';
+    if (!p.isAvailable) return 'Hết hàng';
+    if (!p.prices.containsKey(size)) return 'Không còn size $size';
+    if (!p.serves(temperature)) {
+      return 'Không còn phục vụ ${temperature!.label.toLowerCase()}';
+    }
     return null;
   }
 
   int get unitPrice => product?.priceOf(size) ?? 0;
   int get lineTotal => unitPrice * quantity;
 
-  String get displayName {
-    final name = product?.name ?? 'Món đã ngừng bán';
-    return size == Product.defaultSize ? name : '$name ($size)';
-  }
+  String get displayName =>
+      Product.itemLabel(product?.name ?? 'Món đã ngừng bán', size, temperature);
 
-  CustomerCartLine copyWith({String? size, int? quantity, String? note, Product? product}) =>
+  CustomerCartLine copyWith({
+    String? size,
+    int? quantity,
+    String? note,
+    ProductTemperature? temperature,
+    Product? product,
+  }) =>
       CustomerCartLine(
         productId: productId,
         size: size ?? this.size,
         quantity: quantity ?? this.quantity,
         note: note ?? this.note,
+        temperature: temperature ?? this.temperature,
         product: product ?? this.product,
       );
 
@@ -62,6 +84,15 @@ class CustomerCartLine {
         'size': size,
         'quantity': quantity,
         'note': note.trim(),
+        'temperature': ?temperature?.value,
+      };
+
+  /// Dòng món gửi `POST /orders`: nóng/lạnh nằm trong ghi chú món.
+  Map<String, dynamic> toOrderRequest() => {
+        'product_id': productId,
+        'size': size,
+        'quantity': quantity,
+        'note': ProductTemperature.joinNote(temperature, note),
       };
 
   static CustomerCartLine? fromMap(dynamic raw) {
@@ -73,6 +104,7 @@ class CustomerCartLine {
       size: size,
       quantity: qty.toInt(),
       note: raw['note']?.toString() ?? '',
+      temperature: ProductTemperature.choiceFromValue(raw['temperature']),
     );
   }
 }
@@ -217,13 +249,20 @@ class CustomerCartProvider extends ChangeNotifier {
     }
   }
 
-  /// Thêm món; trùng món + size + ghi chú thì cộng dồn.
-  void add(Product product, {required String size, int quantity = 1, String note = ''}) {
+  /// Thêm món; trùng món + size + nóng/lạnh + ghi chú thì cộng dồn.
+  void add(
+    Product product, {
+    required String size,
+    int quantity = 1,
+    String note = '',
+    ProductTemperature? temperature,
+  }) {
     final line = CustomerCartLine(
       productId: product.id,
       size: size,
       quantity: quantity,
       note: note.trim(),
+      temperature: temperature,
       product: product,
     );
     final i = _lines.indexWhere((l) => l.key == line.key);
@@ -250,11 +289,22 @@ class CustomerCartProvider extends ChangeNotifier {
     _changed();
   }
 
-  /// Sửa size/ghi chú/số lượng; trùng dòng khác thì gộp.
-  void update(String key, {required String size, required String note, required int quantity}) {
+  /// Sửa size/nóng lạnh/ghi chú/số lượng; trùng dòng khác thì gộp.
+  void update(
+    String key, {
+    required String size,
+    required String note,
+    required int quantity,
+    ProductTemperature? temperature,
+  }) {
     final i = _lines.indexWhere((l) => l.key == key);
     if (i < 0) return;
-    final updated = _lines[i].copyWith(size: size, note: note.trim(), quantity: quantity);
+    final updated = _lines[i].copyWith(
+      size: size,
+      note: note.trim(),
+      quantity: quantity,
+      temperature: temperature,
+    );
     _lines.removeAt(i);
     final dup = _lines.indexWhere((l) => l.key == updated.key);
     if (dup >= 0) {
@@ -272,9 +322,9 @@ class CustomerCartProvider extends ChangeNotifier {
     _changed();
   }
 
-  /// Bỏ các món không đặt được (hết hàng / ngừng bán).
+  /// Bỏ các món không đặt được (hết hàng / ngừng bán); giữ món chỉ thiếu lựa chọn nóng/lạnh.
   void removeUnorderable() {
-    _lines.removeWhere((l) => !l.isOrderable);
+    _lines.removeWhere((l) => !l.isOrderable && !l.needsTemperature);
     _changed();
   }
 

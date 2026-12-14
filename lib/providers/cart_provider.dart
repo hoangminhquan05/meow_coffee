@@ -4,37 +4,51 @@ import '../core/enums.dart';
 import '../models/order.dart';
 import '../models/product.dart';
 
-/// Một dòng trong giỏ. Cùng món nhưng khác size hoặc ghi chú là dòng riêng.
+/// Một dòng trong giỏ. Cùng món nhưng khác size, nóng/lạnh hoặc ghi chú là dòng riêng.
 class CartItem {
   final Product product;
   final String size;
   final int quantity;
   final String note;
 
+  /// Nóng hay lạnh; chỉ có khi món phục vụ cả hai.
+  final ProductTemperature? temperature;
+
   const CartItem({
     required this.product,
     required this.size,
     this.quantity = 1,
     this.note = '',
+    this.temperature,
   });
 
-  static String keyOf(String productId, String size, String note) =>
-      '$productId|$size|${note.trim()}';
+  static String keyOf(
+    String productId,
+    String size,
+    String note, [
+    ProductTemperature? temperature,
+  ]) =>
+      '$productId|$size|${temperature?.value ?? ''}|${note.trim()}';
 
-  String get key => keyOf(product.id, size, note);
+  String get key => keyOf(product.id, size, note, temperature);
 
   int get unitPrice => product.priceOf(size);
   int get lineTotal => unitPrice * quantity;
 
-  /// "Cà Phê Sữa Đá (M)" hoặc "Bánh Flan".
-  String get displayName =>
-      size == Product.defaultSize ? product.name : '${product.name} ($size)';
+  String get displayName => Product.itemLabel(product.name, size, temperature);
 
-  CartItem copyWith({String? size, int? quantity, String? note}) => CartItem(
+  CartItem copyWith({
+    String? size,
+    int? quantity,
+    String? note,
+    ProductTemperature? temperature,
+  }) =>
+      CartItem(
         product: product,
         size: size ?? this.size,
         quantity: quantity ?? this.quantity,
         note: note ?? this.note,
+        temperature: temperature ?? this.temperature,
       );
 
   /// Bản chụp để lưu vào đơn (L6).
@@ -46,6 +60,7 @@ class CartItem {
         unitPrice: unitPrice,
         quantity: quantity,
         note: note.trim(),
+        temperature: temperature,
       );
 }
 
@@ -75,8 +90,14 @@ class CartProvider extends ChangeNotifier {
       _items.isNotEmpty &&
       (_fulfillment != Fulfillment.dineIn || _tableNumber != null);
 
-  void addItem(Product product, {required String size, int quantity = 1, String note = ''}) {
-    final key = CartItem.keyOf(product.id, size, note);
+  void addItem(
+    Product product, {
+    required String size,
+    int quantity = 1,
+    String note = '',
+    ProductTemperature? temperature,
+  }) {
+    final key = CartItem.keyOf(product.id, size, note, temperature);
     final index = _items.indexWhere((i) => i.key == key);
     if (index >= 0) {
       final existing = _items[index];
@@ -87,19 +108,27 @@ class CartProvider extends ChangeNotifier {
         size: size,
         quantity: quantity,
         note: note.trim(),
+        temperature: temperature,
       ));
     }
     notifyListeners();
   }
 
-  /// Sửa size/ghi chú/số lượng của một dòng. Nếu trùng key với dòng khác thì gộp.
-  void updateItem(String key, {String? size, String? note, int? quantity}) {
+  /// Sửa size/nóng lạnh/ghi chú/số lượng của một dòng. Nếu trùng key với dòng khác thì gộp.
+  void updateItem(
+    String key, {
+    String? size,
+    String? note,
+    int? quantity,
+    ProductTemperature? temperature,
+  }) {
     final index = _items.indexWhere((i) => i.key == key);
     if (index < 0) return;
     final updated = _items[index].copyWith(
       size: size,
       note: note?.trim(),
       quantity: quantity,
+      temperature: temperature,
     );
     _items.removeAt(index);
     final dup = _items.indexWhere((i) => i.key == updated.key);

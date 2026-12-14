@@ -170,23 +170,24 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
     final showEmail = !change && !(user?.emailVerified ?? false);
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: MeowHeader(
-        title: change ? 'Đổi Số Điện Thoại' : 'Xác Minh Tài Khoản',
+        title: change ? 'Đổi số điện thoại' : 'Xác minh tài khoản',
         showBack: !widget.args.afterRegister,
       ),
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
-            Text(
-              change
-                  ? 'Nhập số mới và mã OTP gửi tới số đó.'
-                  : 'Xác minh để đặt đơn online. Shipper sẽ gọi số này khi giao hàng.',
-              style: const TextStyle(fontSize: 13.5, color: AppColors.muted),
+            MeowCard(
+              child: MeowEditorialHero(
+                title: change ? 'Số điện thoại mới' : 'Xác minh để đặt đơn online',
+                subtitle: change
+                    ? 'Nhập số mới và mã OTP gửi tới số đó.'
+                    : 'Shipper sẽ gọi số này khi giao hàng.',
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             // Mục nào đã xác minh thì báo xong; mục nào chưa thì cho xác minh
             // (xác minh email rồi vẫn xác minh SĐT được và ngược lại).
             if (!change && (user?.phoneVerified ?? false))
@@ -244,25 +245,14 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'XÁC MINH BẰNG SỐ ĐIỆN THOẠI',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF475569),
-              letterSpacing: 0.5,
-            ),
-          ),
+          const Text('Xác minh bằng số điện thoại', style: meowSectionStyle),
           const SizedBox(height: 12),
-          TextField(
+          MeowFormField(
+            label: 'Số điện thoại',
             controller: _phone,
             keyboardType: TextInputType.phone,
             enabled: session == null && !_sending,
-            decoration: const InputDecoration(
-              labelText: 'Số điện thoại',
-              hintText: '0901 234 567',
-              prefixIcon: Icon(Icons.phone_iphone_rounded),
-            ),
+            hintText: '0901 234 567',
           ),
           const SizedBox(height: 12),
           if (session == null)
@@ -333,9 +323,11 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Text('Xác minh bằng email', style: meowSectionStyle),
+          const SizedBox(height: 6),
           Text(
             'Gửi link xác minh tới $email',
-            style: const TextStyle(fontSize: 13.5, color: AppColors.inkSlate),
+            style: const TextStyle(fontSize: 14, color: AppColors.inkSlate),
           ),
           const SizedBox(height: 12),
           MeowSecondaryButton(
@@ -369,7 +361,7 @@ class _DoneCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.successSoft,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [

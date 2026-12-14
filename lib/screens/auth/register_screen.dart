@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/session_provider.dart';
 import '../../services/account_service.dart';
-import '../../theme/app_theme.dart';
 import '../../utils/autofill.dart';
 import '../../utils/phone.dart';
 import '../../widgets/meow_ui.dart';
@@ -23,7 +22,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phone = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
-  bool _obscure = true;
   bool _loading = false;
   final Map<String, String?> _errors = {};
 
@@ -105,90 +103,66 @@ class _RegisterScreenState extends State<RegisterScreen> {
     TextInputType? keyboard,
     bool password = false,
   }) {
+    void clearError(String _) {
+      if (_errors[key] != null) setState(() => _errors[key] = null);
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: AppColors.muted,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: c,
-            keyboardType: keyboard,
-            obscureText: password && _obscure,
-            enabled: !_loading,
-            onChanged: (_) {
-              if (_errors[key] != null) setState(() => _errors[key] = null);
-            },
-            decoration: InputDecoration(
+      child: password
+          ? MeowPasswordField(
+              label: label,
+              controller: c,
+              hintText: hint ?? '••••••••',
+              errorText: _errors[key],
+              enabled: !_loading,
+              onChanged: clearError,
+            )
+          : MeowFormField(
+              label: label,
+              controller: c,
               hintText: hint,
               errorText: _errors[key],
-              suffixIcon: password
-                  ? IconButton(
-                      icon: Icon(
-                        _obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                        size: 20,
-                        color: AppColors.muted,
-                      ),
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                    )
-                  : null,
+              enabled: !_loading,
+              keyboardType: keyboard,
+              onChanged: clearError,
             ),
-          ),
-        ],
-      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Đăng Ký'),
+      appBar: const MeowHeader(title: 'Đăng ký'),
       body: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const MeowEditorialHero(
-                eyebrow: 'MEOW COFFEE',
-                title: 'Tạo tài khoản',
-                subtitle: 'Đặt món online, giao tận nơi.',
-              ),
-              const SizedBox(height: 20),
-              _input('name', 'HỌ TÊN', _name, hint: 'Nguyễn Văn A'),
-              _input('email', 'EMAIL', _email,
-                  hint: 'ban@example.com', keyboard: TextInputType.emailAddress),
-              _input('phone', 'SỐ ĐIỆN THOẠI', _phone,
-                  hint: '0901 234 567', keyboard: TextInputType.phone),
-              _input('password', 'MẬT KHẨU', _password,
-                  hint: 'Ít nhất 6 ký tự', password: true),
-              _input('confirm', 'NHẬP LẠI MẬT KHẨU', _confirm, password: true),
-              const SizedBox(height: 8),
-              MeowPrimaryButton(
-                label: 'Đăng ký',
-                isLoading: _loading,
-                onPressed: _submit,
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: _loading ? null : () => Navigator.pop(context),
-                child: const Text('Đã có tài khoản? Đăng nhập'),
-              ),
-            ],
-          ),
+        child: MeowFormPage(
+          children: [
+            const MeowEditorialHero(
+              title: 'Tạo tài khoản',
+              subtitle: 'Đặt món online, giao tận nơi.',
+            ),
+            const SizedBox(height: 20),
+            _input('name', 'Họ tên', _name, hint: 'Nguyễn Văn A'),
+            _input('email', 'Email', _email,
+                hint: 'ban@example.com', keyboard: TextInputType.emailAddress),
+            _input('phone', 'Số điện thoại', _phone,
+                hint: '0901 234 567', keyboard: TextInputType.phone),
+            _input('password', 'Mật khẩu', _password,
+                hint: 'Ít nhất 6 ký tự', password: true),
+            _input('confirm', 'Nhập lại mật khẩu', _confirm, password: true),
+            const SizedBox(height: 8),
+            MeowPrimaryButton(
+              label: 'Đăng ký',
+              isLoading: _loading,
+              onPressed: _submit,
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: _loading ? null : () => Navigator.pop(context),
+              child: const Text('Đã có tài khoản? Đăng nhập'),
+            ),
+          ],
         ),
       ),
     );

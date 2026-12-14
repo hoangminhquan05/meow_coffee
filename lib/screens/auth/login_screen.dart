@@ -21,7 +21,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   String? _emailError;
   String? _passwordError;
-  bool _obscurePassword = true;
   bool _isLoading = false;
 
   static final _emailRegex = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,}$');
@@ -132,117 +131,84 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Đăng Nhập', showBack: false),
       body: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const MeowEditorialHero(
-                eyebrow: 'MEOW COFFEE',
-                title: 'Chào mừng trở lại',
-                subtitle: 'Đăng nhập để bắt đầu ca làm việc của bạn.',
+        child: MeowFormPage(
+          topPadding: 40,
+          children: [
+            const Center(child: MeowLogo(size: 112)),
+            const SizedBox(height: 14),
+            const Text(
+              'Chào mừng trở lại',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+                letterSpacing: -0.4,
               ),
-              const SizedBox(height: 20),
-              const Text(
-                'EMAIL',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.muted,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                onChanged: (_) {
-                  if (_emailError != null) setState(() => _emailError = null);
-                },
-                decoration: InputDecoration(
-                  hintText: 'Nhập email của bạn',
-                  errorText: _emailError,
-                ),
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                'MẬT KHẨU',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.muted,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _passwordController,
-                obscureText: _obscurePassword,
-                onChanged: (_) {
-                  if (_passwordError != null) {
-                    setState(() => _passwordError = null);
-                  }
-                },
-                onSubmitted: (_) => _handleLogin(),
-                decoration: InputDecoration(
-                  hintText: '••••••••',
-                  errorText: _passwordError,
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                      color: AppColors.muted,
-                      size: 20,
-                    ),
-                    onPressed: () =>
-                        setState(() => _obscurePassword = !_obscurePassword),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 22),
-              MeowPrimaryButton(
-                label: 'Đăng nhập',
-                isLoading: _isLoading,
-                onPressed: _handleLogin,
-              ),
-              const SizedBox(height: 14),
-              MeowSecondaryButton(
-                label: 'Quên mật khẩu?',
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Đăng nhập để tiếp tục cùng Meow Coffee',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: AppColors.muted),
+            ),
+            const SizedBox(height: 20),
+            MeowFormField(
+              label: 'Email',
+              controller: _emailController,
+              hintText: 'Nhập email của bạn',
+              errorText: _emailError,
+              keyboardType: TextInputType.emailAddress,
+              onChanged: (_) {
+                if (_emailError != null) setState(() => _emailError = null);
+              },
+            ),
+            const SizedBox(height: 16),
+            MeowPasswordField(
+              label: 'Mật khẩu',
+              controller: _passwordController,
+              errorText: _passwordError,
+              onChanged: (_) {
+                if (_passwordError != null) {
+                  setState(() => _passwordError = null);
+                }
+              },
+              onSubmitted: (_) => _handleLogin(),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
                 onPressed: () => Navigator.pushNamed(context, '/forgot_pass'),
+                child: const Text('Quên mật khẩu?'),
               ),
-              const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text(
-                    'Khách hàng mới?',
-                    style: TextStyle(fontSize: 13, color: AppColors.muted),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pushNamed(context, '/register'),
-                    child: const Text(
-                      'Đăng ký tài khoản',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'Meow Coffee • Hệ thống quản lý cửa hàng',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.muted,
+            ),
+            const SizedBox(height: 6),
+            MeowPrimaryButton(
+              label: 'Đăng nhập',
+              isLoading: _isLoading,
+              onPressed: _handleLogin,
+            ),
+            const SizedBox(height: 14),
+            // Trang này dùng chung cho mọi vai trò nên không gọi riêng "khách hàng".
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text(
+                  'Bạn chưa có tài khoản?',
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
                 ),
-              ),
-            ],
-          ),
+                TextButton(
+                  onPressed: () => Navigator.pushNamed(context, '/register'),
+                  child: const Text(
+                    'Đăng ký ngay',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

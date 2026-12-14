@@ -26,32 +26,33 @@ class _PaymentReviewsScreenState extends State<PaymentReviewsScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.bg,
-        appBar: AppBar(
-          title: const Text('Giao Dịch Cần Kiểm Tra'),
-          backgroundColor: AppColors.bg,
-          bottom: const TabBar(
-            labelColor: AppColors.brand,
-            indicatorColor: AppColors.brand,
-            tabs: [
-              Tab(
-                child: LiveCountBadge(
-                  watch: PaymentReviewService.watchPendingCount,
-                  // Chừa chỗ để số đỏ không che chữ.
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                    child: Text('Cần xử lý'),
+        appBar: const MeowHeader(title: 'Giao dịch cần kiểm tra'),
+        body: Column(
+          children: [
+            const MeowTabStrip(
+              tabs: [
+                Tab(
+                  child: LiveCountBadge(
+                    watch: PaymentReviewService.watchPendingCount,
+                    // Chừa chỗ để số đỏ không che chữ.
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                      child: Text('Cần xử lý'),
+                    ),
                   ),
                 ),
+                Tab(text: 'Đã xử lý'),
+              ],
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  _TxList(
+                      stream: _pending, empty: 'Không có giao dịch cần kiểm tra'),
+                  _TxList(stream: _resolved, empty: 'Chưa có giao dịch đã xử lý'),
+                ],
               ),
-              Tab(text: 'Đã xử lý'),
-            ],
-          ),
-        ),
-        body: TabBarView(
-          children: [
-            _TxList(stream: _pending, empty: 'Không có giao dịch cần kiểm tra 🎉'),
-            _TxList(stream: _resolved, empty: 'Chưa có giao dịch đã xử lý'),
+            ),
           ],
         ),
       ),
@@ -71,9 +72,10 @@ class _TxList extends StatelessWidget {
       stream: stream,
       builder: (context, snap) {
         if (snap.hasError) {
-          return Center(
-            child: Text('Lỗi tải giao dịch: ${snap.error}',
-                style: const TextStyle(color: AppColors.danger)),
+          return MeowEmptyState(
+            icon: Icons.error_outline_rounded,
+            title: 'Không tải được giao dịch',
+            message: '${snap.error}',
           );
         }
         if (!snap.hasData) {
@@ -81,12 +83,13 @@ class _TxList extends StatelessWidget {
         }
         final list = snap.data!;
         if (list.isEmpty) {
-          return Center(child: Text(empty, style: const TextStyle(color: AppColors.muted)));
+          return MeowEmptyState(
+              icon: Icons.account_balance_outlined, title: empty);
         }
         return ListView.separated(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           itemCount: list.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (_, i) => _TxCard(tx: list[i]),
         );
       },
@@ -137,7 +140,6 @@ class _TxCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MeowCard(
-      padding: const EdgeInsets.all(14),
       borderColor: tx.needsReview ? AppColors.warning : AppColors.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,14 +148,15 @@ class _TxCard extends StatelessWidget {
             children: [
               Text(formatMoney(tx.amount),
                   style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.brand)),
+                      fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.brand)),
               const Spacer(),
               Text(formatDateTime(tx.receivedAt),
                   style: const TextStyle(fontSize: 12, color: AppColors.muted)),
             ],
           ),
           const SizedBox(height: 4),
-          SelectableText('Nội dung: ${tx.content}', style: const TextStyle(fontSize: 13)),
+          SelectableText('Nội dung: ${tx.content}', style: const TextStyle(fontSize: 14)),
+          const SizedBox(height: 2),
           Text(
             [
               if (tx.gateway.isNotEmpty) tx.gateway,
@@ -166,7 +169,7 @@ class _TxCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text('Lý do: ${tx.reasonText}',
                 style: const TextStyle(
-                    fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.warning)),
+                    fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.warning)),
           ],
           if (!tx.needsReview) ...[
             const SizedBox(height: 6),
@@ -175,7 +178,7 @@ class _TxCard extends StatelessWidget {
               '${tx.resolvedByName != null ? ' · ${tx.resolvedByName}' : ''}'
               ' · ${formatDateTime(tx.resolvedAt)}'
               '${(tx.note ?? '').isNotEmpty ? '\nGhi chú: ${tx.note}' : ''}',
-              style: const TextStyle(fontSize: 12.5, color: AppColors.success),
+              style: const TextStyle(fontSize: 13, color: AppColors.success),
             ),
           ],
           if (tx.needsReview) ...[
@@ -185,7 +188,7 @@ class _TxCard extends StatelessWidget {
                 Expanded(
                   child: MeowSecondaryButton(
                     label: 'Đã xử lý',
-                    height: 42,
+                    height: 44,
                     onPressed: () => _dismiss(context),
                   ),
                 ),
@@ -193,7 +196,7 @@ class _TxCard extends StatelessWidget {
                 Expanded(
                   child: MeowPrimaryButton(
                     label: 'Gắn vào đơn',
-                    height: 42,
+                    height: 44,
                     onPressed: () => _attach(context),
                   ),
                 ),
@@ -237,16 +240,19 @@ class _AttachDialogState extends State<_AttachDialog> {
           const Text(
             'Đơn phải là đơn VietQR đang chờ thanh toán hoặc bị hủy do quá hạn. '
             'Đơn sẽ thành "đã thanh toán – chờ xác nhận".',
-            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+            style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4),
           ),
-          TextField(
+          const SizedBox(height: 16),
+          MeowFormField(
+            label: 'Mã đơn',
             controller: _code,
+            hintText: 'ON-ddMMyy-NNN',
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Mã đơn (ON-ddMMyy-NNN)'),
           ),
-          TextField(
+          const SizedBox(height: 14),
+          MeowFormField(
+            label: 'Ghi chú (không bắt buộc)',
             controller: _note,
-            decoration: const InputDecoration(labelText: 'Ghi chú (không bắt buộc)'),
           ),
         ],
       ),

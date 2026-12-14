@@ -10,7 +10,6 @@ import '../../services/staff_order_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/bottom_nav_bar.dart';
 import '../../widgets/chat_buttons.dart';
-import '../../widgets/count_badge.dart';
 import '../../widgets/meow_ui.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -53,167 +52,137 @@ class _ProfileScreenState extends State<ProfileScreen> {
         : (session.isLoading ? 'Đang tải...' : 'Người dùng');
     final isAdmin = session.isAdmin;
 
-    final menuItems = <_ProfileMenuItem>[
-      _ProfileMenuItem(
-        title: 'Thông tin tài khoản',
-        subtitle: 'Xem và sửa thông tin cá nhân',
-        icon: Icons.person_outline_rounded,
-        onTap: () {
-          if (uid != null) {
-            Navigator.pushNamed(context, '/thongtincanhan', arguments: uid);
-          }
-        },
-      ),
-      _ProfileMenuItem(
-        title: 'Lịch sử đơn hàng',
-        subtitle: isAdmin
-            ? 'Xem, in lại, hủy đơn của mọi nhân viên'
-            : 'Xem, in lại, hủy đơn của bạn',
-        icon: Icons.receipt_long_outlined,
-        onTap: () => Navigator.pushNamed(context, '/order_history'),
-      ),
-      _ProfileMenuItem(
-        title: 'Đổi mật khẩu',
-        subtitle: 'Cập nhật bảo mật tài khoản',
-        icon: Icons.lock_outline_rounded,
-        onTap: () => Navigator.pushNamed(context, '/change_password'),
-      ),
-      if (isAdmin) ...[
-        _ProfileMenuItem(
-          title: 'Quản lý sản phẩm',
-          subtitle: 'Thực đơn, công thức, giá niêm yết',
-          icon: Icons.local_cafe_outlined,
-          isAdminOnly: true,
-          onTap: () => Navigator.pushNamed(context, '/adminproduct'),
-        ),
-        _ProfileMenuItem(
-          title: 'Quản lý nhân viên',
-          subtitle: 'Danh sách nhân sự, tài khoản',
-          icon: Icons.people_outline_rounded,
-          isAdminOnly: true,
-          onTap: () => Navigator.pushNamed(context, '/staff_management'),
-        ),
-        _ProfileMenuItem(
-          title: 'Cài đặt quán',
-          subtitle: 'Vị trí, giờ nhận đơn online, phí giao',
-          icon: Icons.storefront_outlined,
-          isAdminOnly: true,
-          onTap: () => Navigator.pushNamed(context, '/shop_settings'),
-        ),
-        _ProfileMenuItem(
-          title: 'Giao dịch cần kiểm tra',
-          subtitle: 'Chuyển khoản VietQR không khớp đơn',
-          icon: Icons.account_balance_outlined,
-          isAdminOnly: true,
-          watchCount: PaymentReviewService.watchPendingCount,
-          onTap: () => Navigator.pushNamed(context, '/payment_reviews'),
-        ),
-        _ProfileMenuItem(
-          title: 'Cần hoàn tiền',
-          subtitle: 'Đơn đã trả trước bị hủy / bỏ món',
-          icon: Icons.currency_exchange_rounded,
-          isAdminOnly: true,
-          watchCount: StaffOrderService.watchPendingRefundCount,
-          onTap: () => Navigator.pushNamed(context, '/refunds'),
-        ),
-        _ProfileMenuItem(
-          title: 'Đối soát COD',
-          subtitle: 'Tiền thu hộ shipper đang giữ',
-          icon: Icons.payments_outlined,
-          isAdminOnly: true,
-          watchCount: CodService.watchHolderCount,
-          onTap: () => Navigator.pushNamed(context, '/cod_settlement'),
-        ),
-        _ProfileMenuItem(
-          title: 'Hiệu suất shipper',
-          subtitle: 'Lời mời, tỉ lệ từ chối, đơn giao',
-          icon: Icons.insights_rounded,
-          isAdminOnly: true,
-          onTap: () => Navigator.pushNamed(context, '/shipper_performance'),
-        ),
-        _ProfileMenuItem(
-          title: 'Quản lý banner',
-          subtitle: 'Hình ảnh quảng bá trang chủ',
-          icon: Icons.collections_outlined,
-          isAdminOnly: true,
-          onTap: () => Navigator.pushNamed(context, '/bannerManagement'),
-        ),
-      ],
-      _ProfileMenuItem(
-        title: 'Thống kê doanh thu',
-        subtitle: 'Báo cáo doanh thu & lịch sử đơn hàng',
-        icon: Icons.bar_chart_rounded,
-        hasLiveDot: true,
-        onTap: () => Navigator.pushNamed(context, '/statistics'),
-      ),
-      _ProfileMenuItem(
-        title: 'Quản lý bàn',
-        subtitle: 'Sơ đồ bàn và trạng thái phục vụ',
-        icon: Icons.table_bar_outlined,
-        onTap: () => Navigator.pushNamed(context, '/table_management'),
-      ),
-      _ProfileMenuItem(
-        title: 'Đăng Xuất',
-        subtitle: 'Thoát tài khoản khỏi thiết bị',
-        icon: Icons.logout_rounded,
-        isDanger: true,
-        onTap: _confirmLogout,
-      ),
-    ];
+    void open(String route, {Object? arguments}) =>
+        Navigator.pushNamed(context, route, arguments: arguments);
+    void openInfo() {
+      if (uid != null) open('/thongtincanhan', arguments: uid);
+    }
+
+    const gap = SizedBox(height: 12);
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      appBar: const MeowTabHeader(title: 'Tài khoản'),
       bottomNavigationBar: const BottomNavBar(currentIndex: 4),
-      body: SellerChatBubble(child: SafeArea(
-        child: RefreshIndicator(
-          color: AppColors.brand,
-          onRefresh: () async {},
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _ProfileHeroCard(
-                  avtUrl: user?.avtUrl,
-                  displayName: displayName,
-                  roleText: session.isLoading
-                      ? 'Đang tải...'
-                      : (user?.role.label ?? 'Nhân viên'),
-                  isAdmin: isAdmin,
-                  onEditAvatar: () {
-                    if (uid != null) {
-                      Navigator.pushNamed(
-                        context,
-                        '/thongtincanhan',
-                        arguments: uid,
-                      );
-                    }
-                  },
-                ),
-                const SizedBox(height: 22),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(
-                    'CHỨC NĂNG HỆ THỐNG',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF64748B),
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                for (final item in menuItems) ...[
-                  _ProfileMenuTile(item: item),
-                  const SizedBox(height: 10),
-                ],
-              ],
+      body: SellerChatBubble(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            _ProfileHeroCard(
+              avtUrl: user?.avtUrl,
+              displayName: displayName,
+              roleText: session.isLoading
+                  ? 'Đang tải...'
+                  : (user?.role.label ?? 'Nhân viên'),
+              isAdmin: isAdmin,
+              onEditAvatar: openInfo,
             ),
-          ),
+            const SizedBox(height: 16),
+            MeowActionGroup(title: 'Bán hàng', [
+              MeowAction(
+                icon: Icons.receipt_long_outlined,
+                title: 'Lịch sử đơn hàng',
+                subtitle: isAdmin
+                    ? 'Xem, in lại, hủy đơn của mọi nhân viên'
+                    : 'Xem, in lại, hủy đơn của bạn',
+                onTap: () => open('/order_history'),
+              ),
+              MeowAction(
+                icon: Icons.bar_chart_rounded,
+                title: 'Thống kê doanh thu',
+                subtitle: 'Báo cáo doanh thu và đơn hàng',
+                onTap: () => open('/statistics'),
+              ),
+              MeowAction(
+                icon: Icons.table_bar_outlined,
+                title: 'Quản lý bàn',
+                subtitle: 'Sơ đồ bàn và trạng thái phục vụ',
+                onTap: () => open('/table_management'),
+              ),
+            ]),
+            gap,
+            if (isAdmin) ...[
+              MeowActionGroup(title: 'Tiền và giao hàng', [
+                MeowAction(
+                  icon: Icons.account_balance_outlined,
+                  title: 'Giao dịch cần kiểm tra',
+                  subtitle: 'Chuyển khoản không khớp đơn',
+                  watchCount: PaymentReviewService.watchPendingCount,
+                  onTap: () => open('/payment_reviews'),
+                ),
+                MeowAction(
+                  icon: Icons.currency_exchange_rounded,
+                  title: 'Cần hoàn tiền',
+                  subtitle: 'Đơn đã trả trước bị hủy hoặc bỏ món',
+                  watchCount: StaffOrderService.watchPendingRefundCount,
+                  onTap: () => open('/refunds'),
+                ),
+                MeowAction(
+                  icon: Icons.payments_outlined,
+                  title: 'Đối soát COD',
+                  subtitle: 'Tiền thu hộ shipper đang giữ',
+                  watchCount: CodService.watchHolderCount,
+                  onTap: () => open('/cod_settlement'),
+                ),
+                MeowAction(
+                  icon: Icons.insights_rounded,
+                  title: 'Hiệu suất shipper',
+                  subtitle: 'Lời mời, tỉ lệ từ chối, đơn giao',
+                  onTap: () => open('/shipper_performance'),
+                ),
+              ]),
+              gap,
+              MeowActionGroup(title: 'Quản lý quán', [
+                MeowAction(
+                  icon: Icons.local_cafe_outlined,
+                  title: 'Quản lý sản phẩm',
+                  subtitle: 'Thực đơn, thành phần, giá bán',
+                  onTap: () => open('/adminproduct'),
+                ),
+                MeowAction(
+                  icon: Icons.people_outline_rounded,
+                  title: 'Quản lý nhân viên',
+                  subtitle: 'Tài khoản nhân viên và shipper',
+                  onTap: () => open('/staff_management'),
+                ),
+                MeowAction(
+                  icon: Icons.collections_outlined,
+                  title: 'Quản lý banner',
+                  subtitle: 'Hình ảnh quảng bá ở Trang chủ',
+                  onTap: () => open('/bannerManagement'),
+                ),
+                MeowAction(
+                  icon: Icons.storefront_outlined,
+                  title: 'Cài đặt quán',
+                  subtitle: 'Vị trí, giờ nhận đơn online, phí giao',
+                  onTap: () => open('/shop_settings'),
+                ),
+              ]),
+              gap,
+            ],
+            MeowActionGroup(title: 'Cá nhân', [
+              MeowAction(
+                icon: Icons.person_outline_rounded,
+                title: 'Thông tin tài khoản',
+                onTap: openInfo,
+              ),
+              MeowAction(
+                icon: Icons.lock_outline_rounded,
+                title: 'Đổi mật khẩu',
+                onTap: () => open('/change_password'),
+              ),
+            ]),
+            gap,
+            MeowActionGroup([
+              MeowAction(
+                icon: Icons.logout_rounded,
+                title: 'Đăng xuất',
+                danger: true,
+                onTap: _confirmLogout,
+              ),
+            ]),
+          ],
         ),
-      )),
+      ),
     );
   }
 }
@@ -350,7 +319,7 @@ class _ProfileHeroCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFFEEE6FF),
+                    color: Color(0xFFFFF3E3),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -398,136 +367,4 @@ class _ProfileHeroCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ProfileMenuTile extends StatelessWidget {
-  final _ProfileMenuItem item;
-
-  const _ProfileMenuTile({required this.item});
-
-  @override
-  Widget build(BuildContext context) {
-    final card = MeowCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      onTap: item.onTap,
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: item.isDanger ? AppColors.dangerSoft : AppColors.bg,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              item.icon,
-              size: 20,
-              color: item.isDanger ? AppColors.danger : AppColors.brand,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: item.isDanger
-                              ? AppColors.danger
-                              : AppColors.inkSlate,
-                        ),
-                      ),
-                    ),
-                    if (item.isAdminOnly) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.soft,
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: const Text(
-                          'Admin',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.brand,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  item.subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: item.isDanger
-                        ? const Color(0xFFFB7185)
-                        : AppColors.mutedLight,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (item.hasLiveDot) ...[
-            Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                color: Color(0xFF10B981),
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-          Icon(
-            Icons.chevron_right_rounded,
-            size: 20,
-            color: item.isDanger ? AppColors.danger : AppColors.mutedLight,
-          ),
-        ],
-      ),
-    );
-    final watch = item.watchCount;
-    return watch == null ? card : LiveCountBadge(watch: watch, child: card);
-  }
-}
-
-class _ProfileMenuItem {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final bool isAdminOnly;
-  final bool isDanger;
-  final bool hasLiveDot;
-
-  /// Số việc đang chờ → số đỏ ở góc phải thẻ; null = không có.
-  final Stream<int> Function()? watchCount;
-  final VoidCallback onTap;
-
-  const _ProfileMenuItem({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    this.isAdminOnly = false,
-    this.isDanger = false,
-    this.hasLiveDot = false,
-    this.watchCount,
-    required this.onTap,
-  });
 }

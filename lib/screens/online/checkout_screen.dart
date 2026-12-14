@@ -80,8 +80,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final user = context.watch<SessionProvider>().user;
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Thanh Toán'),
+      appBar: const MeowHeader(title: 'Thanh toán'),
       body: StreamBuilder<List<Address>>(
         stream: _addresses,
         builder: (context, snap) {
@@ -117,6 +116,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               if (blocker == null && !cart.allOrderable) {
                 blocker = cart.isEmpty
                     ? 'Giỏ hàng trống'
+                    : cart.lines.any((l) => l.needsTemperature)
+                    ? 'Có món chưa chọn nóng hoặc lạnh, quay lại giỏ để chọn'
                     : 'Có món không còn bán, quay lại giỏ để bỏ món đó';
               }
               if (blocker == null && address == null && snap.hasData) {
@@ -158,15 +159,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         const SizedBox(height: 12),
                         MeowCard(
                           padding: const EdgeInsets.all(16),
-                          child: TextField(
-                            controller: _note,
-                            maxLength: 200,
-                            minLines: 1,
-                            maxLines: 3,
-                            decoration: const InputDecoration(
-                              labelText: 'Ghi chú cho quán (không bắt buộc)',
-                              hintText: 'Ví dụ: gọi trước khi tới',
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Text('Ghi chú cho quán', style: meowSectionStyle),
+                              const SizedBox(height: 10),
+                              TextField(
+                                controller: _note,
+                                maxLength: 200,
+                                minLines: 1,
+                                maxLines: 3,
+                                style: const TextStyle(fontSize: 14),
+                                decoration: const InputDecoration(
+                                  hintText: 'Không bắt buộc, ví dụ: gọi trước khi tới',
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -203,7 +211,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     Expanded(
                                       child: Text(blocker,
                                           style: const TextStyle(
-                                              fontSize: 12.5, color: AppColors.danger)),
+                                              fontSize: 13, color: AppColors.danger)),
                                     ),
                                     if (fix != null)
                                       TextButton(onPressed: fix, child: Text(fixLabel!)),
@@ -212,8 +220,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               ),
                             MeowPrimaryButton(
                               label: calculating
-                                  ? 'ĐANG TÍNH QUÃNG ĐƯỜNG…'
-                                  : 'ĐẶT HÀNG • ${formatMoney(total)}',
+                                  ? 'Đang tính quãng đường…'
+                                  : 'Đặt hàng • ${formatMoney(total)}',
                               isLoading: _placing,
                               onPressed: (blocker == null && !calculating && !_placing)
                                   ? () => _place(address!)
@@ -236,13 +244,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   static String _km(double v) =>
       v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
 }
-
-const _title = TextStyle(
-  fontSize: 12,
-  fontWeight: FontWeight.w700,
-  color: Color(0xFF475569),
-  letterSpacing: 0.5,
-);
 
 class _AddressCard extends StatelessWidget {
   final Address? address;
@@ -267,7 +268,7 @@ class _AddressCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(child: Text('GIAO ĐẾN', style: _title)),
+              const Expanded(child: Text('Giao đến', style: meowSectionStyle)),
               TextButton(onPressed: onChange, child: Text(a == null ? 'Thêm' : 'Đổi')),
             ],
           ),
@@ -286,7 +287,7 @@ class _AddressCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               distance == null ? 'Đang tính quãng đường…' : 'Cách quán ${distance!.label}',
-              style: const TextStyle(fontSize: 12.5, color: AppColors.success),
+              style: const TextStyle(fontSize: 13, color: AppColors.success),
             ),
           ],
         ],
@@ -307,32 +308,14 @@ class _ItemsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('MÓN (${cart.totalItems})', style: _title),
+          Text('Món (${cart.totalItems})', style: meowSectionStyle),
           const SizedBox(height: 8),
           for (final l in cart.lines)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('${l.displayName} × ${l.quantity}',
-                            style: const TextStyle(fontWeight: FontWeight.w600)),
-                        if (l.note.isNotEmpty)
-                          Text(l.note,
-                              style: const TextStyle(
-                                  fontSize: 12,
-                                  fontStyle: FontStyle.italic,
-                                  color: AppColors.muted)),
-                      ],
-                    ),
-                  ),
-                  Text(formatMoney(l.lineTotal)),
-                ],
-              ),
+            MeowOrderLine(
+              name: l.displayName,
+              quantity: l.quantity,
+              note: l.note,
+              total: formatMoney(l.lineTotal),
             ),
         ],
       ),
@@ -358,13 +341,13 @@ class _PaymentCard extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(top: 8),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           onTap: () => onChanged(m),
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: selected ? AppColors.bg : AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
+              color: selected ? AppColors.soft : AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: selected ? AppColors.brand : AppColors.border,
                 width: selected ? 1.5 : 1,
@@ -380,13 +363,13 @@ class _PaymentCard extends StatelessWidget {
                     children: [
                       Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
                       Text(sub,
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                          style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                     ],
                   ),
                 ),
                 Icon(
                   selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                  color: selected ? AppColors.brand : AppColors.borderSubtle,
+                  color: selected ? AppColors.brand : AppColors.mutedLight,
                 ),
               ],
             ),
@@ -400,7 +383,7 @@ class _PaymentCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('THANH TOÁN', style: _title),
+          const Text('Cách thanh toán', style: meowSectionStyle),
           tile(PaymentMethod.cash, 'Tiền mặt khi nhận hàng (COD)',
               'Trả cho shipper khi nhận món', Icons.payments_outlined),
           tile(PaymentMethod.vietqr, 'Chuyển khoản VietQR',

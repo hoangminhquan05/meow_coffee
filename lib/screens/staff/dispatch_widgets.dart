@@ -147,7 +147,7 @@ class PickShipperSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Chọn shipper', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const Text('Chọn shipper', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               const Text('Đơn giao thẳng cho shipper này, không cần họ bấm Nhận.',
                   style: TextStyle(fontSize: 13, color: AppColors.muted)),
               const SizedBox(height: 8),
@@ -180,8 +180,10 @@ class PickShipperSheet extends StatelessWidget {
                               child: Text(s.name.isEmpty ? '?' : s.name[0].toUpperCase(),
                                   style: const TextStyle(color: AppColors.brand)),
                             ),
-                            title: Text(s.name),
+                            title: Text(s.name,
+                                style: const TextStyle(fontWeight: FontWeight.w700)),
                             subtitle: Text(
+                              style: const TextStyle(fontSize: 12, color: AppColors.muted),
                               'Đang giữ ${s.activeOrderIds.length}/$max đơn · '
                               '${s.isLocationStale(now) ? 'mất GPS' : 'có GPS'}'
                               '${s.liveOffer(now) != null ? ' · đang có lời mời' : ''}',

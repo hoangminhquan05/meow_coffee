@@ -83,27 +83,21 @@ class _UserInfoScreenState extends State<UserInfoScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: const MeowHeader(title: 'Thông Tin Cá Nhân'),
+      appBar: const MeowHeader(title: 'Thông tin cá nhân'),
       body: _isLoading
           ? const Center(
               child: CircularProgressIndicator(color: AppColors.brand),
             )
           : _errorMessage != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      _errorMessage!,
-                      style: const TextStyle(color: AppColors.danger),
-                    ),
-                  ),
+              ? MeowEmptyState(
+                  icon: Icons.person_off_outlined,
+                  title: _errorMessage!,
                 )
               : Column(
                   children: [
                     Expanded(
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -167,10 +161,9 @@ class _UserInfoScreenState extends State<UserInfoScreen> {
                                           : 'Không có tên',
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.inkSlate,
-                                        letterSpacing: -0.4,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.ink,
                                       ),
                                     ),
                                     const SizedBox(height: 6),
@@ -196,82 +189,48 @@ class _UserInfoScreenState extends State<UserInfoScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 20),
-                            const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 4),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'THÔNG TIN LIÊN HỆ & TÀI KHOẢN',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.mutedLight,
-                                      letterSpacing: 0.6,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Chi tiết',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.brand,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
                             const SizedBox(height: 12),
-                            _InfoFieldCard(
-                              icon: Icons.mail_outline_rounded,
-                              label: 'EMAIL',
-                              value: _user!.email.isNotEmpty
-                                  ? _user!.email
-                                  : 'Không có email',
-                            ),
-                            const SizedBox(height: 12),
-                            _InfoFieldCard(
-                              icon: Icons.phone_outlined,
-                              label: 'SỐ ĐIỆN THOẠI',
-                              value: _user!.phone.isNotEmpty
-                                  ? _user!.phone
-                                  : 'Không có số điện thoại',
-                            ),
-                            const SizedBox(height: 12),
-                            _InfoFieldCard(
-                              icon: Icons.badge_outlined,
-                              label: 'CHỨC VỤ TRONG HỆ THỐNG',
-                              value: _formatRole(_user!.role),
+                            MeowSection(
+                              title: 'Liên hệ và tài khoản',
+                              children: [
+                                _InfoRow(
+                                  icon: Icons.mail_outline_rounded,
+                                  label: 'Email',
+                                  value: _user!.email.isNotEmpty
+                                      ? _user!.email
+                                      : 'Không có email',
+                                ),
+                                const Divider(height: 20),
+                                _InfoRow(
+                                  icon: Icons.phone_outlined,
+                                  label: 'Số điện thoại',
+                                  value: _user!.phone.isNotEmpty
+                                      ? _user!.phone
+                                      : 'Không có số điện thoại',
+                                ),
+                                const Divider(height: 20),
+                                _InfoRow(
+                                  icon: Icons.badge_outlined,
+                                  label: 'Chức vụ',
+                                  value: _formatRole(_user!.role),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
                     ),
-                    Container(
-                      decoration: const BoxDecoration(
-                        color: AppColors.surface,
-                        border: Border(
-                          top: BorderSide(color: AppColors.borderSubtle),
-                        ),
-                      ),
-                      child: SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                          child: MeowPrimaryButton(
-                            label: 'Chỉnh sửa thông tin',
-                            icon: Icons.edit_outlined,
-                            onPressed: () {
-                              Navigator.pushNamed(
-                                context,
-                                '/editUserInfo',
-                                arguments: widget.userId,
-                              ).then((_) => _loadUser());
-                            },
-                          ),
-                        ),
+                    MeowBottomBar(
+                      child: MeowPrimaryButton(
+                        label: 'Chỉnh sửa thông tin',
+                        icon: Icons.edit_outlined,
+                        onPressed: () {
+                          Navigator.pushNamed(
+                            context,
+                            '/editUserInfo',
+                            arguments: widget.userId,
+                          ).then((_) => _loadUser());
+                        },
                       ),
                     ),
                   ],
@@ -280,60 +239,40 @@ class _UserInfoScreenState extends State<UserInfoScreen> {
   }
 }
 
-class _InfoFieldCard extends StatelessWidget {
+class _InfoRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
 
-  const _InfoFieldCard({
+  const _InfoRow({
     required this.icon,
     required this.label,
     required this.value,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return MeowCard(
-      padding: const EdgeInsets.all(16),
-      child: Row(
+  Widget build(BuildContext context) => Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.bg,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 20, color: AppColors.brand),
-          ),
-          const SizedBox(width: 14),
+          Icon(icon, size: 20, color: AppColors.brand),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.mutedLight,
-                    letterSpacing: 0.4,
-                  ),
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
                 ),
-                const SizedBox(height: 2),
                 Text(
                   value,
                   style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.inkSlate,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
                   ),
                 ),
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
+      );
 }

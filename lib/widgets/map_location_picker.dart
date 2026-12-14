@@ -86,7 +86,6 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: MeowHeader(title: widget.title),
       // Bản đồ chiếm phần trên; thanh xác nhận nằm riêng bên dưới để không
       // che nút GPS và phần ghi công nguồn bản đồ.

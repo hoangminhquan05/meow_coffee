@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../theme/app_theme.dart';
+import 'meow_ui.dart';
 
 /// Khoảng thời gian [from, to) theo ngày.
 class DayRange {
@@ -115,17 +116,15 @@ class DateRangeBar extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final e in presets.entries)
-              ChoiceChip(
-                label: Text(e.key),
+              MeowChoiceChip(
+                label: e.key,
                 selected: value == e.value,
-                selectedColor: AppColors.soft,
                 onSelected: (_) => _select(context, e.value),
               ),
-            ChoiceChip(
-              avatar: const Icon(Icons.date_range_outlined, size: 16),
-              label: const Text('Chọn ngày'),
+            MeowChoiceChip(
+              icon: Icons.date_range_outlined,
+              label: 'Chọn ngày',
               selected: isCustom,
-              selectedColor: AppColors.soft,
               onSelected: (_) => _pick(context),
             ),
           ],
@@ -133,7 +132,7 @@ class DateRangeBar extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           value.label,
-          style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.ink),
         ),
       ],
     );

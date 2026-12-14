@@ -80,7 +80,7 @@ class _ReasonSheetState extends State<_ReasonSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(widget.title,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               if (widget.message != null) ...[
                 const SizedBox(height: 6),
                 Text(widget.message!,

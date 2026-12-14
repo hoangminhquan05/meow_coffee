@@ -31,9 +31,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   _ChangePasswordStep _step = _ChangePasswordStep.email;
   String _generatedOtp = '';
   bool _isLoading = false;
-  bool _showCurrentPassword = false;
-  bool _showNewPassword = false;
-  bool _showConfirmPassword = false;
 
   static final _emailRegex = RegExp(r'^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$');
 
@@ -221,7 +218,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 'Đổi mật khẩu thành công',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
@@ -230,7 +227,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               const Text(
                 'Mật khẩu của bạn đã được cập nhật.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13.5, color: AppColors.muted),
+                style: TextStyle(fontSize: 14, color: AppColors.muted),
               ),
               const SizedBox(height: 20),
               MeowPrimaryButton(
@@ -259,34 +256,23 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         _ChangePasswordStep.password => 3,
       };
 
-  String get _headerTitle => switch (_step) {
-        _ChangePasswordStep.email => 'Xác Thực Email',
-        _ChangePasswordStep.otp => 'Xác Thực OTP',
-        _ChangePasswordStep.password => 'Đổi Mật Khẩu',
-      };
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: MeowHeader(title: _headerTitle),
+      appBar: const MeowHeader(title: 'Đổi mật khẩu'),
       body: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _VerificationProgressBar(currentStep: _stepIndex),
-              const SizedBox(height: 18),
-              if (_step == _ChangePasswordStep.email)
-                _buildEmailStep()
-              else if (_step == _ChangePasswordStep.otp)
-                _buildOtpStep()
-              else
-                _buildPasswordStep(),
-            ],
-          ),
+        child: MeowFormPage(
+          children: [
+            _VerificationProgressBar(currentStep: _stepIndex),
+            const SizedBox(height: 18),
+            if (_step == _ChangePasswordStep.email)
+              _buildEmailStep()
+            else if (_step == _ChangePasswordStep.otp)
+              _buildOtpStep()
+            else
+              _buildPasswordStep(),
+          ],
         ),
       ),
     );
@@ -297,13 +283,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const MeowEditorialHero(
-          eyebrow: 'BƯỚC 1 / 3',
-          title: 'Xác thực Email',
+          eyebrow: 'Bước 1/3',
+          title: 'Xác thực email',
           subtitle: 'Nhập email đã đăng ký tài khoản để nhận mã OTP bảo mật.',
         ),
         const SizedBox(height: 20),
         MeowFormField(
-          label: 'EMAIL',
+          label: 'Email',
           controller: _emailController,
           hintText: 'Nhập email đã đăng ký',
           keyboardType: TextInputType.emailAddress,
@@ -323,13 +309,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const MeowEditorialHero(
-          eyebrow: 'BƯỚC 2 / 3',
+          eyebrow: 'Bước 2/3',
           title: 'Xác thực OTP',
           subtitle: 'Nhập mã xác thực 6 chữ số đã được gửi đến email của bạn.',
         ),
         const SizedBox(height: 20),
         MeowFormField(
-          label: 'MÃ OTP',
+          label: 'Mã OTP',
           controller: _otpController,
           hintText: 'Nhập 6 chữ số OTP',
           keyboardType: TextInputType.number,
@@ -356,64 +342,16 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const MeowEditorialHero(
-          eyebrow: 'BƯỚC 3 / 3',
+          eyebrow: 'Bước 3/3',
           title: 'Đổi mật khẩu mới',
           subtitle: 'Nhập mật khẩu hiện tại và thiết lập mật khẩu mới.',
         ),
         const SizedBox(height: 20),
-        MeowFormField(
-          label: 'MẬT KHẨU HIỆN TẠI',
-          controller: _currentPasswordController,
-          hintText: '••••••••',
-          obscureText: !_showCurrentPassword,
-          suffixIcon: IconButton(
-            icon: Icon(
-              _showCurrentPassword
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
-              color: AppColors.muted,
-              size: 20,
-            ),
-            onPressed: () =>
-                setState(() => _showCurrentPassword = !_showCurrentPassword),
-          ),
-        ),
+        MeowPasswordField(label: 'Mật khẩu hiện tại', controller: _currentPasswordController),
         const SizedBox(height: 16),
-        MeowFormField(
-          label: 'MẬT KHẨU MỚI',
-          controller: _newPasswordController,
-          hintText: '••••••••',
-          obscureText: !_showNewPassword,
-          suffixIcon: IconButton(
-            icon: Icon(
-              _showNewPassword
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
-              color: AppColors.muted,
-              size: 20,
-            ),
-            onPressed: () =>
-                setState(() => _showNewPassword = !_showNewPassword),
-          ),
-        ),
+        MeowPasswordField(label: 'Mật khẩu mới', controller: _newPasswordController),
         const SizedBox(height: 16),
-        MeowFormField(
-          label: 'NHẬP LẠI MẬT KHẨU MỚI',
-          controller: _confirmPasswordController,
-          hintText: '••••••••',
-          obscureText: !_showConfirmPassword,
-          suffixIcon: IconButton(
-            icon: Icon(
-              _showConfirmPassword
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
-              color: AppColors.muted,
-              size: 20,
-            ),
-            onPressed: () =>
-                setState(() => _showConfirmPassword = !_showConfirmPassword),
-          ),
-        ),
+        MeowPasswordField(label: 'Nhập lại mật khẩu mới', controller: _confirmPasswordController),
         const SizedBox(height: 22),
         MeowPrimaryButton(
           label: 'Cập nhật mật khẩu',

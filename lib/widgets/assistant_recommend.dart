@@ -93,7 +93,7 @@ class _RecommendCardsState extends State<RecommendCards> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 4, 2),
               child: Text(note,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11.5,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12,
                       fontStyle: FontStyle.italic)),
             ),
           Padding(
@@ -131,7 +131,7 @@ class _TabChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: selected ? AppColors.brand : AppColors.soft,
+        color: selected ? AppColors.action : AppColors.soft,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),

@@ -257,7 +257,7 @@ class _RemoveItemSheetState extends State<_RemoveItemSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text('Bỏ ${item.displayName}',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               const Text('Chỉ bỏ món khi khách đã đồng ý.',
                   style: TextStyle(fontSize: 13, color: AppColors.muted)),
@@ -270,7 +270,7 @@ class _RemoveItemSheetState extends State<_RemoveItemSheet> {
                     icon: const Icon(Icons.remove_circle_outline),
                   ),
                   Text('$_qty / ${item.quantity}',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
                   IconButton(
                     onPressed:
                         _qty < widget.maxQuantity ? () => setState(() => _qty++) : null,
