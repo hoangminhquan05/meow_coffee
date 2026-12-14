@@ -42,10 +42,10 @@ void main() {
       BestSellerSection.pick(menu, ['d', 'c', 'gone', 'a']).map((p) => p.id),
       ['d', 'a'],
     );
-    final many = [for (var i = 0; i < 9; i++) _p('$i')];
+    final many = [for (var i = 0; i < 13; i++) _p('$i')];
     expect(
-      BestSellerSection.pick(many, [for (final p in many) p.id]).length,
-      BestSellerSection.maxItems,
+      BestSellerSection.pick(many, [for (final p in many) p.id]).map((p) => p.id),
+      [for (var i = 0; i < 10; i++) '$i'], // 10 món, giữ thứ tự bán nhiều → ít
     );
   });
 

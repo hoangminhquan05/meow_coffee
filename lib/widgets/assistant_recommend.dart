@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import '../services/assistant_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import 'menu_overlay.dart';
 
-/// Khối gợi ý món trong bong bóng trợ lý: 2 tab "Dành cho bạn" | "Bán chạy", mỗi tab ≤ 3 thẻ món.
+/// Khối gợi ý món trong bong bóng trợ lý: 2 tab "Dành cho bạn" | "Bán chạy", mỗi tab ≤ 5 thẻ món,
+/// cuối khối là nút "Xem menu" mở bảng menu phủ lên khung chat.
 ///
 /// Mở sẵn tab [RecommendTabs.defaultTab]; tab rỗng thì ẩn (còn 1 tab → không có nút chuyển).
 /// Tab đang chọn chỉ là trạng thái giao diện của tin nhắn này, không gửi lên server.
@@ -18,7 +20,11 @@ class RecommendCards extends StatefulWidget {
   /// Bấm thẻ món; mặc định mở trang chi tiết món.
   final void Function(RecommendItem item)? onOpen;
 
-  const RecommendCards({super.key, required this.tabs, this.showNote = false, this.onOpen});
+  /// Bấm "Xem menu"; mặc định mở [showMenuOverlay].
+  final VoidCallback? onMenu;
+
+  const RecommendCards(
+      {super.key, required this.tabs, this.showNote = false, this.onOpen, this.onMenu});
 
   @override
   State<RecommendCards> createState() => _RecommendCardsState();
@@ -90,6 +96,20 @@ class _RecommendCardsState extends State<RecommendCards> {
                   style: const TextStyle(color: AppColors.muted, fontSize: 11.5,
                       fontStyle: FontStyle.italic)),
             ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
+            child: OutlinedButton.icon(
+              key: const Key('recommend-menu'),
+              onPressed: widget.onMenu ?? () => showMenuOverlay(context),
+              icon: const Icon(Icons.menu_book_outlined, size: 17),
+              label: const Text('Xem menu'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.brand,
+                side: const BorderSide(color: AppColors.softBorder),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
         ],
       ),
     );
