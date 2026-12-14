@@ -38,3 +38,9 @@ Chỉ có 3 người thì dùng N1, N2, N3 (khóa chỉ còn 16 câu, hơi ít) 
 **Không phải câu của người dùng thật**: không gọi như vậy trong báo cáo, điểm luôn báo riêng với câu người thật (`N1.txt`…). Hai file trong `khoa/` Claude chưa đọc.
 Bản `-kho`: cùng phiếu B, yêu cầu gõ khó như khách thật (sai chính tả, tiếng địa phương, nói vòng, gộp ý); báo điểm thành dòng riêng.
 Có người thật gõ thì lưu vào `N2.txt`, `N3.txt`, `N4.txt` như bảng trên.
+
+## Cách chấm bài khóa
+
+`.venv\Scripts\python.exe scripts\run_sheets.py --model <model>` hỏi bot hết phiếu trong `khoa/`, rồi ghi `khoa/cham_<model>.html`.
+Người dùng tự mở trang này để chấm (không đưa nội dung cho Claude), bấm "Chép kết quả" để lấy số điểm và số thứ tự câu sai.
+Script không in nội dung câu ra màn hình và không cho một model chạy lần hai.
