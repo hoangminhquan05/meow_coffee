@@ -1,11 +1,11 @@
 {
-    "name": "meow_coffee",
-    "short_name": "meow_coffee",
+    "name": "Meow Coffee",
+    "short_name": "Meow Coffee",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FCF0DA",
+    "theme_color": "#FCF0DA",
+    "description": "Meow Coffee – đặt cà phê, trà và trà sữa",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
