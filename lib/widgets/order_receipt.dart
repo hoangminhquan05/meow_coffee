@@ -6,6 +6,7 @@ import '../models/order.dart';
 import '../providers/shop_settings_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import 'meow_ui.dart';
 
 /// Nội dung hóa đơn của một đơn (L7) – dùng ở dialog sau thanh toán
 /// và màn chi tiết đơn.
@@ -14,7 +15,7 @@ class OrderReceiptView extends StatelessWidget {
 
   const OrderReceiptView({super.key, required this.order});
 
-  static const _meta = TextStyle(fontSize: 12.5, color: AppColors.muted);
+  static const _meta = TextStyle(fontSize: 13, color: AppColors.muted);
 
   @override
   Widget build(BuildContext context) {
@@ -25,13 +26,12 @@ class OrderReceiptView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          shop.name.toUpperCase(),
+          shop.name,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.w800,
             color: AppColors.brand,
-            letterSpacing: 0.6,
           ),
         ),
         const SizedBox(height: 2),
@@ -42,7 +42,7 @@ class OrderReceiptView extends StatelessWidget {
           ].join('\n'),
           textAlign: TextAlign.center,
           style: const TextStyle(
-              fontSize: 11.5, color: AppColors.muted, height: 1.4),
+              fontSize: 12, color: AppColors.muted, height: 1.4),
         ),
         const SizedBox(height: 12),
         // Mã đơn to, dễ đọc khi gọi khách lấy món.
@@ -50,25 +50,23 @@ class OrderReceiptView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             color: order.isCancelled ? AppColors.dangerSoft : AppColors.soft,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
             children: [
               Text(
-                order.isCancelled ? 'MÃ ĐƠN · ĐÃ HỦY' : 'MÃ ĐƠN',
+                order.isCancelled ? 'Mã đơn · Đã hủy' : 'Mã đơn',
                 style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
                   color: order.isCancelled ? AppColors.danger : AppColors.muted,
                 ),
               ),
               Text(
                 order.orderCode,
                 style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
                   color: order.isCancelled ? AppColors.danger : AppColors.brand,
                 ),
               ),
@@ -84,53 +82,18 @@ class OrderReceiptView extends StatelessWidget {
           child: Divider(height: 1, color: AppColors.border),
         ),
         for (final item in order.items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${item.displayName} × ${item.quantity}',
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                      if (item.note.isNotEmpty)
-                        Text(
-                          item.note,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontStyle: FontStyle.italic,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  formatMoney(item.lineTotal),
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.ink,
-                  ),
-                ),
-              ],
-            ),
+          MeowOrderLine(
+            name: item.displayName,
+            quantity: item.quantity,
+            note: item.note,
+            total: formatMoney(item.lineTotal),
           ),
         if (order.note.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
             'Ghi chú đơn: ${order.note}',
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: 13,
               fontStyle: FontStyle.italic,
               color: AppColors.inkSlate,
             ),
@@ -146,7 +109,7 @@ class OrderReceiptView extends StatelessWidget {
             const Text(
               'Tổng cộng',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: AppColors.ink,
               ),
@@ -154,7 +117,7 @@ class OrderReceiptView extends StatelessWidget {
             Text(
               formatMoney(order.total),
               style: const TextStyle(
-                fontSize: 19,
+                fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: AppColors.brand,
               ),
@@ -168,22 +131,10 @@ class OrderReceiptView extends StatelessWidget {
           Text('Nội dung CK: ${order.paymentRef}', style: _meta),
         if (order.isCancelled) ...[
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.dangerSoft,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              'Đã hủy bởi ${order.cancelledBy?.name ?? ''} lúc '
-              '${formatDateTime(order.cancelledAt)}\n'
-              'Lý do: ${order.cancelReason ?? ''}',
-              style: const TextStyle(
-                fontSize: 12.5,
-                color: AppColors.danger,
-                height: 1.4,
-              ),
-            ),
+          MeowNotice(
+            'Đã hủy bởi ${order.cancelledBy?.name ?? ''} lúc '
+            '${formatDateTime(order.cancelledAt)}\n'
+            'Lý do: ${order.cancelReason ?? ''}',
           ),
         ],
       ],

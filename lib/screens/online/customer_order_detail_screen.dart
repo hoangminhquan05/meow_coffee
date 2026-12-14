@@ -806,7 +806,7 @@ class _ItemsCard extends StatelessWidget {
             Text(v,
                 style: TextStyle(
                     fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                    fontSize: bold ? 17 : 14,
+                    fontSize: bold ? 16 : 14,
                     color: bold ? AppColors.brand : AppColors.ink)),
           ],
         ),

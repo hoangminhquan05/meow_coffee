@@ -108,9 +108,8 @@ class _HeldOrdersState extends State<HeldOrders> {
           children: [
             Expanded(
               child: Text(
-                'ĐƠN ĐANG GIỮ (${widget.orderIds.length})',
-                style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted),
+                'Đơn đang giữ (${widget.orderIds.length})',
+                style: meowSectionStyle,
               ),
             ),
             if (ready.length >= 2)
@@ -123,16 +122,16 @@ class _HeldOrdersState extends State<HeldOrders> {
         ),
         const SizedBox(height: 6),
         if (widget.orderIds.isEmpty)
-          const MeowCard(
-            padding: EdgeInsets.all(16),
-            child: Text('Chưa có đơn nào. Khi có đơn mới, lời mời sẽ hiện toàn màn hình.',
-                style: TextStyle(color: AppColors.inkSlate)),
+          const MeowEmptyState.inList(
+            icon: Icons.delivery_dining_rounded,
+            title: 'Chưa có đơn nào',
+            message: 'Khi có đơn mới, lời mời sẽ hiện toàn màn hình.',
           ),
         if (list.length > 1)
           const Padding(
             padding: EdgeInsets.only(bottom: 6),
             child: Text('Thứ tự giao gợi ý (lộ trình ngắn nhất từ quán):',
-                style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                style: TextStyle(fontSize: 12, color: AppColors.ink)),
           ),
         for (var i = 0; i < list.length; i++)
           Padding(
@@ -155,76 +154,70 @@ class _HeldOrderCard extends StatelessWidget {
     final collect = order.amountToCollect;
     final delivering = order.status == OrderStatus.delivering;
     return MeowCard(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(context).pushNamed('/shipper_order', arguments: order.id),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              if (index != null) ...[
-                CircleAvatar(
-                  radius: 14,
-                  backgroundColor: AppColors.brand,
-                  child: Text('$index',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.all(14),
+      onTap: () => Navigator.of(context).pushNamed('/shipper_order', arguments: order.id),
+      child: Row(
+        children: [
+          if (index != null) ...[
+            CircleAvatar(
+              radius: 14,
+              backgroundColor: AppColors.brand,
+              child: Text('$index',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+            ),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Text(order.orderCode, style: const TextStyle(fontWeight: FontWeight.w900)),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: delivering ? AppColors.soft : AppColors.warningSoft,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(delivering ? 'Đang giao' : 'Chờ lấy hàng',
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: delivering ? AppColors.brand : AppColors.warning)),
-                        ),
-                        const Spacer(),
-                        // Khách nhắn chưa đọc.
-                        Builder(builder: (context) {
-                          final unread = context.select<ChatProvider, int>(
-                              (c) => c.unreadOf(ChatRef.order(order.id)));
-                          if (unread == 0) return const SizedBox.shrink();
-                          return CountBadge(
-                            count: unread,
-                            child: const Icon(Icons.chat_bubble_rounded,
-                                size: 20, color: AppColors.brand),
-                          );
-                        }),
-                      ],
+                    Text(order.orderCode, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: delivering ? AppColors.soft : AppColors.warningSoft,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(delivering ? 'Đang giao' : 'Chờ lấy hàng',
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: delivering ? AppColors.brand : AppColors.warning)),
                     ),
-                    const SizedBox(height: 4),
-                    Text(order.delivery?.addressText ?? '',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppColors.inkSlate, height: 1.3)),
-                    const SizedBox(height: 4),
-                    Text(
-                      collect > 0 ? 'Thu ${formatMoney(collect)}' : 'Đã trả trước',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: collect > 0 ? AppColors.warning : AppColors.success),
-                    ),
+                    const Spacer(),
+                    // Khách nhắn chưa đọc.
+                    Builder(builder: (context) {
+                      final unread = context.select<ChatProvider, int>(
+                          (c) => c.unreadOf(ChatRef.order(order.id)));
+                      if (unread == 0) return const SizedBox.shrink();
+                      return CountBadge(
+                        count: unread,
+                        child: const Icon(Icons.chat_bubble_rounded,
+                            size: 20, color: AppColors.brand),
+                      );
+                    }),
                   ],
                 ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-            ],
+                const SizedBox(height: 4),
+                Text(order.delivery?.addressText ?? '',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppColors.inkSlate, height: 1.3)),
+                const SizedBox(height: 4),
+                Text(
+                  collect > 0 ? 'Thu ${formatMoney(collect)}' : 'Đã trả trước',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: collect > 0 ? AppColors.warning : AppColors.success),
+                ),
+              ],
+            ),
           ),
-        ),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.mutedLight),
+        ],
       ),
     );
   }

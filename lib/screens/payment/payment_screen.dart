@@ -112,8 +112,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               const Text(
                 'Thu tiền mặt',
                 style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.muted,
                 ),
               ),
@@ -122,8 +121,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
               Text(
                 'Thu: ${formatMoney(total)}',
                 style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
                   color: AppColors.brand,
                 ),
               ),
@@ -218,13 +217,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final session = context.watch<SessionProvider>();
 
     return Scaffold(
-      appBar: const MeowHeader(title: 'Thanh Toán'),
+      appBar: const MeowHeader(title: 'Thanh toán'),
       body: cart.isEmpty
-          ? const Center(
-              child: Text(
-                'Giỏ hàng trống',
-                style: TextStyle(color: AppColors.muted),
-              ),
+          ? const MeowEmptyState(
+              icon: Icons.shopping_bag_outlined,
+              title: 'Giỏ hàng trống',
             )
           : Column(
               children: [
@@ -238,16 +235,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         const SizedBox(height: 14),
                         _buildOrderInfoCard(cart),
                         const SizedBox(height: 14),
-                        _buildPaymentMethodCard(),
-                        const SizedBox(height: 10),
-                        Text(
-                          'Thu ngân: ${session.user?.name ?? ''}',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.muted,
-                          ),
-                        ),
+                        _buildPaymentMethodCard(session.user?.name ?? ''),
                       ],
                     ),
                   ),
@@ -260,23 +248,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 
-  static const _sectionTitle = TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w700,
-    color: AppColors.muted,
-    letterSpacing: 0.5,
-  );
-
   Widget _buildItemsCard(CartProvider cart) {
     return MeowCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('CHI TIẾT ĐƠN HÀNG', style: _sectionTitle),
+              const Text('Món', style: meowSectionStyle),
               Text(
                 '${cart.totalItems} món',
                 style: const TextStyle(
@@ -292,45 +273,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
             child: Divider(height: 1, color: AppColors.border),
           ),
           for (final item in cart.items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${item.displayName} × ${item.quantity}',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.inkSlate,
-                          ),
-                        ),
-                        if (item.note.isNotEmpty)
-                          Text(
-                            item.note,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontStyle: FontStyle.italic,
-                              color: AppColors.muted,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    formatMoney(item.lineTotal),
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.brand,
-                    ),
-                  ),
-                ],
-              ),
+            MeowOrderLine(
+              name: item.displayName,
+              quantity: item.quantity,
+              note: item.note,
+              total: formatMoney(item.lineTotal),
             ),
         ],
       ),
@@ -340,11 +287,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Widget _buildOrderInfoCard(CartProvider cart) {
     final isDineIn = cart.fulfillment == Fulfillment.dineIn;
     return MeowCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('LOẠI ĐƠN', style: _sectionTitle),
+          const Text('Loại đơn', style: meowSectionStyle),
           const SizedBox(height: 10),
           SegmentedButton<Fulfillment>(
             segments: const [
@@ -364,7 +311,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ),
           if (isDineIn) ...[
             const SizedBox(height: 16),
-            const Text('SỐ BÀN *', style: _sectionTitle),
+            const Text('Số bàn *', style: meowLabelStyle),
             const SizedBox(height: 8),
             StreamBuilder<List<TableModel>>(
               stream: _tablesStream,
@@ -388,17 +335,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   runSpacing: 8,
                   children: [
                     for (final t in tables)
-                      ChoiceChip(
-                        label: Text('Bàn ${t.tableNumber}'),
+                      MeowChoiceChip(
+                        label: 'Bàn ${t.tableNumber}',
                         selected: cart.tableNumber == t.tableNumber,
                         onSelected: (_) => cart.setTableNumber(t.tableNumber),
-                        selectedColor: AppColors.soft,
-                        labelStyle: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: cart.tableNumber == t.tableNumber
-                              ? AppColors.brand
-                              : AppColors.ink,
-                        ),
                       ),
                   ],
                 );
@@ -413,7 +353,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             ],
           ],
           const SizedBox(height: 16),
-          const Text('GHI CHÚ ĐƠN', style: _sectionTitle),
+          const Text('Ghi chú đơn', style: meowLabelStyle),
           const SizedBox(height: 8),
           TextField(
             controller: _noteController,
@@ -421,32 +361,20 @@ class _PaymentScreenState extends State<PaymentScreen> {
             minLines: 1,
             maxLines: 3,
             textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              hintText: 'Ví dụ: khách chờ ở cửa',
-              filled: true,
-              fillColor: AppColors.bg,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-            ),
+            decoration: const InputDecoration(hintText: 'Ví dụ: khách chờ ở cửa'),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPaymentMethodCard() {
+  Widget _buildPaymentMethodCard(String cashier) {
     return MeowCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('PHƯƠNG THỨC THANH TOÁN', style: _sectionTitle),
+          const Text('Phương thức thanh toán', style: meowSectionStyle),
           const SizedBox(height: 10),
           _PaymentMethodTile(
             title: 'Tiền mặt',
@@ -463,58 +391,46 @@ class _PaymentScreenState extends State<PaymentScreen> {
             selected: _method == PaymentMethod.vietqr,
             onTap: () => setState(() => _method = PaymentMethod.vietqr),
           ),
+          const SizedBox(height: 12),
+          Text(
+            'Thu ngân: $cashier',
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildBottomBar(CartProvider cart) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.borderSubtle)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+    return MeowBottomBar(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Tổng thanh toán',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  Text(
-                    formatMoney(cart.total),
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.brand,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              MeowPrimaryButton(
-                label: cart.isReadyToPay
-                    ? 'XÁC NHẬN THANH TOÁN'
-                    : 'CHỌN BÀN ĐỂ THANH TOÁN',
-                isLoading: _isSubmitting,
-                onPressed: cart.isReadyToPay && !_isSubmitting
-                    ? _onConfirmPressed
-                    : null,
+              const Text('Tổng thanh toán', style: meowSectionStyle),
+              Text(
+                formatMoney(cart.total),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.brand,
+                ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 10),
+          MeowPrimaryButton(
+            label: cart.isReadyToPay
+                ? 'Xác nhận thanh toán'
+                : 'Chọn bàn để thanh toán',
+            isLoading: _isSubmitting,
+            onPressed: cart.isReadyToPay && !_isSubmitting
+                ? _onConfirmPressed
+                : null,
+          ),
+        ],
       ),
     );
   }
@@ -572,8 +488,8 @@ class _VietQrDialogState extends State<_VietQrDialog> {
             const Text(
               'Thanh toán VietQR',
               style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
                 color: AppColors.ink,
               ),
             ),
@@ -603,7 +519,7 @@ class _VietQrDialogState extends State<_VietQrDialog> {
             Text(
               formatMoney(widget.total),
               style: const TextStyle(
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: AppColors.brand,
               ),
@@ -612,13 +528,13 @@ class _VietQrDialogState extends State<_VietQrDialog> {
             Text(
               'Nội dung: ${widget.paymentRef}',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+              style: const TextStyle(fontSize: 13, color: AppColors.muted),
             ),
             const SizedBox(height: 6),
             const Text(
               'Kiểm tra app ngân hàng của quán thấy tiền về đúng số tiền rồi mới bấm "Đã nhận tiền".',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11.5, color: AppColors.mutedLight),
+              style: TextStyle(fontSize: 12, color: AppColors.mutedLight),
             ),
             const SizedBox(height: 18),
             MeowPrimaryButton(
@@ -658,13 +574,13 @@ class _PaymentMethodTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
           color: selected ? AppColors.bg : AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: selected ? AppColors.brand : AppColors.border,
             width: selected ? 1.5 : 1,
@@ -701,7 +617,7 @@ class _PaymentMethodTile extends StatelessWidget {
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       color: AppColors.muted,
                     ),
                   ),

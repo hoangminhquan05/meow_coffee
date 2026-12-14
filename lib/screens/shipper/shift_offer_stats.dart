@@ -105,8 +105,7 @@ class _ShiftOfferStatsState extends State<ShiftOfferStats> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('LỜI MỜI TRONG CA NÀY',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
+              const Text('Lời mời trong ca này', style: meowSectionStyle),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -120,13 +119,13 @@ class _ShiftOfferStatsState extends State<ShiftOfferStats> {
                 const Padding(
                   padding: EdgeInsets.only(top: 8),
                   child: Text('Bắt đầu ca để nhận lời mời.',
-                      style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                      style: TextStyle(fontSize: 13, color: AppColors.muted)),
                 ),
               if (note != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(note,
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: color)),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)),
                 ),
             ],
           ),
@@ -145,7 +144,7 @@ class _ShiftOfferStatsState extends State<ShiftOfferStats> {
             : warn
                 ? AppColors.warningSoft
                 : AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: warn ? Colors.transparent : AppColors.border),
       ),
       child: Column(
@@ -181,7 +180,7 @@ class _ShiftOfferStatsState extends State<ShiftOfferStats> {
   Widget _num(String value, String label, Color color) => Expanded(
         child: Column(
           children: [
-            Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: color)),
+            Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
             Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
           ],
         ),
