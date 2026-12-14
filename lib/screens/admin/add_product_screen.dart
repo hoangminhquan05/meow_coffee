@@ -6,11 +6,10 @@ import '../../config/env_config.dart';
 import '../../core/firestore_paths.dart';
 import '../../models/product.dart';
 import '../../services/cloudinary_service.dart';
-import '../../theme/app_theme.dart';
 import '../../widgets/meow_ui.dart';
 import '../../widgets/price_inputs.dart';
 import '../../widgets/product_attributes_inputs.dart';
-import '../../widgets/picked_image.dart';
+import '../../widgets/product_form.dart';
 
 class AddProductScreen extends StatefulWidget {
   const AddProductScreen({super.key});
@@ -113,114 +112,22 @@ class _AddProductScreenState extends State<AddProductScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const MeowHeader(title: 'Thêm Sản Phẩm'),
-      body: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'ẢNH SẢN PHẨM',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.muted,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              // Khung vuông, rộng bằng ô nhập bên dưới (khung ngang sẽ cắt mất ảnh).
-              MeowCard(
-                color: AppColors.soft,
-                borderRadius: 24,
-                padding: EdgeInsets.zero,
-                onTap: _isUploading ? null : _pickImage,
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: _isUploading
-                      ? const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            CircularProgressIndicator(color: AppColors.brand),
-                            SizedBox(height: 10),
-                            Text(
-                              'Đang tải lên...',
-                              style: TextStyle(color: AppColors.brand),
-                            ),
-                          ],
-                        )
-                      : _pickedImage != null
-                      ? PickedImage(
-                          file: _pickedImage!,
-                          width: double.infinity,
-                          height: double.infinity,
-                          fit: BoxFit.cover,
-                        )
-                      : const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.add_photo_alternate_outlined,
-                              size: 36,
-                              color: AppColors.brand,
-                            ),
-                            SizedBox(height: 10),
-                            Text(
-                              'Chọn ảnh sản phẩm',
-                              style: TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.brand,
-                              ),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Nhấn để chọn ảnh từ thư viện',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              MeowFormField(
-                label: 'TÊN SẢN PHẨM *',
-                controller: _nameController,
-                hintText: 'Nhập tên sản phẩm',
-              ),
-              const SizedBox(height: 16),
-              PriceInputs(controller: _price),
-              const SizedBox(height: 16),
-              MeowFormField(
-                label: 'DANH MỤC *',
-                controller: _categoryController,
-                hintText: 'Cà phê, Trà, Bánh...',
-              ),
-              const SizedBox(height: 16),
-              MeowFormField(
-                label: 'MÔ TẢ SẢN PHẨM *',
-                controller: _descriptionController,
-                hintText: 'Nhập mô tả sản phẩm',
-                maxLines: 3,
-              ),
-              const SizedBox(height: 16),
-              ProductAttributesInputs(
-                controller: _attrs,
-                enabled: !_isUploading,
-              ),
-              const SizedBox(height: 22),
-              MeowPrimaryButton(
-                label: 'Thêm sản phẩm',
-                isLoading: _isUploading,
-                onPressed: _submitProduct,
-              ),
-            ],
-          ),
+      appBar: const MeowHeader(title: 'Thêm sản phẩm'),
+      body: ProductForm(
+        name: _nameController,
+        category: _categoryController,
+        description: _descriptionController,
+        price: _price,
+        attributes: _attrs,
+        pickedImage: _pickedImage,
+        busy: _isUploading,
+        onPickImage: _pickImage,
+      ),
+      bottomNavigationBar: MeowBottomBar(
+        child: MeowPrimaryButton(
+          label: 'Thêm sản phẩm',
+          isLoading: _isUploading,
+          onPressed: _submitProduct,
         ),
       ),
     );

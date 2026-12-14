@@ -149,6 +149,18 @@ class AppTheme {
         ),
       ),
       dividerTheme: const DividerThemeData(color: AppColors.border),
+      // Mặc định của Material là 16: dòng danh sách, ô nhập, ô chọn.
+      textTheme: const TextTheme(
+        bodyLarge: TextStyle(fontSize: 14, letterSpacing: 0),
+        bodyMedium: TextStyle(fontSize: 14, letterSpacing: 0),
+        titleMedium: TextStyle(fontSize: 14, letterSpacing: 0),
+      ),
+      datePickerTheme: const DatePickerThemeData(
+        headerHeadlineStyle: TextStyle(
+            fontFamily: fontFamily, fontSize: 18, fontWeight: FontWeight.w700),
+        rangePickerHeaderHeadlineStyle: TextStyle(
+            fontFamily: fontFamily, fontSize: 18, fontWeight: FontWeight.w700),
+      ),
       tabBarTheme: const TabBarThemeData(
         dividerColor: AppColors.border,
         labelStyle: TextStyle(
@@ -164,6 +176,18 @@ class AppTheme {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
+        titleTextStyle: const TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: AppColors.ink,
+        ),
+        contentTextStyle: const TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14,
+          color: AppColors.ink,
+          height: 1.4,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
         ),

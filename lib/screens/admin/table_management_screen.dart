@@ -109,20 +109,20 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
 
         return Scaffold(
           appBar: MeowHeader(
-            title: 'Quản Lý Bàn',
+            title: 'Quản lý bàn',
             trailing: isAdmin
                 ? MeowCircleIconButton(
                     icon: Icons.add_rounded,
+                    backgroundColor: AppColors.surface,
                     onTap: () => _showAddOrEditDialog(tables),
                   )
                 : null,
           ),
           body: snapshot.hasError
-              ? Center(
-                  child: Text(
-                    'Lỗi khi tải dữ liệu bàn: ${snapshot.error}',
-                    style: const TextStyle(color: AppColors.danger),
-                  ),
+              ? MeowEmptyState(
+                  icon: Icons.error_outline_rounded,
+                  title: 'Không tải được danh sách bàn',
+                  message: '${snapshot.error}',
                 )
               : !snapshot.hasData
                   ? const Center(
@@ -132,7 +132,7 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
                       children: [
                         Expanded(
                           child: ListView(
-                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                             children: [
                               const MeowCard(
                                 child: MeowEditorialHero(
@@ -141,16 +141,11 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
                                       'Chạm vào bàn để đổi trạng thái Trống / Bận.',
                                 ),
                               ),
-                              const SizedBox(height: 18),
+                              const SizedBox(height: 12),
                               if (tables.isEmpty)
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 36),
-                                  child: Center(
-                                    child: Text(
-                                      'Chưa có bàn nào',
-                                      style: TextStyle(color: AppColors.muted),
-                                    ),
-                                  ),
+                                const MeowEmptyState.inList(
+                                  icon: Icons.table_bar_outlined,
+                                  title: 'Chưa có bàn nào',
                                 )
                               else
                                 GridView.builder(
@@ -159,8 +154,8 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
                                   gridDelegate:
                                       const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 2,
-                                    crossAxisSpacing: 14,
-                                    mainAxisSpacing: 14,
+                                    crossAxisSpacing: 12,
+                                    mainAxisSpacing: 12,
                                     childAspectRatio: 1.25,
                                   ),
                                   itemCount: tables.length,
@@ -249,7 +244,7 @@ class _TableCard extends StatelessWidget {
                 child: Text(
                   table.status.label,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: color,
                   ),
@@ -263,14 +258,14 @@ class _TableCard extends StatelessWidget {
               Text(
                 table.displayName,
                 style: const TextStyle(
-                  fontSize: 17,
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: AppColors.ink,
                 ),
               ),
               Text(
                 '${table.seats} ghế',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                style: const TextStyle(fontSize: 13, color: AppColors.muted),
               ),
             ],
           ),
@@ -298,15 +293,7 @@ class _SelectedTableBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEmpty = table.status == TableStatus.available;
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.borderSubtle)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+    return MeowBottomBar(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -355,8 +342,6 @@ class _SelectedTableBar extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }
@@ -417,21 +402,21 @@ class _AddOrEditTableDialogState extends State<_AddOrEditTableDialog> {
             Text(
               isNew ? 'Thêm bàn mới' : 'Chỉnh sửa bàn',
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 16,
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
               ),
             ),
             const SizedBox(height: 16),
             MeowFormField(
-              label: 'SỐ BÀN',
+              label: 'Số bàn',
               controller: _numberController,
               hintText: 'Ví dụ: 5',
               keyboardType: TextInputType.number,
             ),
             const SizedBox(height: 14),
             MeowFormField(
-              label: 'SỐ GHẾ',
+              label: 'Số ghế',
               controller: _seatsController,
               hintText: 'Ví dụ: 4',
               keyboardType: TextInputType.number,

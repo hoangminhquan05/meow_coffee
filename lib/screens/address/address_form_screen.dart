@@ -344,7 +344,7 @@ class _UnitPickerSheetState<T extends AdminUnit> extends State<_UnitPickerSheet<
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: Text(
                 widget.title,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
             ),
             Padding(

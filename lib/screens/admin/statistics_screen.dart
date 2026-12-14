@@ -172,25 +172,39 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   Widget _panel(String title, List<Widget> children) => Padding(
     padding: const EdgeInsets.only(top: 12),
-    child: MeowCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          ...children,
-        ],
-      ),
+    child: DefaultTextStyle.merge(
+      style: const TextStyle(fontSize: 13, height: 1.45),
+      child: MeowSection(title: title, children: children),
     ),
   );
 
+  static const _noteStyle =
+      TextStyle(fontSize: 12, color: AppColors.muted, height: 1.4);
+
   Widget _link(String text, VoidCallback onTap) => Material(
     color: Colors.transparent,
-    child: ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(text),
-      trailing: const Icon(Icons.chevron_right_rounded),
+    child: InkWell(
       onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                  height: 1.4,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.brand),
+          ],
+        ),
+      ),
     ),
   );
 
@@ -217,9 +231,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               children: [
                 Text(
                   'Đơn đã hủy: ${stats.cancelledCount} · ${range.label}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: meowSectionStyle,
                 ),
-                const Text('Theo bộ lọc ngày, kênh và nhân viên đang chọn'),
+                const SizedBox(height: 2),
+                const Text(
+                  'Theo bộ lọc ngày, kênh và nhân viên đang chọn',
+                  style: _noteStyle,
+                ),
+                const SizedBox(height: 8),
                 for (final g in CancelGroup.values)
                   _link(
                     '${g.label}: ${stats.cancellations[g] ?? 0}${g == CancelGroup.abandoned ? ' (không tính vào đơn hủy)' : ''}',
@@ -228,12 +247,19 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       Navigator.pop(sheet);
                     },
                   ),
-                const Text('Lý do phổ biến'),
+                if (stats.cancelReasons.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text('Lý do phổ biến', style: meowLabelStyle),
+                  const SizedBox(height: 4),
+                ],
                 for (final reason
                     in (stats.cancelReasons.entries.toList()
                           ..sort((a, b) => b.value.compareTo(a.value)))
                         .take(3))
-                  Text('${reason.key}: ${reason.value}'),
+                  Text(
+                    '${reason.key}: ${reason.value}',
+                    style: const TextStyle(fontSize: 13, height: 1.5),
+                  ),
               ],
             ),
           ),
@@ -297,7 +323,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     final online = _channel != OrderChannel.inStore;
     return Scaffold(
       appBar: MeowHeader(
-        title: session.isAdmin ? 'Thống Kê Doanh Thu' : 'Doanh Thu Của Tôi',
+        title: session.isAdmin ? 'Thống kê doanh thu' : 'Doanh thu của tôi',
       ),
       body: RefreshIndicator(
         onRefresh: _reload,
@@ -305,109 +331,126 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            if (session.isSeller && !session.isAdmin)
-              const Text(
-                'Đơn online được tính khi xác nhận bằng bản cập nhật mới; lịch sử cũ có thể chưa đầy đủ.',
-                style: TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
             if (session.isAdmin) ...[
               if (_refundLoading) const LinearProgressIndicator(),
-              if (_refundError != null)
-                Text(
+              if (_refundError != null) ...[
+                MeowNotice(
                   '$_refundError${_refunds != null ? ' — đang giữ dữ liệu cũ' : ''}',
-                  style: const TextStyle(color: AppColors.danger),
                 ),
-              if (refundOrders.isNotEmpty)
-                _panel('TOÀN QUÁN — KHÔNG THEO BỘ LỌC', [
-                  _link(
-                    '${refundOrders.length} đơn chờ hoàn · ${formatMoney(refundTotal)}${badRefunds.isEmpty ? '' : ' (chưa đầy đủ)'}',
-                    () => _open('/refunds'),
-                  ),
-                ]),
-              if (_refunds != null)
-                Text(
-                  'Khoản chờ hoàn cập nhật lúc ${formatDateTime(_refunds!.loadedAt)}',
-                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
-                ),
-            ],
-            DateRangeBar(
-              value: _range,
-              maxDays: 92,
-              onChanged: (r) {
-                setState(() {
-                  _range = r;
-                  _report = null;
-                });
-                _loadOrders();
-              },
-            ),
-            const Text(
-              'Tính theo ngày đặt đơn · Kéo xuống để làm mới',
-              style: TextStyle(fontSize: 12, color: AppColors.muted),
-            ),
-            if (_report != null)
-              Text(
-                'Cập nhật lúc ${formatDateTime(_report!.loadedAt)}',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-            if (session.isAdmin) ...[
-              const SizedBox(height: 10),
-              SegmentedButton<OrderChannel?>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: null, label: Text('Tất cả')),
-                  ButtonSegment(
-                    value: OrderChannel.inStore,
-                    label: Text('Tại quán'),
-                  ),
-                  ButtonSegment(
-                    value: OrderChannel.online,
-                    label: Text('Online'),
-                  ),
-                ],
-                selected: {_channel},
-                onSelectionChanged: (s) => setState(() => _channel = s.first),
-              ),
-              if (sellers.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: DropdownButtonFormField<String?>(
-                    key: ValueKey('${session.uid}|$_sellerId'),
-                    initialValue: _sellerId,
-                    decoration: const InputDecoration(
-                      labelText: 'Nhân viên phụ trách',
-                      border: OutlineInputBorder(),
+                const SizedBox(height: 12),
+              ],
+              if (refundOrders.isNotEmpty) ...[
+                MeowSection(
+                  title: 'Chờ hoàn tiền toàn quán',
+                  subtitle:
+                      'Không theo bộ lọc bên dưới · cập nhật lúc ${formatDateTime(_refunds!.loadedAt)}',
+                  children: [
+                    _link(
+                      '${refundOrders.length} đơn chờ hoàn · ${formatMoney(refundTotal)}${badRefunds.isEmpty ? '' : ' (chưa đầy đủ)'}',
+                      () => _open('/refunds'),
                     ),
-                    items: [
-                      const DropdownMenuItem(
-                        value: null,
-                        child: Text('Tất cả'),
-                      ),
-                      for (final e in sellers.entries)
-                        DropdownMenuItem(
-                          value: e.key,
-                          child: Text(e.value.isEmpty ? e.key : e.value),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() {
-                      _sellerId = v;
-                      _sellerName = sellers[v] ?? '';
-                    }),
-                  ),
+                  ],
                 ),
+                const SizedBox(height: 12),
+              ],
             ],
+            MeowCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DateRangeBar(
+                    value: _range,
+                    maxDays: 92,
+                    onChanged: (r) {
+                      setState(() {
+                        _range = r;
+                        _report = null;
+                      });
+                      _loadOrders();
+                    },
+                  ),
+                  if (session.isAdmin) ...[
+                    const SizedBox(height: 12),
+                    SegmentedButton<OrderChannel?>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: null, label: Text('Tất cả')),
+                        ButtonSegment(
+                          value: OrderChannel.inStore,
+                          label: Text('Tại quán'),
+                        ),
+                        ButtonSegment(
+                          value: OrderChannel.online,
+                          label: Text('Online'),
+                        ),
+                      ],
+                      selected: {_channel},
+                      onSelectionChanged: (s) =>
+                          setState(() => _channel = s.first),
+                    ),
+                    if (sellers.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      const Text('Nhân viên phụ trách', style: meowLabelStyle),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String?>(
+                        key: ValueKey('${session.uid}|$_sellerId'),
+                        initialValue: _sellerId,
+                        isExpanded: true,
+                        style: const TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.ink,
+                        ),
+                        items: [
+                          const DropdownMenuItem(
+                            value: null,
+                            child: Text('Tất cả'),
+                          ),
+                          for (final e in sellers.entries)
+                            DropdownMenuItem(
+                              value: e.key,
+                              child: Text(e.value.isEmpty ? e.key : e.value),
+                            ),
+                        ],
+                        onChanged: (v) => setState(() {
+                          _sellerId = v;
+                          _sellerName = sellers[v] ?? '';
+                        }),
+                      ),
+                    ],
+                  ],
+                  const SizedBox(height: 10),
+                  Text(
+                    [
+                      'Tính theo ngày đặt đơn',
+                      if (_report != null)
+                        'cập nhật lúc ${formatDateTime(_report!.loadedAt)}',
+                      'kéo xuống để làm mới',
+                    ].join(' · '),
+                    style: _noteStyle,
+                  ),
+                  if (session.isSeller && !session.isAdmin)
+                    const Text(
+                      'Đơn online được tính khi xác nhận bằng bản cập nhật mới; lịch sử cũ có thể chưa đầy đủ.',
+                      style: _noteStyle,
+                    ),
+                ],
+              ),
+            ),
             if (_loading)
               const Padding(
                 padding: EdgeInsets.all(12),
                 child: LinearProgressIndicator(),
               ),
-            if (_error != null)
-              Text(
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              MeowNotice(
                 '$_error${_report != null ? ' — đang giữ dữ liệu cũ' : ''}',
-                style: const TextStyle(color: AppColors.danger),
               ),
+            ],
             if (checkIds.isNotEmpty)
-              _panel('DỮ LIỆU CẦN KIỂM TRA · ${checkIds.length} đơn', [
+              _panel('Dữ liệu cần kiểm tra · ${checkIds.length} đơn', [
                 if (reportChecks.isNotEmpty) ...[
                   Text(
                     'Theo kỳ/bộ lọc (${reportChecks.length} đơn · báo cáo lúc ${formatDateTime(_report!.loadedAt)})',
@@ -446,18 +489,27 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 ],
               ]),
             if (_report != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _RevenueCard(stats: stats),
               if (session.isAdmin && (stats.shipping > 0 || stats.extra > 0))
-                _panel('THÀNH PHẦN DOANH THU', [
+                _panel('Thành phần doanh thu', [
                   Text(
                     'Tiền món ${formatMoney(stats.food)} · Ship ${formatMoney(stats.shipping)} · Phát sinh ${formatMoney(stats.extra)}',
                   ),
                 ]),
               if (session.isAdmin && online && stats.progressCount > 0)
-                _link(
-                  'Đang xử lý: ${stats.progressCount} đơn · ${formatMoney(stats.progressTotal)} (chưa tính vào doanh thu)',
-                  () => _history(progress: true),
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: MeowCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    child: _link(
+                      'Đang xử lý: ${stats.progressCount} đơn · ${formatMoney(stats.progressTotal)} (chưa tính vào doanh thu)',
+                      () => _history(progress: true),
+                    ),
+                  ),
                 ),
               const SizedBox(height: 12),
               Row(
@@ -491,7 +543,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 ],
               ),
               if (session.isAdmin && online && stats.incidentCount > 0)
-                _panel('GIAO HÀNG CÓ SỰ CỐ · ${stats.incidentCount} đơn', [
+                _panel('Giao hàng có sự cố · ${stats.incidentCount} đơn', [
                   for (final g in IncidentGroup.values)
                     if ((stats.incidents[g] ?? 0) > 0)
                       _link(
@@ -513,25 +565,23 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 ]),
               const SizedBox(height: 12),
               _BreakdownCard(
-                title: 'PHÂN BỔ DOANH THU THEO PHƯƠNG THỨC',
+                title: 'Doanh thu theo cách thanh toán',
+                subtitle: 'Theo đơn hoàn tất, không phải tiền thực nhận',
                 rows: {
                   for (final m in PaymentMethod.values)
                     m.label: stats.byMethod[m] ?? 0,
                 },
                 total: stats.revenue,
+                footer: session.isAdmin && online && stats.codUnsettled > 0
+                    ? _link(
+                        'Trong đó COD chưa nộp (đơn trong kỳ): ${formatMoney(stats.codUnsettled)} · Mở đối soát toàn quán',
+                        () => _open('/cod_settlement'),
+                      )
+                    : null,
               ),
-              const Text(
-                'Theo đơn hoàn tất, không phải tiền thực nhận',
-                style: TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-              if (session.isAdmin && online && stats.codUnsettled > 0)
-                _link(
-                  'Trong đó COD chưa nộp (đơn trong kỳ): ${formatMoney(stats.codUnsettled)} · Mở đối soát toàn quán',
-                  () => _open('/cod_settlement'),
-                ),
               const SizedBox(height: 12),
               _BreakdownCard(
-                title: 'THEO LOẠI ĐƠN',
+                title: 'Doanh thu theo loại đơn',
                 rows: {
                   Fulfillment.dineIn.label:
                       stats.byFulfillment[Fulfillment.dineIn] ?? 0,
@@ -544,26 +594,59 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 total: stats.revenue,
               ),
               if (session.isAdmin && stats.staff.isNotEmpty)
-                _panel('THEO NHÂN VIÊN · ĐƠN HOÀN TẤT', [
+                _panel('Đơn hoàn tất theo nhân viên', [
                   for (final row in stats.staff)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Text(
-                        '${row.id.isEmpty ? 'Cần kiểm tra' : _currentNames[row.id] ?? (row.name.isEmpty ? row.id : row.name)} · ${row.inStore} tại quán + ${row.online} online · ${formatMoney(row.revenue)}',
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  row.id.isEmpty
+                                      ? 'Cần kiểm tra'
+                                      : _currentNames[row.id] ??
+                                            (row.name.isEmpty
+                                                ? row.id
+                                                : row.name),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  '${row.inStore} tại quán + ${row.online} online',
+                                  style: _noteStyle,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            formatMoney(row.revenue),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                 ]),
               const SizedBox(height: 12),
               _TopProductsCard(top: stats.topProducts),
               const SizedBox(height: 18),
-              const Text(
-                'ĐƠN HÀNG',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
+              const Text('Đơn hàng', style: meowSectionStyle),
+              const SizedBox(height: 10),
               if (orders.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('Không có đơn trong khoảng thời gian này'),
+                const MeowCard(
+                  child: Text(
+                    'Không có đơn trong khoảng thời gian này',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, color: AppColors.muted),
+                  ),
                 ),
               for (final o in orders) ...[
                 OrderListTile(
@@ -593,33 +676,32 @@ class _RevenueCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: AppColors.brandGradient,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: AppColors.buttonShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'DOANH THU',
+            'Doanh thu',
             style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
               color: Color(0xFFFFF3E3),
-              letterSpacing: 1.2,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 2),
           Text(
             formatMoney(stats.revenue),
             style: const TextStyle(
-              fontSize: 30,
-              fontWeight: FontWeight.w900,
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
               color: Colors.white,
             ),
           ),
           Text(
             'Không tính ${stats.cancelledCount} đơn đã hủy',
-            style: const TextStyle(fontSize: 12, color: Color(0xFFFFF3E3)),
+            style: const TextStyle(fontSize: 13, color: Color(0xFFFFF3E3)),
           ),
         ],
       ),
@@ -647,7 +729,7 @@ class _MiniStat extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
           ),
           const SizedBox(height: 4),
           FittedBox(
@@ -656,7 +738,7 @@ class _MiniStat extends StatelessWidget {
             child: Text(
               value,
               style: TextStyle(
-                fontSize: 17,
+                fontSize: 16,
                 fontWeight: FontWeight.w800,
                 color: danger ? AppColors.danger : AppColors.ink,
               ),
@@ -670,32 +752,25 @@ class _MiniStat extends StatelessWidget {
 
 class _BreakdownCard extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final Map<String, int> rows;
   final int total;
+  final Widget? footer;
 
   const _BreakdownCard({
     required this.title,
+    this.subtitle,
     required this.rows,
     required this.total,
+    this.footer,
   });
 
   @override
   Widget build(BuildContext context) {
-    return MeowCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.muted,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 10),
+    return MeowSection(
+      title: title,
+      subtitle: subtitle,
+      children: [
           for (final e in rows.entries) ...[
             Row(
               children: [
@@ -703,7 +778,7 @@ class _BreakdownCard extends StatelessWidget {
                   child: Text(
                     e.key,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: AppColors.inkSlate,
                     ),
                   ),
@@ -711,7 +786,7 @@ class _BreakdownCard extends StatelessWidget {
                 Text(
                   formatMoney(e.value),
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: AppColors.ink,
                   ),
@@ -739,10 +814,10 @@ class _BreakdownCard extends StatelessWidget {
                 color: AppColors.brand,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
           ],
-        ],
-      ),
+          ?footer,
+      ],
     );
   }
 }
@@ -754,21 +829,9 @@ class _TopProductsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MeowCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'MÓN BÁN CHẠY',
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.muted,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 10),
+    return MeowSection(
+      title: 'Món bán chạy',
+      children: [
           if (top.isEmpty)
             const Text(
               'Chưa có dữ liệu',
@@ -793,16 +856,23 @@ class _TopProductsCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(top[i].key)),
+                    Expanded(
+                      child: Text(
+                        top[i].key,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                    ),
                     Text(
                       '${top[i].value} ly',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),
               ),
-        ],
-      ),
+      ],
     );
   }
 }

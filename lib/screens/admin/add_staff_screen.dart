@@ -11,7 +11,6 @@ import '../../config/env_config.dart';
 import '../../core/enums.dart';
 import '../../core/firestore_paths.dart';
 import '../../models/user_model.dart';
-import '../../theme/app_theme.dart';
 import '../../widgets/meow_ui.dart';
 
 /// Admin tạo tài khoản nhân viên hoặc shipper (O18), gửi mật khẩu tạm qua email.
@@ -179,100 +178,68 @@ class _AddStaffScreenState extends State<AddStaffScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isShipper = _role == UserRole.shipper;
     return Scaffold(
-      appBar: MeowHeader(
-        title: _role == UserRole.shipper ? 'Thêm Shipper' : 'Thêm Nhân Viên',
-      ),
-      body: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const MeowCard(
-                child: MeowEditorialHero(
-                  title: 'Thêm tài khoản mới',
-                  subtitle: 'Tạo tài khoản nhân viên bán hàng hoặc shipper và gửi mật khẩu tạm qua email.',
-                ),
+      appBar: MeowHeader(title: isShipper ? 'Thêm shipper' : 'Thêm nhân viên'),
+      body: MeowFormPage(
+        children: [
+          const MeowEditorialHero(
+            title: 'Tạo tài khoản mới',
+            subtitle:
+                'Mật khẩu tạm được gửi qua email của nhân viên hoặc shipper.',
+          ),
+          const SizedBox(height: 20),
+          const Text('Vai trò', style: meowLabelStyle),
+          const SizedBox(height: 8),
+          SegmentedButton<UserRole>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(
+                value: UserRole.staff,
+                icon: Icon(Icons.storefront_outlined),
+                label: Text('Nhân viên'),
               ),
-              const SizedBox(height: 20),
-              const Text(
-                'VAI TRÒ',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.muted,
-                  letterSpacing: 0.6,
-                ),
-              ),
-              const SizedBox(height: 8),
-              SegmentedButton<UserRole>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                    value: UserRole.staff,
-                    icon: Icon(Icons.storefront_outlined),
-                    label: Text('Nhân viên'),
-                  ),
-                  ButtonSegment(
-                    value: UserRole.shipper,
-                    icon: Icon(Icons.delivery_dining_outlined),
-                    label: Text('Shipper'),
-                  ),
-                ],
-                selected: {_role},
-                onSelectionChanged: (v) => setState(() => _role = v.first),
-              ),
-              const SizedBox(height: 16),
-              MeowFormField(
-                label: 'HỌ VÀ TÊN',
-                controller: _nameController,
-                hintText: 'Nhập họ và tên',
-              ),
-              const SizedBox(height: 16),
-              MeowFormField(
-                label: 'SỐ ĐIỆN THOẠI',
-                controller: _phoneController,
-                hintText: 'Nhập số điện thoại',
-                keyboardType: TextInputType.phone,
-              ),
-              const SizedBox(height: 16),
-              MeowFormField(
-                label: 'EMAIL',
-                controller: _emailController,
-                hintText: 'Nhập email đăng nhập',
-                keyboardType: TextInputType.emailAddress,
-              ),
-              if (_errorMessage != null) ...[
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.dangerSoft,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFFECDD3)),
-                  ),
-                  child: Text(
-                    _errorMessage!,
-                    style: const TextStyle(
-                      color: AppColors.danger,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 22),
-              MeowPrimaryButton(
-                label: _role == UserRole.shipper
-                    ? 'Thêm shipper'
-                    : 'Thêm nhân viên',
-                isLoading: _isLoading,
-                onPressed: _submit,
+              ButtonSegment(
+                value: UserRole.shipper,
+                icon: Icon(Icons.delivery_dining_outlined),
+                label: Text('Shipper'),
               ),
             ],
+            selected: {_role},
+            onSelectionChanged: (v) => setState(() => _role = v.first),
           ),
-        ),
+          const SizedBox(height: 16),
+          MeowFormField(
+            label: 'Họ và tên',
+            controller: _nameController,
+            hintText: 'Nhập họ và tên',
+            textCapitalization: TextCapitalization.words,
+          ),
+          const SizedBox(height: 16),
+          MeowFormField(
+            label: 'Số điện thoại',
+            controller: _phoneController,
+            hintText: 'Nhập số điện thoại',
+            keyboardType: TextInputType.phone,
+          ),
+          const SizedBox(height: 16),
+          MeowFormField(
+            label: 'Email',
+            controller: _emailController,
+            hintText: 'Nhập email đăng nhập',
+            keyboardType: TextInputType.emailAddress,
+          ),
+          if (_errorMessage != null) ...[
+            const SizedBox(height: 14),
+            MeowNotice(_errorMessage!),
+          ],
+          const SizedBox(height: 22),
+          MeowPrimaryButton(
+            label: isShipper ? 'Thêm shipper' : 'Thêm nhân viên',
+            isLoading: _isLoading,
+            onPressed: _submit,
+          ),
+        ],
       ),
     );
   }

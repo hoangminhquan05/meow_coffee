@@ -157,7 +157,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       Text(
                         product.name,
                         style: const TextStyle(
-                          fontSize: 22,
+                          fontSize: 18,
                           fontWeight: FontWeight.w800,
                           color: AppColors.inkSlate,
                           letterSpacing: -0.5,
@@ -168,7 +168,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       Text(
                         product.priceLabel,
                         style: const TextStyle(
-                          fontSize: 18,
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
                           color: AppColors.brand,
                         ),

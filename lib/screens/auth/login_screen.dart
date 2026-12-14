@@ -141,7 +141,7 @@ class _LoginScreenState extends State<LoginScreen> {
               'Chào mừng trở lại',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 22,
+                fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
                 letterSpacing: -0.4,

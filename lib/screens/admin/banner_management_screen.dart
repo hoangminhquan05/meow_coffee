@@ -85,7 +85,7 @@ class _BannerManagementScreenState extends State<BannerManagementScreen> {
       children: [
         const MeowCard(
           child: MeowEditorialHero(
-            title: 'Quản lý banner',
+            title: 'Banner ở Trang chủ',
             subtitle:
                 'Gạt công tắc để hiện/ẩn. Nhấn giữ thẻ rồi kéo để đổi thứ tự trên Trang chủ.',
           ),
@@ -94,19 +94,13 @@ class _BannerManagementScreenState extends State<BannerManagementScreen> {
         MeowPrimaryButton(
           label: 'Thêm banner mới',
           icon: Icons.add_photo_alternate_outlined,
-          height: 50,
           onPressed: () => _openBannerDialog(),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         if (provider.banners.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 36),
-            child: Center(
-              child: Text(
-                'Chưa có banner nào',
-                style: TextStyle(color: AppColors.muted),
-              ),
-            ),
+          const MeowEmptyState.inList(
+            icon: Icons.collections_outlined,
+            title: 'Chưa có banner nào',
           ),
       ],
     );
@@ -119,11 +113,7 @@ class _BannerManagementScreenState extends State<BannerManagementScreen> {
 
     return Scaffold(
       appBar: MeowHeader(
-        title: 'Quản Lý Banner',
-        trailing: MeowCircleIconButton(
-          icon: Icons.add_rounded,
-          onTap: () => _openBannerDialog(),
-        ),
+        title: 'Quản lý banner',
       ),
       body: Column(
         children: [
@@ -136,7 +126,7 @@ class _BannerManagementScreenState extends State<BannerManagementScreen> {
                     color: AppColors.brand,
                     onRefresh: () => provider.loadBanners(),
                     child: ReorderableListView.builder(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       header: _buildHeader(provider),
                       // Kéo bằng cách nhấn giữ cả thẻ, không dùng tay cầm mặc định.
                       buildDefaultDragHandles: false,
@@ -169,15 +159,7 @@ class _BannerManagementScreenState extends State<BannerManagementScreen> {
                     ),
                   ),
           ),
-          Container(
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              border: Border(top: BorderSide(color: AppColors.borderSubtle)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+          MeowBottomBar(
                 child: selected == null
                     ? const Text(
                         'Chọn banner để xem các thao tác.',
@@ -193,7 +175,7 @@ class _BannerManagementScreenState extends State<BannerManagementScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 13.5,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: AppColors.ink,
                             ),
@@ -225,8 +207,6 @@ class _BannerManagementScreenState extends State<BannerManagementScreen> {
                           ),
                         ],
                       ),
-              ),
-            ),
           ),
         ],
       ),
@@ -305,10 +285,10 @@ class _BannerItemCard extends StatelessWidget {
                   color: active ? AppColors.success : AppColors.mutedLight,
                 ),
               ),
-              Switch(
+              const SizedBox(width: 8),
+              MeowSwitch(
                 value: active,
                 onChanged: onActiveChanged,
-                activeThumbColor: AppColors.success,
               ),
             ],
           ),
@@ -316,7 +296,7 @@ class _BannerItemCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 4),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
               child: AspectRatio(
                 aspectRatio: _homeBannerAspectRatio,
                 child: Opacity(
@@ -449,14 +429,14 @@ class _BannerDialogState extends State<_BannerDialog> {
               Text(
                 existing == null ? 'Thêm banner' : 'Chỉnh sửa banner',
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
               ),
               const SizedBox(height: 16),
               MeowFormField(
-                label: 'TÊN BANNER',
+                label: 'Tên banner',
                 controller: _nameController,
                 hintText: 'Nhập tên banner',
                 readOnly: _isSaving,
@@ -469,7 +449,7 @@ class _BannerDialogState extends State<_BannerDialog> {
                     SizedBox(height: 8),
                     Text(
                       'Đang tải lên...',
-                      style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                      style: TextStyle(fontSize: 13, color: AppColors.muted),
                     ),
                   ],
                 )
@@ -495,7 +475,7 @@ class _BannerDialogState extends State<_BannerDialog> {
               if (_pickedImage != null) ...[
                 const SizedBox(height: 14),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
                     width: dialogWidth - 44,
                     height: 150,
@@ -517,7 +497,7 @@ class _BannerDialogState extends State<_BannerDialog> {
                 ),
                 const SizedBox(height: 6),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
                     width: dialogWidth - 44,
                     height: 150,

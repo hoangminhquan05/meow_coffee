@@ -174,6 +174,17 @@ class ChatService {
   static Future<void> markRead(ChatRef ref, ChatRole role) =>
       threadDoc(ref).update({ref.unreadField(role): 0});
 
+  /// Khách mở chat: ghi ảnh đại diện hiện tại vào đầu cuộc chat, vì nhân viên
+  /// không đọc được hồ sơ của khách.
+  static Future<void> syncCustomerAvatar(ChatRef ref, String url) =>
+      threadDoc(ref).update({'customer.avt_url': url});
+
+  /// Ảnh đại diện lấy thẳng từ hồ sơ khách. Chỉ admin đọc được.
+  static Future<String> fetchCustomerAvatar(String uid) async {
+    final d = await _db.collection(FsCollections.users).doc(uid).get();
+    return d.data()?['avt_url']?.toString() ?? '';
+  }
+
   /// Đơn online của khách – để chọn gửi thẻ đơn (khách: đơn của mình;
   /// NV: đơn của khách đang chat). Bỏ đơn còn chờ chuyển khoản.
   static Stream<List<Order>> watchCustomerOrders(String customerUid) =>

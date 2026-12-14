@@ -477,6 +477,8 @@ class _CategorySection extends StatelessWidget {
             child: Row(
               children: [
                 Flexible(
+                  // Tên chiếm hết phần còn lại để "Xem tất cả" sát lề phải.
+                  fit: ranked ? FlexFit.loose : FlexFit.tight,
                   child: Text(
                     title,
                     style: const TextStyle(
@@ -495,8 +497,7 @@ class _CategorySection extends StatelessWidget {
                 if (!ranked &&
                     !context.select<SessionProvider, bool>(
                       (s) => s.isCustomer,
-                    )) ...[
-                  const Spacer(),
+                    ))
                   GestureDetector(
                     onTap: () =>
                         Navigator.pushReplacementNamed(context, '/product'),
@@ -509,7 +510,6 @@ class _CategorySection extends StatelessWidget {
                       ),
                     ),
                   ),
-                ],
               ],
             ),
           ),

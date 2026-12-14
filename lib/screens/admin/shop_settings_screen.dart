@@ -291,7 +291,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
     final provider = context.watch<ShopSettingsProvider>();
     if (!provider.isLoaded) {
       return const Scaffold(
-        appBar: MeowHeader(title: 'Cài Đặt Quán'),
+        appBar: MeowHeader(title: 'Cài đặt quán'),
         body: Center(child: CircularProgressIndicator(color: AppColors.brand)),
       );
     }
@@ -309,28 +309,24 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
         if (await _confirmDiscard()) navigator.pop();
       },
       child: Scaffold(
-        appBar: const MeowHeader(title: 'Cài Đặt Quán'),
+        appBar: const MeowHeader(title: 'Cài đặt quán'),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             if (provider.error != null)
-              _Banner(
-                color: AppColors.danger,
-                text: 'Không tải được cài đặt: ${provider.error}',
-              ),
+              _Banner('Không tải được cài đặt: ${provider.error}'),
             if (!provider.exists)
               const _Banner(
-                color: AppColors.warning,
-                text: 'Chưa có cài đặt trên hệ thống – đang hiện giá trị mặc định. '
-                    'Bấm "Lưu cài đặt" để tạo.',
+                'Chưa có cài đặt trên hệ thống – đang hiện giá trị mặc định. '
+                'Bấm "Lưu cài đặt" để tạo.',
+                warning: true,
               ),
             if (_location == null)
               const _Banner(
-                color: AppColors.danger,
-                text: 'Chưa ghim vị trí quán – khách chưa đặt được đơn online.',
+                'Chưa ghim vị trí quán – khách chưa đặt được đơn online.',
               ),
             _Section(
-              title: 'THÔNG TIN QUÁN',
+              title: 'Thông tin quán',
               subtitle: 'In trên hóa đơn và hiện cho khách',
               children: [
                 _field('Tên quán *', _name),
@@ -339,7 +335,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
               ],
             ),
             _Section(
-              title: 'VỊ TRÍ QUÁN',
+              title: 'Vị trí quán',
               subtitle: 'Điểm bắt đầu tính quãng đường giao hàng',
               children: [
                 if (_location != null) ...[
@@ -354,23 +350,16 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
               ],
             ),
             _Section(
-              title: 'NHẬN ĐƠN ONLINE',
+              title: 'Nhận đơn online',
               children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Tạm ngưng nhận đơn online',
-                      style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(
-                    paused
-                        ? 'Đang tạm ngưng – khách chỉ xem được thực đơn'
-                        : 'Có hiệu lực ngay, không cần bấm Lưu',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: paused ? AppColors.danger : AppColors.muted,
-                    ),
-                  ),
+                MeowSwitchRow(
+                  title: 'Tạm ngưng nhận đơn online',
+                  subtitle: paused
+                      ? 'Đang tạm ngưng – khách chỉ xem được thực đơn'
+                      : 'Có hiệu lực ngay, không cần bấm Lưu',
+                  subtitleColor: paused ? AppColors.danger : null,
                   value: paused,
-                  activeThumbColor: AppColors.danger,
+                  activeColor: AppColors.danger,
                   onChanged: _togglePaused,
                 ),
                 Row(
@@ -393,25 +382,21 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
                   ],
                 ),
                 const Padding(
-                  padding: EdgeInsets.only(top: 4, bottom: 8),
+                  padding: EdgeInsets.only(top: 6, bottom: 14),
                   child: Text(
                     'Áp dụng mọi ngày; giờ ngừng nhỏ hơn giờ mở nghĩa là qua nửa đêm.',
-                    style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
                 ),
                 _field('Bán kính giao tối đa (km)', _maxKm,
                     keyboard: const TextInputType.numberWithOptions(decimal: true)),
                 _field('Giá trị đơn tối thiểu (VNĐ, 0 = tắt)', _minOrder,
                     keyboard: TextInputType.number),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Yêu cầu có shipper trong ca',
-                      style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text(
-                    'Bật thì chặn đặt đơn khi không có shipper nào đang trong ca '
-                    '(nên bật khi quán vào ca có đủ người bán và shipper).',
-                    style: TextStyle(fontSize: 12, color: AppColors.muted),
-                  ),
+                MeowSwitchRow(
+                  title: 'Yêu cầu có shipper trong ca',
+                  subtitle:
+                      'Bật thì chặn đặt đơn khi không có shipper nào đang trong ca '
+                      '(nên bật khi quán vào ca có đủ người bán và shipper).',
                   value: _requireShipper,
                   onChanged: (v) => setState(() {
                     _requireShipper = v;
@@ -421,16 +406,11 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
               ],
             ),
             _Section(
-              title: 'PHÍ GIAO HÀNG',
+              title: 'Phí giao hàng',
               children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Tính phí giao hàng',
-                      style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text(
-                    'Tắt = miễn phí giao (giai đoạn 1)',
-                    style: TextStyle(fontSize: 12, color: AppColors.muted),
-                  ),
+                MeowSwitchRow(
+                  title: 'Tính phí giao hàng',
+                  subtitle: 'Tắt thì mọi đơn được miễn phí giao',
                   value: _feeEnabled,
                   onChanged: (v) => setState(() {
                     _feeEnabled = v;
@@ -438,6 +418,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
                   }),
                 ),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                         child: _field('Số km đầu', _baseKm,
@@ -460,14 +441,15 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
               ],
             ),
             _Section(
-              title: 'THANH TOÁN & GIAO HÀNG',
+              title: 'Thanh toán và giao hàng',
               children: [
                 _field('Thời hạn chuyển khoản VietQR (phút)', _paymentTimeout,
                     keyboard: TextInputType.number),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
-                        child: _field('Chờ trước khi báo thất bại (phút)',
+                        child: _field('Chờ báo thất bại (phút)',
                             _failWait,
                             keyboard: TextInputType.number)),
                     const SizedBox(width: 10),
@@ -479,23 +461,18 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
               ],
             ),
             Card(
-              elevation: 0,
-              color: AppColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: AppColors.border),
-              ),
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
               child: ExpansionTile(
                 shape: const Border(),
-                title: const Text('Nâng cao: gán shipper',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
+                title: const Text('Nâng cao: gán shipper', style: meowSectionStyle),
                 subtitle: const Text(
                   'Chỉ chỉnh khi hiểu rõ thuật toán',
                   style: TextStyle(fontSize: 12, color: AppColors.muted),
                 ),
-                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 children: [
-                  Row(children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Expanded(
                         child: _field('Thời gian mời (giây)', _offerSeconds,
                             keyboard: TextInputType.number)),
@@ -504,7 +481,7 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
                         child: _field('Tối đa đơn/shipper', _maxOrders,
                             keyboard: TextInputType.number)),
                   ]),
-                  Row(children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Expanded(
                         child: _field('Bán kính ghép đơn (km)', _batchRadius,
                             keyboard: const TextInputType.numberWithOptions(
@@ -518,15 +495,15 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
                     padding: EdgeInsets.symmetric(vertical: 6),
                     child: Text(
                       'Trọng số điểm (điểm càng nhỏ càng được ưu tiên)',
-                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                      style: TextStyle(fontSize: 13, color: AppColors.muted),
                     ),
                   ),
-                  Row(children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Expanded(child: _field('Số đơn đang giữ', _wLoad, decimal: true)),
                     const SizedBox(width: 10),
                     Expanded(child: _field('Km shipper → quán', _wPickup, decimal: true)),
                   ]),
-                  Row(children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Expanded(child: _field('Km phát sinh khi ghép', _wDetour, decimal: true)),
                     const SizedBox(width: 10),
                     Expanded(child: _field('Đơn đã giao hôm nay', _wToday, decimal: true)),
@@ -552,27 +529,17 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
                   'Cập nhật lần cuối: ${formatDateTime(provider.settings.updatedAt)}'
                   '${provider.settings.updatedByName != null ? ' bởi ${provider.settings.updatedByName}' : ''}',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
                 ),
               ),
           ],
         ),
-        bottomNavigationBar: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(top: BorderSide(color: AppColors.borderSubtle)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-              child: MeowPrimaryButton(
-                label: _dirty ? 'Lưu cài đặt' : 'Đã lưu',
-                icon: Icons.save_outlined,
-                isLoading: _saving,
-                onPressed: _dirty && !_saving ? _save : null,
-              ),
-            ),
+        bottomNavigationBar: MeowBottomBar(
+          child: MeowPrimaryButton(
+            label: _dirty ? 'Lưu cài đặt' : 'Đã lưu',
+            icon: Icons.save_outlined,
+            isLoading: _saving,
+            onPressed: _dirty && !_saving ? _save : null,
           ),
         ),
       ),
@@ -586,24 +553,14 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
     bool decimal = false,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: TextField(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: MeowFormField(
+        label: label,
         controller: c,
         keyboardType: decimal
             ? const TextInputType.numberWithOptions(decimal: true)
             : keyboard,
         onChanged: (_) => _markDirty(),
-        decoration: InputDecoration(
-          labelText: label,
-          isDense: true,
-          filled: true,
-          fillColor: AppColors.bg,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: AppColors.border),
-          ),
-        ),
       ),
     );
   }
@@ -619,60 +576,23 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: MeowCard(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.muted,
-                letterSpacing: 0.5,
-              ),
-            ),
-            if (subtitle != null)
-              Text(subtitle!,
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-            const SizedBox(height: 12),
-            ...children,
-          ],
-        ),
-      ),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: MeowSection(title: title, subtitle: subtitle, children: children),
     );
   }
 }
 
 class _Banner extends StatelessWidget {
-  final Color color;
   final String text;
+  final bool warning;
 
-  const _Banner({required this.color, required this.text});
+  const _Banner(this.text, {this.warning = false});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.info_outline_rounded, color: color, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(text, style: TextStyle(fontSize: 12.5, color: color)),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: MeowNotice(text, warning: warning),
+      );
 }
 
 class _TimeTile extends StatelessWidget {
@@ -690,7 +610,7 @@ class _TimeTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.bg,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.border),
         ),
@@ -702,7 +622,7 @@ class _TimeTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label,
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 Text(value,
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w800)),
@@ -742,7 +662,7 @@ class _FeeExample extends StatelessWidget {
         .join(' · ');
     return Text(
       enabled ? 'Ví dụ: $sample' : 'Đang tắt – mọi đơn phí 0đ. (Khi bật: $sample)',
-      style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+      style: const TextStyle(fontSize: 12, color: AppColors.muted),
     );
   }
 }

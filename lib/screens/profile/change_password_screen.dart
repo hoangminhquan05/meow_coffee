@@ -218,7 +218,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 'Đổi mật khẩu thành công',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),

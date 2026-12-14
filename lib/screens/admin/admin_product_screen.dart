@@ -136,7 +136,7 @@ class _AdminProductScreenState extends State<AdminProductScreen> {
               const Text(
                 'Tùy chọn sản phẩm',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: AppColors.ink,
                 ),
@@ -145,7 +145,7 @@ class _AdminProductScreenState extends State<AdminProductScreen> {
               Text(
                 product.name,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13.5, color: AppColors.muted),
+                style: const TextStyle(fontSize: 14, color: AppColors.muted),
               ),
               const SizedBox(height: 20),
               MeowPrimaryButton(
@@ -188,109 +188,18 @@ class _AdminProductScreenState extends State<AdminProductScreen> {
 
     return Scaffold(
       appBar: MeowHeader(
-        title: 'Quản Lý Sản Phẩm',
-        trailing: MeowCircleIconButton(
-          icon: Icons.add_rounded,
-          onTap: () async {
-            await Navigator.pushNamed(context, '/add_product');
-            _loadProducts();
-          },
-        ),
+        title: 'Quản lý sản phẩm',
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: Column(
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                    boxShadow: AppColors.inputShadow,
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (value) => setState(() => _searchQuery = value),
-                    style: const TextStyle(fontSize: 14, color: AppColors.ink),
-                    decoration: InputDecoration(
-                      hintText: 'Tìm kiếm món, đồ uống theo tên...',
-                      hintStyle: const TextStyle(
-                        fontSize: 13.5,
-                        color: AppColors.muted,
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        color: AppColors.muted,
-                        size: 20,
-                      ),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 18),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _searchQuery = '');
-                              },
-                            )
-                          : null,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 13,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: AppColors.brand,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        const Text(
-                          'TỔNG QUAN THỰC ĐƠN',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.muted,
-                            letterSpacing: 0.55,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.soft,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '${filtered.length} sản phẩm',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.brand,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: MeowSearchField(
+              controller: _searchController,
+              hintText: _isLoading
+                  ? 'Tìm món theo tên'
+                  : 'Tìm trong ${_products.length} món',
+              onChanged: (value) => setState(() => _searchQuery = value),
             ),
           ),
           Expanded(
@@ -299,168 +208,44 @@ class _AdminProductScreenState extends State<AdminProductScreen> {
                     child: CircularProgressIndicator(color: AppColors.brand),
                   )
                 : filtered.isEmpty
-                    ? Center(
-                        child: Text(
-                          _searchQuery.isNotEmpty
-                              ? 'Không tìm thấy sản phẩm phù hợp'
-                              : 'Hiện chưa có sản phẩm nào',
-                          style: const TextStyle(color: AppColors.muted),
-                        ),
+                    ? MeowEmptyState(
+                        icon: Icons.local_cafe_outlined,
+                        title: _searchQuery.isNotEmpty
+                            ? 'Không tìm thấy món nào'
+                            : 'Chưa có món nào',
+                        message: _searchQuery.isNotEmpty
+                            ? 'Thử tìm bằng tên khác'
+                            : 'Bấm "Thêm sản phẩm mới" để tạo món đầu tiên',
                       )
                     : RefreshIndicator(
                         color: AppColors.brand,
                         onRefresh: _loadProducts,
                         child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                           itemCount: filtered.length,
                           separatorBuilder: (_, _) =>
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 12),
                           itemBuilder: (context, index) {
                             final product = filtered[index];
-                            return MeowCard(
-                              padding: const EdgeInsets.all(12),
+                            return _ProductTile(
+                              product: product,
                               onTap: () => _showProductOptions(product),
-                              child: Row(
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: SizedBox(
-                                      width: 72,
-                                      height: 78,
-                                      child: CachedNetworkImage(
-                                        imageUrl: product.imageUrl,
-                                        fit: BoxFit.cover,
-                                        placeholder: (_, _) => Container(
-                                          color: AppColors.soft,
-                                        ),
-                                        errorWidget: (_, _, _) => Container(
-                                          color: AppColors.soft,
-                                          child: const Icon(
-                                            Icons.coffee,
-                                            color: AppColors.brand,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          product.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 13.5,
-                                            color: AppColors.ink,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                product.category.isNotEmpty
-                                                    ? product.category
-                                                    : 'Chưa phân loại',
-                                                style: const TextStyle(
-                                                  fontSize: 11,
-                                                  color: AppColors.muted,
-                                                ),
-                                              ),
-                                            ),
-                                            Text(
-                                              product.isAvailable
-                                                  ? 'Đang bán'
-                                                  : 'Hết hàng',
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w600,
-                                                color: product.isAvailable
-                                                    ? AppColors.success
-                                                    : AppColors.danger,
-                                              ),
-                                            ),
-                                            SizedBox(
-                                              height: 24,
-                                              child: Switch(
-                                                value: product.isAvailable,
-                                                onChanged: (v) =>
-                                                    _toggleAvailable(
-                                                        product, v),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Text(
-                                              product.priceLabel,
-                                              style: const TextStyle(
-                                                fontSize: 13.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: AppColors.brand,
-                                              ),
-                                            ),
-                                            Row(
-                                              children: [
-                                                _RowActionChip(
-                                                  label: 'Sửa',
-                                                  bg: AppColors.soft,
-                                                  fg: AppColors.brand,
-                                                  onTap: () =>
-                                                      _editProduct(product),
-                                                ),
-                                                const SizedBox(width: 6),
-                                                _RowActionChip(
-                                                  label: 'Xóa',
-                                                  bg: const Color(0xFFFFF0F3),
-                                                  fg: const Color(0xFFD94A68),
-                                                  onTap: () =>
-                                                      _confirmDeleteProduct(
-                                                    product,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
+                              onToggle: (v) => _toggleAvailable(product, v),
+                              onEdit: () => _editProduct(product),
+                              onDelete: () => _confirmDeleteProduct(product),
                             );
                           },
                         ),
                       ),
           ),
-          Container(
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              border: Border(top: BorderSide(color: AppColors.borderSubtle)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-                child: MeowPrimaryButton(
-                  label: 'Thêm sản phẩm mới',
-                  icon: Icons.add_rounded,
-                  height: 48,
-                  onPressed: () async {
-                    await Navigator.pushNamed(context, '/add_product');
-                    _loadProducts();
-                  },
-                ),
-              ),
+          MeowBottomBar(
+            child: MeowPrimaryButton(
+              label: 'Thêm sản phẩm mới',
+              icon: Icons.add_rounded,
+              onPressed: () async {
+                await Navigator.pushNamed(context, '/add_product');
+                _loadProducts();
+              },
             ),
           ),
         ],
@@ -469,39 +254,140 @@ class _AdminProductScreenState extends State<AdminProductScreen> {
   }
 }
 
-class _RowActionChip extends StatelessWidget {
-  final String label;
-  final Color bg;
-  final Color fg;
+class _ProductTile extends StatelessWidget {
+  final Product product;
   final VoidCallback onTap;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
-  const _RowActionChip({
-    required this.label,
-    required this.bg,
-    required this.fg,
+  const _ProductTile({
+    required this.product,
     required this.onTap,
+    required this.onToggle,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: fg,
+    final available = product.isAvailable;
+    return MeowCard(
+      padding: const EdgeInsets.all(10),
+      onTap: onTap,
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox.square(
+              dimension: 104,
+              child: CachedNetworkImage(
+                imageUrl: product.imageUrl,
+                fit: BoxFit.cover,
+                placeholder: (_, _) => Container(color: AppColors.soft),
+                errorWidget: (_, _, _) => Container(
+                  color: AppColors.soft,
+                  child: const Icon(Icons.coffee, color: AppColors.brand),
+                ),
+              ),
             ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  product.category.isNotEmpty
+                      ? product.category
+                      : 'Chưa phân loại',
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  product.priceLabel,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.brand,
+                  ),
+                ),
+                Row(
+                  children: [
+                    MeowSwitch(value: available, onChanged: onToggle),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        available ? 'Đang bán' : 'Hết hàng',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: available
+                              ? AppColors.success
+                              : AppColors.danger,
+                        ),
+                      ),
+                    ),
+                    _IconAction(
+                      tooltip: 'Sửa ${product.name}',
+                      icon: Icons.edit_outlined,
+                      color: AppColors.brand,
+                      onTap: onEdit,
+                    ),
+                    _IconAction(
+                      tooltip: 'Xóa ${product.name}',
+                      icon: Icons.delete_outline_rounded,
+                      color: AppColors.danger,
+                      onTap: onDelete,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _IconAction extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _IconAction({
+    required this.tooltip,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(40),
+          minimumSize: const Size.square(40),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        icon: Icon(icon, size: 21, color: color),
+        onPressed: onTap,
+      );
 }

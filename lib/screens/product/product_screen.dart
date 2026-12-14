@@ -60,7 +60,7 @@ class _ProductScreenState extends State<ProductScreen> {
             child: Text(
               title,
               style: const TextStyle(
-                fontSize: 22,
+                fontSize: 20,
                 height: 1.25,
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
@@ -280,7 +280,7 @@ class _ProductScreenState extends State<ProductScreen> {
                             child: Text(
                               row,
                               style: const TextStyle(
-                                fontSize: 17,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.ink,
                                 letterSpacing: -0.3,

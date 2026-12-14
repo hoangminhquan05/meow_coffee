@@ -71,13 +71,6 @@ class _ProductAttributesInputsState extends State<ProductAttributesInputs> {
     setState(() => _error = error);
   }
 
-  static const _labelStyle = TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w600,
-    color: AppColors.muted,
-    letterSpacing: 0.5,
-  );
-
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
@@ -85,7 +78,7 @@ class _ProductAttributesInputsState extends State<ProductAttributesInputs> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MeowFormField(
-          label: 'THÀNH PHẦN (${c.ingredients.length}/${Product.maxIngredients})',
+          label: 'Thành phần (${c.ingredients.length}/${Product.maxIngredients})',
           controller: c.input,
           hintText: 'VD: trà đen, đào, sả — Enter để thêm',
           textInputAction: TextInputAction.done,
@@ -101,12 +94,12 @@ class _ProductAttributesInputsState extends State<ProductAttributesInputs> {
         if (_error != null)
           Text(
             _error!,
-            style: const TextStyle(fontSize: 11.5, color: AppColors.danger),
+            style: const TextStyle(fontSize: 12, color: AppColors.danger),
           )
         else if (c.ingredients.isEmpty)
           const Text(
             'Chưa nhập thành phần. Có thể để trống nếu chưa rõ.',
-            style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
         if (c.ingredients.isNotEmpty) ...[
           const SizedBox(height: 4),
@@ -138,7 +131,7 @@ class _ProductAttributesInputsState extends State<ProductAttributesInputs> {
           ),
         ],
         const SizedBox(height: 16),
-        const Text('NÓNG / LẠNH', style: _labelStyle),
+        const Text('Nóng / lạnh', style: meowLabelStyle),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -149,7 +142,7 @@ class _ProductAttributesInputsState extends State<ProductAttributesInputs> {
           ],
         ),
         const SizedBox(height: 16),
-        const Text('VỊ (CHỌN MỘT HOẶC NHIỀU)', style: _labelStyle),
+        const Text('Vị (chọn một hoặc nhiều)', style: meowLabelStyle),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -162,7 +155,7 @@ class _ProductAttributesInputsState extends State<ProductAttributesInputs> {
           const SizedBox(height: 6),
           const Text(
             'Chưa chọn vị. Có thể để trống nếu chưa rõ.',
-            style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
         ],
       ],
@@ -172,18 +165,9 @@ class _ProductAttributesInputsState extends State<ProductAttributesInputs> {
   Widget _tempChip(ProductTemperature? value, String label) {
     final c = widget.controller;
     final selected = c.temperature == value;
-    return ChoiceChip(
-      label: Text(label),
+    return MeowChoiceChip(
+      label: label,
       selected: selected,
-      showCheckmark: false,
-      labelStyle: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: selected ? Colors.white : AppColors.ink,
-      ),
-      selectedColor: AppColors.brand,
-      backgroundColor: AppColors.surface,
-      side: BorderSide(color: selected ? AppColors.brand : AppColors.border),
       onSelected: widget.enabled
           ? (_) => setState(() => c.temperature = value)
           : null,

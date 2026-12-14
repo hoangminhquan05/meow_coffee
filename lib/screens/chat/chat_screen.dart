@@ -17,6 +17,7 @@ import '../../services/order_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/chat_day_chip.dart';
+import '../../widgets/customer_avatar.dart';
 import '../../widgets/meow_ui.dart';
 
 /// Màn chat dùng chung (bước 10):
@@ -56,6 +57,7 @@ class _ChatScreenState extends State<ChatScreen> {
   OrderCard? _attach;
   bool _sending = false;
   bool _uploading = false;
+  bool _avatarSynced = false;
 
   bool get _isOrderChat => _ref.kind == ChatKind.order;
 
@@ -95,6 +97,15 @@ class _ChatScreenState extends State<ChatScreen> {
       ChatService.markRead(_ref, role).catchError((Object e) {
         debugPrint('ChatScreen markRead error: $e');
       });
+    }
+    if (role == ChatRole.customer && _ref.kind == ChatKind.shop && t != null && !_avatarSynced) {
+      _avatarSynced = true;
+      final avatar = _session.user?.avtUrl ?? '';
+      if (avatar != t.customerAvatar) {
+        ChatService.syncCustomerAvatar(_ref, avatar).catchError((Object e) {
+          debugPrint('ChatScreen sync avatar error: $e');
+        });
+      }
     }
   }
 
@@ -299,12 +310,19 @@ class _ChatScreenState extends State<ChatScreen> {
           children: [
             if (_ref.kind == ChatKind.shop && _role == ChatRole.customer)
               const ShopAvatar(radius: 24)
+            else if (_ref.kind == ChatKind.shop)
+              CustomerAvatar(
+                url: _thread?.customerAvatar.isNotEmpty == true
+                    ? _thread!.customerAvatar
+                    : args.avatarUrl,
+                name: args.title,
+              )
             else
               CircleAvatar(
                 radius: 24,
                 backgroundColor: AppColors.soft,
                 child: Icon(
-                  _ref.kind == ChatKind.shop || _role == ChatRole.shipper
+                  _role == ChatRole.shipper
                       ? Icons.person_rounded
                       : Icons.delivery_dining_rounded,
                   color: AppColors.brand,

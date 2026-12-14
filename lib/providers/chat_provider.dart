@@ -15,6 +15,9 @@ class ChatArgs {
   final String title;
   final String subtitle;
 
+  /// Ảnh đại diện của khách, khi đầu cuộc chat chưa có.
+  final String avatarUrl;
+
   /// Chat Meow Coffee: khách là ai (NV cần để tạo cuộc chat lần đầu).
   final OrderCustomer? customer;
 
@@ -28,6 +31,7 @@ class ChatArgs {
     required this.ref,
     required this.title,
     this.subtitle = '',
+    this.avatarUrl = '',
     this.customer,
     this.attach,
     this.draft = '',

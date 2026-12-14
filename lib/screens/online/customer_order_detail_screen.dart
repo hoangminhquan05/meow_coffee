@@ -180,7 +180,7 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
                               style: TextStyle(fontSize: 12, color: AppColors.muted)),
                           Text(order.orderCode,
                               style: const TextStyle(
-                                  fontSize: 18,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.brand)),
                           Text('Đặt lúc ${formatDateTime(order.createdAt)}',
@@ -312,7 +312,7 @@ class _VietQrPanel extends StatelessWidget {
             const SizedBox(height: 8),
             Text(formatMoney(order.total),
                 style: const TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.brand)),
+                    fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.brand)),
             SelectableText('Nội dung: ${order.transferContent}',
                 style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),

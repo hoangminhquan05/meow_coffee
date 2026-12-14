@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
+import 'count_badge.dart';
 
 /// Đầu trang trắng của các tab chính bo hai góc dưới.
 const meowHeaderRadius = BorderRadius.vertical(bottom: Radius.circular(20));
@@ -261,7 +262,7 @@ class MeowPrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.isLoading = false,
     this.icon,
-    this.height = 54,
+    this.height = 48,
     this.solidColor,
   });
 
@@ -318,10 +319,9 @@ class MeowPrimaryButton extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 16,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
-                              letterSpacing: 0.1,
                             ),
                           ),
                         ),
@@ -628,17 +628,16 @@ class MeowEditorialHero extends StatelessWidget {
         Text(
           title,
           style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
             color: AppColors.ink,
-            letterSpacing: -0.4,
             height: 1.3,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           subtitle,
-          style: const TextStyle(fontSize: 14, color: AppColors.muted, height: 1.45),
+          style: const TextStyle(fontSize: 13, color: AppColors.muted, height: 1.45),
         ),
       ],
     );
@@ -665,12 +664,453 @@ class MeowFormPage extends StatelessWidget {
       );
 }
 
+/// Khung trắng có tên mục, dùng cho báo cáo, cài đặt và biểu mẫu nhiều phần.
+class MeowSection extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final List<Widget> children;
+
+  const MeowSection({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) => MeowCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: meowSectionStyle),
+            if (subtitle != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                subtitle!,
+                style: const TextStyle(
+                    fontSize: 12, color: AppColors.muted, height: 1.4),
+              ),
+            ],
+            const SizedBox(height: 12),
+            ...children,
+          ],
+        ),
+      );
+}
+
+/// Thanh tìm kiếm bo tròn, dùng chung cho các danh sách.
+class MeowSearchField extends StatelessWidget {
+  final TextEditingController controller;
+  final String hintText;
+  final ValueChanged<String> onChanged;
+
+  const MeowSearchField({
+    super.key,
+    required this.controller,
+    required this.hintText,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 42,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: TextField(
+          controller: controller,
+          textAlignVertical: TextAlignVertical.center,
+          textInputAction: TextInputAction.search,
+          onChanged: onChanged,
+          style: const TextStyle(fontSize: 14, color: AppColors.ink),
+          decoration: InputDecoration(
+            hintText: hintText,
+            hintStyle: const TextStyle(fontSize: 14, color: AppColors.muted),
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              color: AppColors.muted,
+              size: 20,
+            ),
+            suffixIcon: controller.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Xóa chữ tìm',
+                    padding: EdgeInsets.zero,
+                    style: IconButton.styleFrom(
+                      fixedSize: const Size.square(38),
+                      minimumSize: const Size.square(38),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.muted,
+                      size: 18,
+                    ),
+                    onPressed: () {
+                      controller.clear();
+                      onChanged('');
+                    },
+                  ),
+            // Nền và viền bo góc là của khung bên ngoài.
+            filled: false,
+            isDense: true,
+            prefixIconConstraints: const BoxConstraints(minWidth: 42),
+            suffixIconConstraints: const BoxConstraints(minWidth: 42),
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            contentPadding: const EdgeInsets.only(right: 14),
+          ),
+        ),
+      );
+}
+
+/// Công tắc cỡ nhỏ (Switch mặc định của Material là 52 x 32).
+class MeowSwitch extends StatelessWidget {
+  final bool value;
+  final Color? activeColor;
+  final ValueChanged<bool>? onChanged;
+
+  const MeowSwitch({
+    super.key,
+    required this.value,
+    this.activeColor,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 40,
+        height: 36,
+        child: FittedBox(
+          child: Switch(
+            value: value,
+            activeTrackColor: activeColor,
+            padding: EdgeInsets.zero,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            onChanged: onChanged,
+          ),
+        ),
+      );
+}
+
+/// Một dòng bật/tắt trong biểu mẫu: tên, giải thích, công tắc bên phải.
+class MeowSwitchRow extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Color? subtitleColor;
+  final Color? activeColor;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  const MeowSwitchRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.subtitleColor,
+    this.activeColor,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onChanged == null ? null : () => onChanged!(!value),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: subtitleColor ?? AppColors.muted,
+                            height: 1.4,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              MeowSwitch(
+                value: value,
+                activeColor: activeColor,
+                onChanged: onChanged,
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+/// Số tiền tổng ở đầu các trang tiền.
+class MeowTotalCard extends StatelessWidget {
+  final String label;
+  final String amount;
+
+  const MeowTotalCard({super.key, required this.label, required this.amount});
+
+  @override
+  Widget build(BuildContext context) => MeowCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              amount,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: AppColors.brand,
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Một dòng bấm được trong [MeowActionGroup] (trang Tài khoản của mọi vai trò).
+class MeowAction extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool danger;
+
+  /// Số việc đang chờ, hiện thành số đỏ trước mũi tên.
+  final Stream<int> Function()? watchCount;
+  final VoidCallback onTap;
+
+  const MeowAction({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.danger = false,
+    this.watchCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: danger ? AppColors.danger : AppColors.brand),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: danger ? AppColors.danger : AppColors.ink,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
+                ],
+              ),
+            ),
+            if (watchCount != null) ...[
+              const SizedBox(width: 8),
+              LiveCountBadge(watch: watchCount!),
+              const SizedBox(width: 4),
+            ],
+            const Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.mutedLight),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Các mục cùng nhóm nằm chung một thẻ, ngăn nhau bằng đường kẻ.
+class MeowActionGroup extends StatelessWidget {
+  final List<MeowAction> actions;
+  final String? title;
+
+  const MeowActionGroup(this.actions, {super.key, this.title});
+
+  @override
+  Widget build(BuildContext context) => MeowCard(
+        padding: EdgeInsets.zero,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (title != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                  child: Text(title!, style: meowSectionStyle),
+                ),
+              for (final (i, a) in actions.indexed) ...[
+                if (i > 0) const Divider(height: 1, indent: 52),
+                a,
+              ],
+            ],
+          ),
+        ),
+      );
+}
+
+/// Khung nhắc việc hoặc báo lỗi; mặc định là lỗi.
+class MeowNotice extends StatelessWidget {
+  final String text;
+  final bool warning;
+
+  const MeowNotice(this.text, {super.key, this.warning = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = warning ? AppColors.warning : AppColors.danger;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: warning ? AppColors.warningSoft : AppColors.dangerSoft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline_rounded, color: color, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 13, color: color, height: 1.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Thanh tab con trong khung trắng, nằm dưới [MeowHeader].
+class MeowTabStrip extends StatelessWidget {
+  final List<Widget> tabs;
+
+  const MeowTabStrip({super.key, required this.tabs});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        child: MeowCard(
+          padding: EdgeInsets.zero,
+          child: Material(
+            type: MaterialType.transparency,
+            child: TabBar(
+              labelColor: AppColors.brand,
+              unselectedLabelColor: AppColors.ink,
+              indicatorColor: AppColors.brand,
+              dividerColor: Colors.transparent,
+              tabs: tabs,
+            ),
+          ),
+        ),
+      );
+}
+
+/// Thanh trắng cố định ở đáy màn, chứa nút chính.
+class MeowBottomBar extends StatelessWidget {
+  final Widget child;
+
+  const MeowBottomBar({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.borderSubtle)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            child: SizedBox(width: double.infinity, child: child),
+          ),
+        ),
+      );
+}
+
+/// Nhãn chọn một: đang chọn thì nền nâu đồng, chữ trắng.
+class MeowChoiceChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final IconData? icon;
+  final ValueChanged<bool>? onSelected;
+
+  const MeowChoiceChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? Colors.white : AppColors.ink;
+    return ChoiceChip(
+      avatar: icon == null ? null : Icon(icon, size: 16, color: color),
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: color,
+      ),
+      selectedColor: AppColors.brand,
+      backgroundColor: AppColors.surface,
+      side: BorderSide(color: selected ? AppColors.brand : AppColors.border),
+      onSelected: onSelected,
+    );
+  }
+}
+
 /// Màn trống: hình tròn có biểu tượng, một câu nói rõ, có thể kèm nút.
 class MeowEmptyState extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? message;
   final Widget? action;
+  final EdgeInsetsGeometry padding;
 
   const MeowEmptyState({
     super.key,
@@ -678,12 +1118,22 @@ class MeowEmptyState extends StatelessWidget {
     required this.title,
     this.message,
     this.action,
+    this.padding = const EdgeInsets.all(24),
   });
+
+  /// Đặt giữa một danh sách: khung rộng bằng các khung khác.
+  const MeowEmptyState.inList({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.message,
+  })  : action = null,
+        padding = const EdgeInsets.only(bottom: 12);
 
   @override
   Widget build(BuildContext context) => Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: padding,
           // Khung trắng để chữ không đè lên họa tiết nền.
           child: MeowCard(
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
@@ -814,7 +1264,7 @@ Future<bool> showMeowConfirmDialog(
               title,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: AppColors.ink,
               ),

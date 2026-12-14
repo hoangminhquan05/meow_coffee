@@ -7,9 +7,11 @@ import '../theme/app_theme.dart';
 /// Số đỏ nhỏ (tin chưa đọc, việc cần xử lý). 0 → ẩn.
 class CountBadge extends StatelessWidget {
   final int count;
-  final Widget child;
 
-  const CountBadge({super.key, required this.count, required this.child});
+  /// Bỏ trống → chỉ hiện số, không gắn lên gì.
+  final Widget? child;
+
+  const CountBadge({super.key, required this.count, this.child});
 
   @override
   Widget build(BuildContext context) => Badge(
@@ -24,9 +26,9 @@ class CountBadge extends StatelessWidget {
 /// Chưa tải xong hoặc lỗi → không hiện số.
 class LiveCountBadge extends StatefulWidget {
   final Stream<int> Function() watch;
-  final Widget child;
+  final Widget? child;
 
-  const LiveCountBadge({super.key, required this.watch, required this.child});
+  const LiveCountBadge({super.key, required this.watch, this.child});
 
   @override
   State<LiveCountBadge> createState() => _LiveCountBadgeState();

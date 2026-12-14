@@ -104,7 +104,7 @@ class _EmptyCartPlaceholder extends StatelessWidget {
               'Giỏ hàng đang trống',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 17,
+                fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: AppColors.ink,
               ),

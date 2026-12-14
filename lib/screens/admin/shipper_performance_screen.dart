@@ -35,7 +35,7 @@ class _ShipperPerformanceScreenState extends State<ShipperPerformanceScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const MeowHeader(title: 'Hiệu Suất Shipper'),
+      appBar: const MeowHeader(title: 'Hiệu suất shipper'),
       body: RefreshIndicator(
         color: AppColors.brand,
         onRefresh: _refresh,
@@ -43,7 +43,7 @@ class _ShipperPerformanceScreenState extends State<ShipperPerformanceScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            DateRangeBar(value: _range, onChanged: _setRange),
+            MeowCard(child: DateRangeBar(value: _range, onChanged: _setRange)),
             const SizedBox(height: 12),
             FutureBuilder<List<ShipperPerformance>>(
               future: _future,
@@ -55,15 +55,13 @@ class _ShipperPerformanceScreenState extends State<ShipperPerformanceScreen> {
                   );
                 }
                 if (snap.hasError) {
-                  return Text('Lỗi tải: ${snap.error}',
-                      style: const TextStyle(color: AppColors.danger));
+                  return MeowNotice('Lỗi tải: ${snap.error}');
                 }
                 final rows = snap.data!;
                 if (rows.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.only(top: 40),
-                    child: Text('Không có hoạt động giao hàng trong khoảng này',
-                        textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+                  return const MeowEmptyState.inList(
+                    icon: Icons.delivery_dining_outlined,
+                    title: 'Không có hoạt động giao hàng trong khoảng này',
                   );
                 }
                 return Column(
@@ -73,7 +71,7 @@ class _ShipperPerformanceScreenState extends State<ShipperPerformanceScreen> {
                     const SizedBox(height: 12),
                     for (final r in rows) ...[
                       _ShipperCard(row: r),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                     ],
                   ],
                 );
@@ -141,11 +139,13 @@ class _ShipperCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(r.name.isEmpty ? '(không tên)' : r.name,
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               ),
               Text('Từ chối ${_rate(r.declineRate)}',
                   style: TextStyle(
-                      fontWeight: FontWeight.w800, color: _rateColor(r.declineRate))),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: _rateColor(r.declineRate))),
             ],
           ),
           const SizedBox(height: 10),
@@ -185,10 +185,10 @@ class _Num extends StatelessWidget {
         child: Column(
           children: [
             Text(value,
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: color)),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
             Text(label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                style: const TextStyle(fontSize: 12, color: AppColors.muted)),
           ],
         ),
       );

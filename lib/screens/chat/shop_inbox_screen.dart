@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../models/chat.dart';
 import '../../models/order.dart';
 import '../../providers/chat_provider.dart';
+import '../../providers/session_provider.dart';
 import '../../services/chat_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
+import '../../widgets/count_badge.dart';
+import '../../widgets/customer_avatar.dart';
+import '../../widgets/meow_ui.dart';
 
 /// Hộp thư Meow Coffee (NV/admin): mọi cuộc chat của khách, tin mới nhất trước.
 /// Ai trong quán cũng trả lời được; khách chỉ thấy tên "Meow Coffee" (O31).
@@ -20,6 +25,23 @@ class _ShopInboxScreenState extends State<ShopInboxScreen> {
   final Stream<List<ChatThread>> _stream = ChatService.watchShopInbox();
   final _search = TextEditingController();
   bool _unreadOnly = false;
+
+  /// Ảnh lấy từ hồ sơ khách, cho cuộc chat chưa kèm ảnh. Chỉ admin có quyền.
+  final Map<String, String> _avatars = {};
+
+  void _loadAvatars(List<ChatThread> threads) {
+    if (!context.read<SessionProvider>().isAdmin) return;
+    for (final t in threads) {
+      final uid = t.ref.id;
+      if (t.customerAvatar.isNotEmpty || _avatars.containsKey(uid)) continue;
+      _avatars[uid] = '';
+      ChatService.fetchCustomerAvatar(uid).then((url) {
+        if (mounted && url.isNotEmpty) setState(() => _avatars[uid] = url);
+      }).catchError((Object e) {
+        debugPrint('ShopInbox avatar($uid): $e');
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -36,25 +58,22 @@ class _ShopInboxScreenState extends State<ShopInboxScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Hộp thư Meow Coffee'),
-      ),
+      appBar: const MeowHeader(title: 'Hộp thư'),
       body: StreamBuilder<List<ChatThread>>(
         stream: _stream,
         builder: (context, snap) {
           if (snap.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text('Không tải được hộp thư: ${snap.error}',
-                    style: const TextStyle(color: AppColors.danger)),
-              ),
+            return MeowEmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'Không tải được hộp thư',
+              message: '${snap.error}',
             );
           }
           if (!snap.hasData) {
             return const Center(child: CircularProgressIndicator(color: AppColors.brand));
           }
           final all = snap.data!;
+          _loadAvatars(all);
           final unreadCount = all.where((t) => t.unreadFor(ChatRole.shop) > 0).length;
           final q = normalizeVietnamese(_search.text.trim()).toLowerCase();
           final list = all
@@ -65,59 +84,51 @@ class _ShopInboxScreenState extends State<ShopInboxScreen> {
           return Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: TextField(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                child: MeowSearchField(
                   controller: _search,
+                  hintText: 'Tìm theo tên hoặc SĐT khách',
                   onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: 'Tìm theo tên hoặc SĐT khách',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    isDense: true,
-                    filled: true,
-                    fillColor: AppColors.surface,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                  ),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    _FilterChip(
+                    MeowChoiceChip(
                       label: 'Tất cả',
                       selected: !_unreadOnly,
-                      onTap: () => setState(() => _unreadOnly = false),
+                      onSelected: (_) => setState(() => _unreadOnly = false),
                     ),
                     const SizedBox(width: 8),
-                    _FilterChip(
+                    MeowChoiceChip(
                       label: 'Chưa đọc ($unreadCount)',
                       selected: _unreadOnly,
-                      onTap: () => setState(() => _unreadOnly = true),
+                      onSelected: (_) => setState(() => _unreadOnly = true),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Expanded(
                 child: list.isEmpty
-                    ? Center(
-                        child: Text(
-                          all.isEmpty ? 'Chưa có khách nào nhắn tin.' : 'Không có cuộc chat phù hợp.',
-                          style: const TextStyle(color: AppColors.muted),
-                        ),
+                    ? MeowEmptyState(
+                        icon: Icons.forum_outlined,
+                        title: all.isEmpty
+                            ? 'Chưa có khách nào nhắn tin'
+                            : 'Không có cuộc chat phù hợp',
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         itemCount: list.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1, indent: 72),
-                        itemBuilder: (context, i) => _InboxTile(thread: list[i], now: now),
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, i) => _InboxTile(
+                          thread: list[i],
+                          now: now,
+                          avatarUrl: list[i].customerAvatar.isNotEmpty
+                              ? list[i].customerAvatar
+                              : _avatars[list[i].ref.id] ?? '',
+                        ),
                       ),
               ),
             ],
@@ -128,37 +139,16 @@ class _ShopInboxScreenState extends State<ShopInboxScreen> {
   }
 }
 
-/// Chip lọc Tất cả / Chưa đọc. Tự đặt màu viền và nền: theme chưa có
-/// `outlineVariant` nên ChoiceChip mặc định vẽ viền đậm ở chip *chưa* chọn,
-/// còn chip đang chọn lại mất viền, nền trùng nền trang → trông như chọn nhầm.
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _FilterChip({required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => onTap(),
-        showCheckmark: false,
-        backgroundColor: AppColors.surface,
-        selectedColor: AppColors.soft,
-        side: BorderSide(color: selected ? AppColors.brand : AppColors.border),
-        labelStyle: TextStyle(
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          color: selected ? AppColors.brand : AppColors.ink,
-        ),
-      );
-}
-
 class _InboxTile extends StatelessWidget {
   final ChatThread thread;
   final DateTime now;
+  final String avatarUrl;
 
-  const _InboxTile({required this.thread, required this.now});
+  const _InboxTile({
+    required this.thread,
+    required this.now,
+    required this.avatarUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -166,57 +156,8 @@ class _InboxTile extends StatelessWidget {
     final unread = t.unreadFor(ChatRole.shop);
     final name = t.customerName.isEmpty ? 'Khách hàng' : t.customerName;
     final preview = t.lastSender == ChatRole.shop ? 'Meow Coffee: ${t.lastText}' : t.lastText;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      leading: CircleAvatar(
-        radius: 24,
-        backgroundColor: AppColors.soft,
-        child: Text(
-          name.characters.first.toUpperCase(),
-          style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brand),
-        ),
-      ),
-      title: Row(
-        children: [
-          Expanded(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: unread > 0 ? FontWeight.w800 : FontWeight.w600),
-            ),
-          ),
-          if (t.lastMessageAt != null)
-            Text(chatListTime(t.lastMessageAt!, now),
-                style: TextStyle(
-                    fontSize: 12,
-                    color: unread > 0 ? AppColors.brand : AppColors.muted,
-                    fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w400)),
-        ],
-      ),
-      subtitle: Row(
-        children: [
-          Expanded(
-            child: Text(
-              t.customerPhone.isEmpty ? preview : '${t.customerPhone} · $preview',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: unread > 0 ? AppColors.ink : AppColors.muted),
-            ),
-          ),
-          if (unread > 0)
-            Container(
-              margin: const EdgeInsets.only(left: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppColors.danger,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(unread > 99 ? '99+' : '$unread',
-                  style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w700)),
-            ),
-        ],
-      ),
+    return MeowCard(
+      padding: const EdgeInsets.all(12),
       onTap: () => Navigator.pushNamed(
         context,
         '/chat',
@@ -224,8 +165,67 @@ class _InboxTile extends StatelessWidget {
           ref: t.ref,
           title: name,
           subtitle: t.customerPhone,
+          avatarUrl: avatarUrl,
           customer: OrderCustomer(id: t.ref.id, name: t.customerName, phone: t.customerPhone),
         ),
+      ),
+      child: Row(
+        children: [
+          CustomerAvatar(url: avatarUrl, name: name),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.ink,
+                          fontWeight: unread > 0 ? FontWeight.w800 : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (t.lastMessageAt != null)
+                      Text(
+                        chatListTime(t.lastMessageAt!, now),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: unread > 0 ? AppColors.brand : AppColors.muted,
+                          fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w400,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        t.customerPhone.isEmpty ? preview : '${t.customerPhone} · $preview',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: unread > 0 ? AppColors.ink : AppColors.muted,
+                        ),
+                      ),
+                    ),
+                    if (unread > 0) ...[
+                      const SizedBox(width: 8),
+                      CountBadge(count: unread),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

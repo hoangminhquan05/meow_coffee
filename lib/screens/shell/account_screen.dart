@@ -147,8 +147,8 @@ class AccountScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                _ActionGroup([
-                  _Action(
+                MeowActionGroup([
+                  MeowAction(
                     icon: Icons.edit_outlined,
                     title: 'Sửa thông tin',
                     onTap: () => Navigator.pushNamed(
@@ -158,7 +158,7 @@ class AccountScreen extends StatelessWidget {
                     ),
                   ),
                   if (isCustomer) ...[
-                    _Action(
+                    MeowAction(
                       icon: Icons.location_on_outlined,
                       title: 'Sổ địa chỉ',
                       subtitle: 'Tối đa 3 địa chỉ giao hàng',
@@ -166,7 +166,7 @@ class AccountScreen extends StatelessWidget {
                     ),
                     // Xác minh được cả SĐT lẫn email, mục nào chưa xong thì hiện mục đó.
                     if (!user.phoneVerified || !user.emailVerified)
-                      _Action(
+                      MeowAction(
                         icon: Icons.verified_user_outlined,
                         title: !user.phoneVerified && !user.emailVerified
                             ? 'Xác minh tài khoản'
@@ -179,7 +179,7 @@ class AccountScreen extends StatelessWidget {
                         onTap: () =>
                             Navigator.pushNamed(context, '/verify_account'),
                       ),
-                    _Action(
+                    MeowAction(
                       icon: Icons.phone_iphone_rounded,
                       title: 'Đổi số điện thoại',
                       subtitle: 'Cần mã OTP gửi tới số mới',
@@ -190,15 +190,15 @@ class AccountScreen extends StatelessWidget {
                       ),
                     ),
                   ],
-                  _Action(
+                  MeowAction(
                     icon: Icons.lock_outline_rounded,
                     title: 'Đổi mật khẩu',
                     onTap: () => Navigator.pushNamed(context, '/change_password'),
                   ),
                 ]),
                 const SizedBox(height: 12),
-                _ActionGroup([
-                  _Action(
+                MeowActionGroup([
+                  MeowAction(
                     icon: Icons.logout_rounded,
                     title: 'Đăng xuất',
                     danger: true,
@@ -271,78 +271,4 @@ class _InfoRow extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Action extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final bool danger;
-  final VoidCallback onTap;
-
-  const _Action({
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.danger = false,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = danger ? AppColors.danger : AppColors.ink;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Icon(icon, size: 22, color: danger ? AppColors.danger : AppColors.brand),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w600, color: color),
-                  ),
-                  if (subtitle != null)
-                    Text(
-                      subtitle!,
-                      style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                    ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.mutedLight),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Các mục cùng nhóm nằm chung một thẻ, ngăn nhau bằng đường kẻ.
-class _ActionGroup extends StatelessWidget {
-  final List<_Action> actions;
-
-  const _ActionGroup(this.actions);
-
-  @override
-  Widget build(BuildContext context) => MeowCard(
-        padding: EdgeInsets.zero,
-        child: Material(
-          type: MaterialType.transparency,
-          child: Column(
-            children: [
-              for (final (i, a) in actions.indexed) ...[
-                if (i > 0) const Divider(height: 1, indent: 52),
-                a,
-              ],
-            ],
-          ),
-        ),
-      );
 }
