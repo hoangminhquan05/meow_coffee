@@ -1,5 +1,7 @@
 # Model card: `meow-tools` v1
 
+> Từ 14/12/2026 backend dùng `meow-tools-v2`. Điểm của hai bản: mục 0 của `ban-giao-phien-chatbot.md`.
+
 Model chọn công cụ cho trợ lý AI của Meow Coffee (cách D). Viết 13/12/2026, số lấy từ `eval_report_tools.md` và `app_test_meow-tools-v1.md`.
 Model của cách A (`meow-intent`) có model card riêng: `model_card.md`.
 

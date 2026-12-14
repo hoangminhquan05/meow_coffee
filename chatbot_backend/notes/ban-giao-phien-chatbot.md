@@ -1,8 +1,29 @@
-# Bàn giao phiên làm việc: chatbot Meow Coffee (13/12/2026)
+# Bàn giao phiên làm việc: chatbot Meow Coffee (14/12/2026)
 
 > **Gửi Claude ở phiên mới:** đọc hết file này trước khi làm. Trả lời người dùng bằng tiếng Việt.
 > Có hai bản giống nhau: `docs/` (chỉ trên máy) và `chatbot_backend/notes/` (trên git). Sửa thì sửa cả hai.
 > File không chứa khóa hay thông tin cá nhân; giữ như vậy khi cập nhật.
+
+## 0. Vòng 2 (14/12/2026): model mặc định là `meow-tools-v2`
+
+Đổi model vì bản mới tốt hơn và không có lỗi nặng. Quay về bản cũ: `LOCAL_LLM_MODEL=meow-tools` trong `chatbot_backend/.env`, rồi bật lại backend.
+
+| Bài | `meow-tools` (cũ) | `meow-tools-v2` (mới) |
+|---|---|---|
+| Val v6, 421 câu, máy i5, chỉ model: công cụ / đúng hoàn toàn / lỗi nặng | 89,7% / 71,6% / 6 | 94,1% / 86,2% / 2 |
+| Val v6, cả hệ thống: lỗi nặng (tính lại với `safety.follow_up`) | 0 | 0 |
+| Test khóa, 120 câu, máy RTX: công cụ / đúng hoàn toàn / lỗi nặng | 100% / 98,3% / 0 | 100% / 98,3% / 0 |
+| N1, 16 câu của 1 người thật, người dùng chấm tay: đúng / sai nặng | 11 / 0 | 12 / 0 |
+| AI-N4 (AI đóng vai), 16 câu | chưa chấm | 16 / 0 |
+| AI-N4-kho (AI đóng vai, gõ khó), 16 câu | chưa chấm | 15 / 0 |
+
+- Trên N1 hai bản chỉ hơn kém 1 câu, quá ít để kết luận. Lý do chính để đổi là điểm val. Phiếu N4 của người thật chưa có.
+- Cả hai model đã chấm xong test khóa và các phiếu trong `khoa/`: **không chấm lại**. Câu sai của N1 chưa mở ra xem.
+- Thời gian của bản mới trên máy RTX (test khóa): cả lượt p50 1,62 s, p95 3,42 s.
+- SHA256 của `meow-tools-v2-q4_k_m.gguf` (2.497.280.384 byte, Drive `MyDrive/meow-tools-v2/out/`): `8f451c3b53d5206ee5d9eb9880c4e2123840e1211db23a044f98617ee717ffe7`.
+- Code thêm: hỏi "nên chọn gì" ngay sau chuyện dị ứng / sức khỏe cũng chuyển nhân viên (`safety.follow_up`); loại món khách gõ không dấu được viết lại
+  có dấu ("món trà nóng", `recommend.with_marks`); `scripts/run_sheets.py` hỏi bot hết phiếu và tạo trang chấm tay.
+- Các mục dưới viết trước vòng 2; chỗ nào nói `meow-tools` v1 là mặc định thì theo mục này.
 
 ## 1. Tình trạng trong một đoạn
 
