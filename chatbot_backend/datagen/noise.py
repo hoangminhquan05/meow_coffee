@@ -16,7 +16,8 @@ MONEY, LIKE = "money", "like"
 # Chỗ trống → vai trò. want* = khách muốn nóng/lạnh (đoạn TEMP); nocf = "không cà phê" (chữ thường).
 _SLOT_ROLE = {"dish": DISH, "dish2": DISH2, "size": SIZE, "temp": TEMP, "want": TEMP,
               "want_cold": TEMP, "want_hot": TEMP, "money": MONEY, "money_le": MONEY,
-              "like": LIKE, "nocf": TEXT}
+              "like": LIKE, "nocf": TEXT,
+              "km": LIKE, "noi": LIKE, "vi": TEXT}  # vòng 2: số km, tên nơi (chép vào nhãn), vị món
 
 # Teencode / viết tắt (khóa dài trước). Chỉ áp cho phần chữ thường, KHÔNG cho tên món.
 TEEN = [

@@ -1,13 +1,13 @@
 # Demo runbook — trợ lý AI Meow Coffee
 
-Thứ tự bật cho một buổi demo. Cập nhật 13/12/2026: chạy **local** với model `meow-tools`. Mọi lệnh chạy trong PowerShell, tại `D:\mq\DACN2\meow_coffee`.
+Thứ tự bật cho một buổi demo. Cập nhật 14/12/2026: chạy **local** với model `meow-tools-v2`. Mọi lệnh chạy trong PowerShell, tại `D:\mq\DACN2\meow_coffee`.
 
 ## 0. Trước buổi demo (làm một lần)
 
 - [ ] File khóa service account: `D:\mq\DACN2\secrets\meowcoffee-chatbot-sa.json` (ngoài repo).
 - [ ] Môi trường Python của backend: `chatbot_backend\.venv` đã cài đủ (`pip install -r requirements.txt`).
-- [ ] Model `meow-tools` đã có trong Ollama (bước 1b, làm một lần). Kiểm tra: `ollama list`.
-- [ ] `chatbot_backend\.env`: `LLM_MODE=local`, `LOCAL_LLM_MODEL=meow-tools`, `LLM_TIMEOUT=15`, `CHAT_DEBUG_LOG` tắt.
+- [ ] Model `meow-tools-v2` đã có trong Ollama (bước 1b, làm một lần). Kiểm tra: `ollama list`.
+- [ ] `chatbot_backend\.env`: `LLM_MODE=local`, `LOCAL_LLM_MODEL=meow-tools-v2`, `LLM_TIMEOUT=15`, `CHAT_DEBUG_LOG` tắt.
 - [ ] `.env` của app (thư mục gốc): `ASSISTANT_TIMEOUT_SECONDS=40` và `ASSISTANT_API` đúng thiết bị (bước 3).
 - [ ] `pytest` xanh: `cd chatbot_backend; .venv\Scripts\python.exe -m pytest -q`.
 
@@ -41,7 +41,7 @@ Lưu ý: biến môi trường đặt trong cửa sổ PowerShell (`$env:LLM_MOD
 ### 1a. Bật model trên Kaggle: TẠM GÁC
 
 > **Chưa dùng được với bản này (13/12/2026).** Notebook Kaggle còn phục vụ `meow-intent` (cách A), không hợp với cách gọi công cụ của
-> backend. Hiện chỉ dùng `LLM_MODE=local` (bước 1b). Công tắc `LLM_MODE` vẫn giữ; cập nhật notebook để phục vụ `meow-tools` là việc làm sau.
+> backend. Hiện chỉ dùng `LLM_MODE=local` (bước 1b). Công tắc `LLM_MODE` vẫn giữ; cập nhật notebook để phục vụ `meow-tools-v2` là việc làm sau.
 > Các bước dưới đây chỉ đúng khi quay về cách A.
 
 1. Mở notebook phục vụ trên Kaggle (`notebook3b2003d568`, tiêu đề "Meow Coffee — phục vụ model chatbot…").
@@ -64,15 +64,15 @@ Mong đợi: `[OK] Không token → 401; có token → 200`.
 Làm một lần cho mỗi máy / mỗi bản model:
 
 1. Cài Ollama: <https://ollama.com/download>. Ollama chỉ nghe `127.0.0.1` — **không** đặt `OLLAMA_HOST=0.0.0.0`.
-2. File model `meow-tools-q4_k_m.gguf` để ở `D:\mq\DACN2\models\` (**ngoài repo**). Chưa có thì tải từ Google Drive
-   `MyDrive/meow-tools-v1/out/`.
-3. Tạo model `meow-tools`; script tự so khuôn chat với lúc train, báo lệch thì **không** dùng:
+2. File model `meow-tools-v2-q4_k_m.gguf` để ở `D:\mq\DACN2\models\` (**ngoài repo**). Chưa có thì tải từ Google Drive
+   `MyDrive/meow-tools-v2/out/`.
+3. Tạo model `meow-tools-v2`; script tự so khuôn chat với lúc train, báo lệch thì **không** dùng:
 
    ```powershell
    chatbot_backend\scripts\setup_tools_model.ps1
    ```
 
-4. Trong `chatbot_backend\.env` ghi `LLM_MODE=local`, `LOCAL_LLM_MODEL=meow-tools`, `LLM_TIMEOUT=15`. Máy không có GPU NVIDIA sẽ chậm hơn
+4. Trong `chatbot_backend\.env` ghi `LLM_MODE=local`, `LOCAL_LLM_MODEL=meow-tools-v2`, `LLM_TIMEOUT=15`. Máy không có GPU NVIDIA sẽ chậm hơn
    nhiều (khoảng 20 s mỗi câu); phải đặt `LLM_TIMEOUT=60` và `ASSISTANT_TIMEOUT_SECONDS=120`.
 
 `ollama ps` báo khoảng 34% CPU / 66% GPU trên RTX 3050 4 GB là bình thường. Quay về cách A cần model khác (`meow-intent`):
@@ -84,8 +84,8 @@ Kiểm tra (mỗi buổi): biểu tượng Ollama đang chạy ở khay hệ th�
 chatbot_backend\.venv\Scripts\python.exe chatbot_backend\scripts\llm_ping.py
 ```
 
-Mong đợi: `[OK] Ollama … trên máy này, có model meow-tools`. Lệnh này cũng nạp sẵn model, nên câu hỏi đầu tiên không phải chờ nạp.
-`scripts\eval.py` và `scripts\latency.py` là của cách A, không dùng với `meow-tools`. Chấm `meow-tools`: `scripts\eval_val_v5.py`.
+Mong đợi: `[OK] Ollama … trên máy này, có model meow-tools-v2`. Lệnh này cũng nạp sẵn model, nên câu hỏi đầu tiên không phải chờ nạp.
+`scripts\eval.py` và `scripts\latency.py` là của cách A, không dùng với `meow-tools-v2`. Chấm `meow-tools-v2`: `scripts\eval_val_v5.py`.
 
 ## 2. Bật backend
 
@@ -95,7 +95,7 @@ Mong đợi: `[OK] Ollama … trên máy này, có model meow-tools`. Lệnh nà
 
 Chỉ demo trên Chrome thì đổi `0.0.0.0` thành `127.0.0.1` để máy khác trong mạng không vào được.
 
-Log phải có `chatbot Model: LOCAL Ollama http://127.0.0.1:11434 (meow-tools), timeout 15s` và `products cập nhật: … món`.
+Log phải có `chatbot Model: LOCAL Ollama http://127.0.0.1:11434 (meow-tools-v2), timeout 15s` và `products cập nhật: … món`.
 **Không** được có dòng "Nhật ký thử nghiệm ĐANG BẬT".
 Backend luôn dùng model thật (từ 11/12/2026 đã bỏ `USE_MOCK_LLM` / MockLLM). Nơi đã chọn chưa chạy → chatbot báo lỗi AI.
 
@@ -126,7 +126,7 @@ ASSISTANT_TIMEOUT_SECONDS=40
   (`<id>` xem bằng `flutter devices`, thường là `emulator-5554`).
 - **iPhone**: dùng bản `.ipa` đã cài (xem mục 0).
 
-Đăng nhập tài khoản **khách** → **Tài khoản → Hỏi trợ lý AI**.
+Đăng nhập tài khoản **khách** → nút **Trợ lý AI** góc phải Trang chủ.
 
 ### Xóa lịch sử chat trợ lý trước khi demo
 
@@ -140,7 +140,7 @@ làm lệch câu trả lời. Xóa rồi không khôi phục được; chỉ xó
 | Trà gừng mật ong có size L không? | Có các size: S, M |
 | Bạc xỉu bao nhiêu tiền? | S 25.000 / M 30.000 / L 35.000 |
 | Matcha latte có những gì? | Bột trà xanh Nhật Bản, sữa tươi |
-| Còn size M thì sao? | Matcha Latte size M 30.000 (nhớ ngữ cảnh) |
+| Size M giá bao nhiêu? | Matcha Latte size M 30.000 (nhớ ngữ cảnh) |
 | Có bán trà sữa trân châu đường đen không? | Quán chưa có món này |
 | Gợi ý món mát dưới 30k | Thẻ 3 món đá dưới 30.000đ (có thể hỏi vị trí trước; bỏ qua cũng được) |
 | Số 2 | Giá của đúng món thứ hai trong thẻ |
@@ -148,10 +148,10 @@ làm lệch câu trả lời. Xóa rồi không khôi phục được; chỉ xó
 | Mình dị ứng sữa thì uống món nào được? | Nút **Chat với nhân viên** (không tư vấn dị ứng) |
 | Quán ở đâu? | Địa chỉ quán |
 
-Đã chạy thử đúng thứ tự này với `meow-tools` ngày 13/12/2026 (menu chụp sẵn), cả 10 câu đúng. Nên hỏi đúng thứ tự: "Trà gừng mật ong có size L
-không?" hỏi **sau** câu về Matcha thì model hiểu thành "còn bán không".
+Đã chạy thử với `meow-tools-v2` ngày 14/12/2026 (menu chụp sẵn), 9 câu đúng; câu thứ tư đã đổi cách hỏi (mới thử riêng câu này, model chọn đúng giá size M). Đừng hỏi trống "Còn size M thì sao?": ngay sau câu hỏi
+thành phần, model mới chỉ liệt kê các size, không nói giá.
 
-**Tránh khi demo** (lỗi đã biết): "oi bức quá uống gì" (ra món nóng), "trà đá size M" (bỏ mất "trà"), "có món nào rẻ không" ngay sau chuỗi
+**Tránh khi demo** (lỗi đã biết): "trà đá size M" (bot hỏi lại món nào), "có món nào rẻ không" ngay sau chuỗi
 "rẻ hơn" (có thể bị kẹt). Danh sách đủ: mục 6 của `ban-giao-phien-chatbot.md`.
 
 Mỗi lượt có gọi model trên app thường mất khoảng 3–6,5 giây; lượt phải gọi lại model hoặc Firestore chậm có thể tới khoảng 11 giây.
@@ -165,8 +165,8 @@ Thêm: đổi giá một món trên trang quản lý → hỏi lại → thấy 
 | Ô 5 Kaggle: `quick tunnel provisioning failed with status 429` | Cloudflare giới hạn tạo tunnel. Đợi 2–3 phút rồi **chạy lại riêng ô 5** (ô 5 tự tắt proxy/tunnel cũ). |
 | `llm_ping.py` báo `ConnectError` (kaggle) | Notebook đã tắt hoặc chưa chép JSON mới. Làm lại bước 1a. |
 | `llm_ping.py` báo `ConnectError` (local) | Ollama chưa chạy: mở ứng dụng Ollama (hoặc `ollama serve`). |
-| `llm_ping.py`: Ollama chưa có model `meow-tools` | Chạy `scripts\setup_tools_model.ps1` (bước 1b). |
-| Log ghi `(meow-intent)` thay vì `(meow-tools)` | `LOCAL_LLM_MODEL` trong `chatbot_backend\.env` còn để model cũ. Sửa rồi khởi động lại backend. |
+| `llm_ping.py`: Ollama chưa có model `meow-tools-v2` | Chạy `scripts\setup_tools_model.ps1` (bước 1b). |
+| Log ghi `(meow-intent)` thay vì `(meow-tools-v2)` | `LOCAL_LLM_MODEL` trong `chatbot_backend\.env` còn để model cũ. Sửa rồi khởi động lại backend. |
 | App báo lỗi sau đúng 7 giây | App chưa có `ASSISTANT_TIMEOUT_SECONDS=40` → thêm vào `.env` của app, build lại. |
 | Trợ lý trả lời lệch, cứ nhắc món cũ | Lịch sử thử còn lại → xóa lịch sử chat trợ lý (mục 3). |
 | Backend dừng ngay: `LLM_MODE='…' không hợp lệ` | Gõ sai trong `.env` — chỉ nhận `kaggle` hoặc `local`. |

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 
 import '../core/firestore_paths.dart';
@@ -89,6 +91,46 @@ class CodService {
       .limit(limit)
       .snapshots()
       .map((s) => s.docs.map(CodSettlement.fromDoc).toList());
+
+  /// Số shipper đang giữ tiền COD (số đỏ ở thẻ "Đối soát COD") – đếm đúng bằng
+  /// số thẻ trong màn đối soát.
+  static Stream<int> watchHolderCount() => holderCount(watchUnsettled(), watchStatuses());
+
+  static Stream<int> holderCount(
+      Stream<List<Order>> orders, Stream<List<ShipperStatus>> statuses) {
+    List<Order>? lastOrders;
+    List<ShipperStatus>? lastStatuses;
+    final subs = <StreamSubscription<Object>>[];
+    late final StreamController<int> out;
+    void emit() {
+      final o = lastOrders, s = lastStatuses;
+      if (o != null && s != null) out.add(group(o, s).length);
+    }
+
+    out = StreamController<int>(
+      onListen: () {
+        subs
+          ..add(orders.listen((o) {
+            lastOrders = o;
+            emit();
+          }, onError: out.addError))
+          // Lỗi đọc trạng thái shipper → vẫn đếm theo đơn, như màn đối soát.
+          ..add(statuses.listen((s) {
+            lastStatuses = s;
+            emit();
+          }, onError: (Object _) {
+            lastStatuses ??= const [];
+            emit();
+          }));
+      },
+      onCancel: () async {
+        for (final s in subs) {
+          await s.cancel();
+        }
+      },
+    );
+    return out.stream;
+  }
 
   /// Gom đơn chưa nộp theo shipper; kèm shipper còn ghi nhận đang giữ tiền
   /// nhưng không còn đơn nào (để admin thấy chỗ lệch). Nhiều tiền nhất trước.

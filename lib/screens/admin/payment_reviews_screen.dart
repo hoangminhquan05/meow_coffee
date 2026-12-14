@@ -1,11 +1,11 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/firestore_paths.dart';
 import '../../models/payment_transaction.dart';
 import '../../services/online_order_service.dart';
+import '../../services/payment_review_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
+import '../../widgets/count_badge.dart';
 import '../../widgets/meow_ui.dart';
 
 /// Admin: "Giao dịch cần kiểm tra" (O6) – tiền về không khớp đơn
@@ -18,16 +18,8 @@ class PaymentReviewsScreen extends StatefulWidget {
 }
 
 class _PaymentReviewsScreenState extends State<PaymentReviewsScreen> {
-  static Stream<List<PaymentTransaction>> _watch(String status) => FirebaseFirestore.instance
-      .collection(FsCollections.paymentTransactions)
-      .where('status', isEqualTo: status)
-      .limit(100)
-      .snapshots()
-      .map((s) => s.docs.map(PaymentTransaction.fromDoc).toList()
-        ..sort((a, b) => (b.receivedAt ?? DateTime(0)).compareTo(a.receivedAt ?? DateTime(0))));
-
-  late final _pending = _watch('needs_review');
-  late final _resolved = _watch('resolved');
+  late final _pending = PaymentReviewService.watchPending();
+  late final _resolved = PaymentReviewService.watchResolved();
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +33,19 @@ class _PaymentReviewsScreenState extends State<PaymentReviewsScreen> {
           bottom: const TabBar(
             labelColor: AppColors.brand,
             indicatorColor: AppColors.brand,
-            tabs: [Tab(text: 'Cần xử lý'), Tab(text: 'Đã xử lý')],
+            tabs: [
+              Tab(
+                child: LiveCountBadge(
+                  watch: PaymentReviewService.watchPendingCount,
+                  // Chừa chỗ để số đỏ không che chữ.
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    child: Text('Cần xử lý'),
+                  ),
+                ),
+              ),
+              Tab(text: 'Đã xử lý'),
+            ],
           ),
         ),
         body: TabBarView(

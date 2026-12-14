@@ -70,7 +70,7 @@ Trước đó kiểm tra file .env của app (thư mục gốc meow_coffee):
  Chỉ giữ MỘT dòng ASSISTANT_API. Sửa .env xong phải flutter run lại
  (Hot reload không đọc lại .env).
  Chọn thiết bị: flutter run -d chrome   hoặc   flutter run -d emulator-5554
-Trong app: đăng nhập tài khoản KHÁCH -> Tài khoản -> Hỏi trợ lý AI
+Trong app: đăng nhập tài khoản KHÁCH -> bấm nút "Trợ lý AI" góc phải Trang chủ
 
 ==========================================================================
 BƯỚC 5 — XÓA LỊCH SỬ CHAT TRỢ LÝ (trước mỗi buổi demo)

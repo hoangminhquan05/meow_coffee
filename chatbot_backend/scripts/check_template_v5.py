@@ -26,8 +26,6 @@ import httpx  # noqa: E402
 
 from datagen.render_v5 import split  # noqa: E402
 
-DATA = ROOT / "dataset" / "v5"
-
 
 def ollama_render(url: str, model: str, messages: list[dict], tools: list[dict] | None) -> str:
     body = {"model": model, "stream": False, "messages": messages, "_debug_render_only": True}
@@ -51,14 +49,16 @@ def main() -> None:
     ap.add_argument("--model", default="qwen3:4b-instruct-2507-q4_K_M")
     ap.add_argument("--url", default="http://127.0.0.1:11434")
     ap.add_argument("--per-group", type=int, default=3, help="số mẫu mỗi nhóm, mỗi tập (train, val)")
+    ap.add_argument("--dataset", choices=("v5", "v6"), help="mặc định: v6 nếu tên model bắt đầu bằng meow-tools-v2, còn lại v5")
     args = ap.parse_args()
+    data = ROOT / "dataset" / (args.dataset or ("v6" if args.model.startswith("meow-tools-v2") else "v5"))
 
-    tools = json.loads((DATA / "tools.json").read_text(encoding="utf-8"))
+    tools = json.loads((data / "tools.json").read_text(encoding="utf-8"))
     rng = random.Random(0)
     picked = []
     for split_name in ("train", "val"):
         by_group = defaultdict(list)
-        for line in (DATA / f"{split_name}.jsonl").read_text(encoding="utf-8").splitlines():
+        for line in (data / f"{split_name}.jsonl").read_text(encoding="utf-8").splitlines():
             row = json.loads(line)
             by_group[row["group"]].append(row)
         for rows in by_group.values():

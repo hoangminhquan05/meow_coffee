@@ -1,8 +1,29 @@
-# Bàn giao phiên làm việc: chatbot Meow Coffee (13/12/2026)
+# Bàn giao phiên làm việc: chatbot Meow Coffee (14/12/2026)
 
 > **Gửi Claude ở phiên mới:** đọc hết file này trước khi làm. Trả lời người dùng bằng tiếng Việt.
 > Có hai bản giống nhau: `docs/` (chỉ trên máy) và `chatbot_backend/notes/` (trên git). Sửa thì sửa cả hai.
 > File không chứa khóa hay thông tin cá nhân; giữ như vậy khi cập nhật.
+
+## 0. Vòng 2 (14/12/2026): model mặc định là `meow-tools-v2`
+
+Đổi model vì bản mới tốt hơn và không có lỗi nặng. Quay về bản cũ: `LOCAL_LLM_MODEL=meow-tools` trong `chatbot_backend/.env`, rồi bật lại backend.
+
+| Bài | `meow-tools` (cũ) | `meow-tools-v2` (mới) |
+|---|---|---|
+| Val v6, 421 câu, máy i5, chỉ model: công cụ / đúng hoàn toàn / lỗi nặng | 89,7% / 71,6% / 6 | 94,1% / 86,2% / 2 |
+| Val v6, cả hệ thống: lỗi nặng (tính lại với `safety.follow_up`) | 0 | 0 |
+| Test khóa, 120 câu, máy RTX: công cụ / đúng hoàn toàn / lỗi nặng | 100% / 98,3% / 0 | 100% / 98,3% / 0 |
+| N1, 16 câu của 1 người thật, người dùng chấm tay: đúng / sai nặng | 11 / 0 | 12 / 0 |
+| AI-N4 (AI đóng vai), 16 câu | chưa chấm | 16 / 0 |
+| AI-N4-kho (AI đóng vai, gõ khó), 16 câu | chưa chấm | 15 / 0 |
+
+- Trên N1 hai bản chỉ hơn kém 1 câu, quá ít để kết luận. Lý do chính để đổi là điểm val. Phiếu N4 của người thật chưa có.
+- Cả hai model đã chấm xong test khóa và các phiếu trong `khoa/`: **không chấm lại**. Câu sai của N1 chưa mở ra xem.
+- Thời gian của bản mới trên máy RTX (test khóa): cả lượt p50 1,62 s, p95 3,42 s.
+- SHA256 của `meow-tools-v2-q4_k_m.gguf` (2.497.280.384 byte, Drive `MyDrive/meow-tools-v2/out/`): `8f451c3b53d5206ee5d9eb9880c4e2123840e1211db23a044f98617ee717ffe7`.
+- Code thêm: hỏi "nên chọn gì" ngay sau chuyện dị ứng / sức khỏe cũng chuyển nhân viên (`safety.follow_up`); loại món khách gõ không dấu được viết lại
+  có dấu ("món trà nóng", `recommend.with_marks`); `scripts/run_sheets.py` hỏi bot hết phiếu và tạo trang chấm tay.
+- Các mục dưới viết trước vòng 2; chỗ nào nói `meow-tools` v1 là mặc định thì theo mục này.
 
 ## 1. Tình trạng trong một đoạn
 
@@ -53,7 +74,7 @@ Chạy script cần Firebase: trước đó nạp `. .\scripts\env.ps1` trong Po
 
 ## 3. Quyết định đã chốt
 
-- 4 công cụ: `tra_mon`, `goi_y`, `thong_tin_quan`, `chuyen_nhan_vien`. So sánh 2 món → chuyển nhân viên.
+- 5 công cụ: `tra_mon`, `goi_y`, `thong_tin_quan`, `phi_giao_hang` (thêm 13/12/2026), `chuyen_nhan_vien`. So sánh 2 món → chuyển nhân viên.
 - "Đắt hơn" = trên món đắt nhất vừa gợi ý, giữ điều kiện cũ, bỏ món đã hiện; "rẻ hơn" ngược lại. Món vừa gợi ý đã là rẻ nhất / đắt
   nhất thì **nói rõ như vậy**, không mời xem món đắt hơn / rẻ hơn.
 - Câu mẫu cho thông tin quán, chuyển nhân viên, một thông tin của một món. Model tự viết (lần gọi 2, luôn bật) cho gợi ý món,
@@ -120,17 +141,42 @@ gặp hai lần trên app thật: > 5 s (12/12, lượt gợi ý đầu) và 4,2
   phổ biến, **chưa được người pha chế xác nhận**). Bản cũ ở `D:\mq\DACN2\backups\` trên máy i5. `fixtures/menu_snapshot.json` giữ nguyên vì gắn với dataset v5.
 - Hỏi thử `meow-tools` v1 với menu mới: "món ngọt", "trà chua ngọt", "vị thanh" lọc đúng (câu "trà chua ngọt" bị mất chữ "ngọt", thêm size M). "ít ngọt",
   "món béo", "muốn uống món chua" vẫn chuyển nhân viên; "gợi ý món đắng" bị hiểu thành "món đá". Phải train lại mới hết.
-- Chưa làm:
-- Công cụ tính phí giao theo số km khách nói hoặc địa chỉ đã lưu trong app. Không tìm theo tên địa điểm.
-- Giờ mở / đóng cửa của quán dùng chung `open_time` / `close_time` với giờ nhận đơn online.
+- Đã merge vào `main` ngày 13/12/2026 (`f83e63d`), người dùng đã thử trên app.
+
+**Nhánh `feat/chatbot-delivery` (13/12/2026), chưa merge**
+- Công cụ thứ 5 `phi_giao_hang{km, dia_chi, noi}` (`app/delivery.py`): số km khách nói → địa chỉ đã lưu (`users/{uid}/addresses`, chỉ đọc nhãn, tọa độ,
+  mặc định; đo bằng OSRM) → tên nơi (nói chưa tính được, hỏi số km) → bảng phí. Công thức và mặc định giống `worker/src/orders/rules.ts` và
+  `lib/models/shop_settings.dart`: đổi một nơi phải đổi cả ba.
+- Hỏi bao lâu thì giao: người dùng chốt **không trả lời**, chỉ hỗ trợ phí (`delivery.time_question`).
+- Giờ mở / đóng cửa dùng chung `open_time` / `close_time` với giờ nhận đơn online.
+- `meow-tools` v1 chưa được train công cụ này nhưng dùng được. Gửi 5 công cụ cho mọi câu thì val giảm (model + lưới: công cụ 96,5% → 96,1%, tham số 85,0% →
+  83,5%, đo trên i5 chỉ CPU, `notes/eval_val_v5_meow-tools-v1_5-cong-cu_local_i5-13420H-cpu.json`) → chỉ gửi khi câu nói chuyện giao hàng (`tools.toolset`).
+  249/254 câu val gửi y hệt lúc train; chạy lại 10 câu bị ảnh hưởng: 8 đúng hết, 1 sai như bản cũ, 1 ("mon sang hon dk k") sai do khác máy (CPU / GPU).
+  **Chưa chấm lại cả bộ val sau khi đổi.** Model vòng 2 được train với đủ 5 công cụ (xem nhánh `feat/chatbot-round2`).
+- Test khóa có thể có câu phí ship gắn nhãn "chuyển nhân viên" (nhãn đặt trước khi có công cụ này): hỏi người dùng trước khi chấm lại.
+- Phiếu `user_real` thêm phần 4 (vị, phí giao). N1 là người thật; `AI-*` do subagent đóng vai, báo điểm riêng (xem `dataset/user_real/README.md`).
 - Dị ứng, sức khỏe, khiếu nại vẫn chuyển nhân viên. Train lại **một lần**, sau khi chốt các phần trên.
+
+**Nhánh `feat/chatbot-round2` (13/12/2026), chưa push. Người dùng ĐÃ DUYỆT 120 mẫu (`notes/duyet-du-lieu-vong2.md`) ngày 13/12/2026 → được train; đang chờ người dùng chạy Colab. File tải lên Drive đã gom ở `D:\mq\DACN2\len-drive\meow-tools-v2`**
+- Code: "cái giữa" lấy đúng thẻ (`ordinals.fix_middle`); `tra_mon` có thêm `hoi: "vi"`; `goi_y` có giá "rẻ" không kèm số.
+- Mỗi model nhận đúng bộ công cụ đã học (`tools.toolset`): `meow-tools` giữ 4 công cụ cũ, tên bắt đầu bằng `meow-tools-v2` luôn nhận 5 (`TOOLS_V2`).
+  **Không sửa `TOOLS` / `SYSTEM_PROMPT` (v1) và từ lúc train thì không sửa `TOOLS_V2` / `SYSTEM_PROMPT_V2`.**
+- Dataset v6 (`datagen/seeds_v6.py`, `datagen/build_v6.py`): train 4 275 (3 475 gọi công cụ + 800 viết câu), val 421 = 334 câu val v5 giữ nguyên
+  (so được với v1) + 87 câu nhóm mới (id `n…`). Câu khách của train không gần trùng (≥ 0,85) test khóa, val, 48 câu phiếu tìm lỗi.
+  Chưa có luật chặn "trùng khuôn" (mục 6, số 15). "2 ly" sau khi hỏi một món → chuyển nhân viên (đặt món).
+- Train: `kaggle/train_meow_tools_v2_colab.ipynb`, Drive `MyDrive/meow-tools-v2/data/`. `dataset/v6/*_sft.jsonl` không commit, dựng lại bằng
+  `python -m datagen.build_v6`.
+- Thi trên máy RTX: `scripts/eval_val_v5.py --dataset v6` cho cả `meow-tools` và `meow-tools-v2`, rồi test khóa, rồi N1 và N4 (người dùng chấm).
+  Chỉ thay model khi bản mới tốt hơn và không có lỗi nghiêm trọng.
 
 **Làm sau (tạm gác)**: cập nhật notebook Kaggle (`kaggle/build_notebook.py`, `serve_model_kaggle.ipynb`) để phục vụ `meow-tools` với khuôn chat công
 cụ, so khuôn bằng `scripts/check_template_v5.py`, rồi mới dùng lại `LLM_MODE=kaggle`. Không cần cho bản demo local.
 
+**Ảnh món đen trên app web** (máy RTX, điện thoại bình thường): người dùng hoãn. Đã loại trừ: cỡ ảnh, Cloudinary, mất ngữ cảnh WebGL.
+
 **Theo dõi, chưa rõ nguyên nhân**: đọc lịch sử mua có lúc chậm 4–5 s (mục 4).
 
-## 6. Danh sách lỗi cho vòng dữ liệu sau (chưa sửa, phải duyệt trước)
+## 6. Danh sách lỗi cho vòng dữ liệu sau (dataset v6 đã soạn theo danh sách này, đã duyệt, chờ train trên Colab)
 
 Nguồn: val, app thật và câu tìm lỗi; không lấy từ câu sai của test khóa.
 
@@ -157,6 +203,15 @@ Nguồn: val, app thật và câu tìm lỗi; không lấy từ câu sai của t
 15. Khi sinh dữ liệu: giữ ngưỡng giống nhau 0,85 và thêm luật chặn "trùng khuôn" với câu test trong `datagen/check_v5.py`.
 
 Các câu nêu ở trên đã dùng để tìm lỗi, nên không dùng lại làm câu test.
+
+**Thêm từ phiếu AI đóng vai (13/12/2026, 48 câu `AI-N2`, `AI-N3`, `AI-N3-kho`, chạy 1 lần, menu chụp sẵn + vị món, chấm tay): 40 đúng, 2 thiếu ý, 6 sai.**
+Đây là câu AI viết, không phải số đo người dùng thật. Chi tiết: `dataset/user_real/tim_loi/ket-qua-13-12.json` (không commit).
+- "cái giữa có gì trong đó vậy" → lấy món đầu thay vì món giữa (nặng nhất: trả lời chắc chắn nhưng sai món). `ordinals` chưa có "giữa".
+- "minh khong an duoc vi dang…", "m ko an dc vi chua…" → chuyển nhân viên `di_ung`; `goi_y` chưa có cách tránh một vị.
+- "cappuccino vs ca phe sua cai nao ngot hon vay" → chuyển nhân viên; `tra_mon` chưa có cách hỏi vị.
+- "troi nang chet đi dc, uong gi cho mat day" → chuyển nhân viên `suc_khoe`.
+- "…ko hợp vị, có món nào khác giá mềm mềm ko" → hiểu thành size M, có món 35.000đ.
+- Thiếu ý: "giá bao nhiêu vậy, với có ngọt nhiều ko", "co ngot gắt hong, với lai size L bao nhieu tien" → không trả lời phần ngọt.
 
 ## 7. File chính (`chatbot_backend/`)
 
@@ -247,7 +302,7 @@ flutter build web
 chatbot_backend\.venv\Scripts\python.exe -m http.server 5051 --bind 127.0.0.1 --directory build\web
 ```
 
-Mở `http://localhost:5051`, đăng nhập, vào Tài khoản → Hỏi trợ lý AI. Lệnh Flutter hay sửa các file sinh tự động; trả lại bằng:
+Mở `http://localhost:5051`, đăng nhập, bấm nút Trợ lý AI góc phải Trang chủ. Lệnh Flutter hay sửa các file sinh tự động; trả lại bằng:
 
 ```powershell
 git checkout -- linux/flutter macos/Flutter windows/flutter

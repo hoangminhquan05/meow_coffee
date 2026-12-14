@@ -106,7 +106,7 @@ class EnvConfig {
     return Duration(seconds: seconds);
   }
 
-  /// Bản demo chatbot: chỉ hiện "Hỏi trợ lý AI" khi đã cấu hình ASSISTANT_API.
+  /// Bản demo chatbot: chỉ hiện nút "Trợ lý AI" ở Trang chủ khi đã cấu hình ASSISTANT_API.
   static bool get chatbotDemo => assistantApi.isNotEmpty;
 
   /// Thử OTP bằng số test của Firebase (bỏ reCAPTCHA), chỉ có tác dụng ở bản debug.

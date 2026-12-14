@@ -8,6 +8,7 @@ uid luôn lấy từ Firebase ID token, không nhận uid từ client.
 
 Cách D (11/12/2026): model chọn công cụ (app/tools.py), code chạy công cụ trên dữ liệu thật.
 Câu nhắc dị ứng / caffeine / bệnh / thai kỳ / sức khỏe (app/safety.py) → chuyển nhân viên ngay, không gọi model.
+Hỏi tiếp "thế nên chọn gì" ngay sau đó mà model định gợi ý món → cũng chuyển nhân viên (safety.follow_up).
 Câu chỉ chọn số thứ tự sau thẻ gợi ý ("số 2", app/ordinals.py) → code lấy đúng món, không gọi model.
 Model chép "rẻ hơn" của lượt trước cho câu hỏi mới (app/compare.py) → gọi lại model một lần, không kèm lịch sử.
 Gợi ý món: công cụ `goi_y` → 1 tab thẻ món (Dành cho bạn HOẶC Bán chạy). Nếu app chưa gửi `location` hay
@@ -32,7 +33,7 @@ from typing import Callable
 from fastapi import FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import answers, catalog, compare, history, ordinals, recommend, safety, tools, writer
+from . import answers, catalog, compare, delivery, history, ordinals, recommend, safety, tools, writer
 from .llm import Decision
 from .menu import Menu
 from .pending import PendingIntents
@@ -58,6 +59,9 @@ class Deps:
     purchases: object | None = None  # PurchaseHistory (.counts(uid))
     popular: object | None = None  # PopularItems (.counts())
     thresholds: recommend.Thresholds = recommend.Thresholds()
+    # ---- phí giao về địa chỉ đã lưu; None = chỉ tính theo số km khách nói ----
+    addresses: Callable[[str], list[dict]] | None = None  # firebase.customer_addresses(uid)
+    distance: Callable[[tuple, tuple], tuple[float, bool]] | None = None  # delivery.RoadDistance
     pending: PendingIntents = field(default_factory=PendingIntents)
     # lưới an toàn: câu khách → ly_do chuyển nhân viên | None. Chỉ tắt (lambda m: None) khi chấm riêng model.
     guard: Callable[[str], str | None] = safety.check
@@ -109,7 +113,8 @@ def _production_deps() -> Deps:
     return Deps(menu=menu, llm=llm, verify_uid=firebase.verify_uid,
                 history=history.FirestoreHistory(firebase), on_startup=start, on_shutdown=stop,
                 weather=weather, purchases=PurchaseHistory(firebase.customer_orders), popular=popular,
-                thresholds=recommend.Thresholds(cold_min=w.cold_min, hot_max=w.hot_max), debug_log=debug)
+                thresholds=recommend.Thresholds(cold_min=w.cold_min, hot_max=w.hot_max), debug_log=debug,
+                addresses=firebase.customer_addresses, distance=delivery.RoadDistance())
 
 
 def _turn(item: dict) -> Turn:
@@ -140,7 +145,7 @@ def _read(times: dict[str, float], name: str, fn, *args):
         finally:
             times[name] = time.perf_counter() - started
             if times[name] > SOURCE_TIMEOUT:
-                log.warning("gợi ý: %s đọc xong sau %.1fs, đã bỏ", name, times[name])
+                log.warning("%s đọc xong sau %.1fs, đã bỏ", name, times[name])
 
     return _POOL.submit(run)
 
@@ -151,7 +156,7 @@ def _result(future, default, name: str, deadline: float):
     try:
         return future.result(timeout=max(0.0, deadline - time.perf_counter()))
     except Exception as e:  # noqa: BLE001 — thiếu 1 yếu tố vẫn gợi ý được
-        log.warning("gợi ý: bỏ %s (%s)", name, type(e).__name__)
+        log.warning("bỏ %s (%s)", name, type(e).__name__)
         return default
 
 
@@ -216,13 +221,14 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             reused = decision is not None
         bad_call = False
         call1_s = None  # giây của lần gọi 1 (gồm cả lần gọi lại); None = không gọi model
+        health_topic = None  # ly_do khi câu hỏi tiếp sau chuyện sức khỏe bị chặn gợi ý món
         recalled = False  # đã gọi lại model vì so_voi_truoc không có trong câu khách
 
         def note(text: str, status: str, *, result=None, wrote="-", call2_s=None, by_model=False, error=None):
             """Một dòng nhật ký thử nghiệm. Không truyền uid, token, tọa độ, request_id vào đây."""
             if deps.debug_log is not None:
                 deps.debug_log.write(
-                    message=body.message, guard=reason, picked=bool(picked or pick_again), recalled=recalled,
+                    message=body.message, guard=reason or health_topic, picked=bool(picked or pick_again), recalled=recalled,
                     calls=decision.calls if decision else (), result=result, text=text, by_model=by_model, status=status, second_call=wrote, reused=reused, error=error,
                     call1_s=call1_s, call2_s=call2_s, total_s=time.perf_counter() - started)
 
@@ -237,6 +243,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 if deps.recheck:
                     decision, recalled = compare.recheck(decision, body.message, lambda m: deps.llm.decide([], m))
                 decision = compare.keep_said_price(decision, body.message)
+                decision = ordinals.fix_middle(decision, body.message, start.recent, deps.menu.products())
                 call1_s = time.perf_counter() - called
             except tools.BadCall as e:
                 call1_s = time.perf_counter() - called
@@ -247,7 +254,11 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 log.warning("Lần gọi 1 lỗi: %s", type(e).__name__)
                 note(answers.AI_DOWN, "handoff", error=type(e).__name__)
                 return Turn(status="handoff", text=answers.AI_DOWN, created_at=now, id=None)
-        names = ("guard" if reason else "pick" if picked or pick_again else
+        health_topic = None if reason else safety.follow_up(start.recent, [c.name for c in decision.calls],
+                                                              datetime.now(timezone.utc))
+        if health_topic:
+            decision = Decision(calls=(tools.parse_call("chuyen_nhan_vien", {"ly_do": health_topic}),))
+        names = ("guard" if reason or health_topic else "pick" if picked or pick_again else
                  ",".join(c.name for c in decision.calls) or ("bad_call" if bad_call else "reply"))
         wrote = "-"  # lần gọi 2: - (không cần) | ok | rejected (bộ kiểm tra loại) | error | skip
         call2_s = None  # giây của lần gọi 2; None = không gọi
@@ -291,8 +302,9 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                     result = writer.short_result(facts)
                     if not unknown_kind:  # model viết lại sẽ gọi các món này là "món ngọt" theo câu khách → giữ câu mẫu
                         text, wrote, call2_s = write(body.message, facts, text)
-        elif decision.calls:  # tra_mon / thong_tin_quan / chuyen_nhan_vien → câu mẫu
-            results = [tools.run_simple(c, deps.menu) for c in decision.calls]
+        elif decision.calls:  # tra_mon / thong_tin_quan / phi_giao_hang / chuyen_nhan_vien → câu mẫu
+            results = [shipping(uid, c.args, body.message) if c.name == "phi_giao_hang" else tools.run_simple(c, deps.menu)
+                       for c in decision.calls]
             statuses = {st for st, _ in results}
             status = next((st for st in ("handoff", "clarify") if st in statuses), "reply")
             text = result = tools.join([t for _, t in results])
@@ -355,6 +367,27 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         if not need:
             return None
         return out[0] if len(out) == 1 else {"cac_mon": out}
+
+    def shipping(uid: str, args: tools.PhiGiaoHang, message: str) -> tuple[str, str]:
+        """Phí giao; hỏi bao lâu thì giao → nói rõ là không báo được, không nêu bảng phí thay cho câu trả lời."""
+        asks_time = delivery.time_question(message)
+        if asks_time == "only":
+            return "reply", f"Dạ, {delivery.NO_TIME}"
+        status, text = fee_answer(uid, args, message)
+        return status, f"{text} {delivery.NO_TIME_TOO}" if asks_time else text
+
+    def fee_answer(uid: str, args: tools.PhiGiaoHang, message: str) -> tuple[str, str]:
+        """Số km khách nói → địa chỉ đã lưu → tên nơi (không tra được) → bảng phí chung."""
+        shop = deps.menu.shop()
+        km = delivery.parse_km(args.km)
+        copied = (args.dia_chi or args.noi) and not delivery.said_km(args.km, message)
+        if km is not None and not copied:
+            return delivery.by_km(km, shop)
+        if args.dia_chi and (not args.noi or delivery.said_saved(message)):
+            read = _read({}, "địa chỉ đã lưu", deps.addresses, uid) if deps.addresses else None
+            saved = _result(read, None, "địa chỉ đã lưu", time.perf_counter() + SOURCE_TIMEOUT)
+            return delivery.by_saved(args.dia_chi, shop, saved, deps.distance)
+        return delivery.by_place(shop) if args.noi else delivery.general(shop)
 
     def needs_location(body: ChatRequest, ask, constraints, previous) -> bool:
         """Chỉ hỏi vị trí khi thời tiết thật sự đổi được gợi ý: đã bật thời tiết, app chưa gửi

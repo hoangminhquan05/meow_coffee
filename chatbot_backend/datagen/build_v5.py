@@ -146,18 +146,25 @@ class Chat:
 
 
 class Builder:
+    # vòng 2 (build_v6) thay các mục này
+    S, P_NOISE, HANDOFF_WEIGHTS, HOI_WEIGHTS = S, P_NOISE, HANDOFF_WEIGHTS, HOI_WEIGHTS
+    targets = None  # None = TARGETS
+
+    def extra_deps(self) -> dict:
+        return {}
+
     def __init__(self, seed: int = SEED):
         self.rng = random.Random(seed)
         self.menu = Menu.from_snapshot(SNAPSHOT, shop=DEMO_SHOP)
         self.products = self.menu.products()
         self.aliases = {}  # tên chuẩn → các cách gọi khớp DUY NHẤT món đó
-        for name, aliases in S.REAL_ALIASES.items():
+        for name, aliases in self.S.REAL_ALIASES.items():
             ok = [a for a in aliases if [p["name"] for p in match(a, self.products)] == [name]]
             if ok:
                 self.aliases[name] = ok
-        self.generic = [g for g in S.GENERIC_NAMES if len(match(g, self.products)) >= 2]
+        self.generic = [g for g in self.S.GENERIC_NAMES if len(match(g, self.products)) >= 2]
         # món "không có" phải thật sự không khớp món nào (tìm gần đúng có thể khớp, vd "hồng trà sữa")
-        self.invented = {split: [d for d in pool if not match(d, self.products)] for split, pool in S.INVENTED.items()}
+        self.invented = {split: [d for d in pool if not match(d, self.products)] for split, pool in self.S.INVENTED.items()}
         self.script = Script(self.rng)
         self.stack = contextlib.ExitStack()
         self.apps = []  # (client, has_weather)
@@ -174,7 +181,7 @@ class Builder:
             deps = Deps(menu=self.menu, llm=self.script, verify_uid=lambda _t: UID, history=MemoryHistory(),
                         guard=lambda _m: None, pick=lambda *_: (None, None), recheck=False,
                         weather=_Weather(weather) if weather else None, purchases=counts(bought),
-                        popular=counts(popular))
+                        popular=counts(popular), **self.extra_deps())
             client = self.stack.enter_context(TestClient(create_app(deps)))
             self.apps.append((client, weather is not None))
 
@@ -197,11 +204,11 @@ class Builder:
 
     def size(self, size=None):
         size = size or self.rng.choice("SML")
-        return self.rng.choice(S.SIZE_PHRASES[size]), size
+        return self.rng.choice(self.S.SIZE_PHRASES[size]), size
 
     def temp(self):
         t = self.rng.choice(["nong", "da"])
-        return self.rng.choice(S.TEMP_PHRASES["hot" if t == "nong" else "cold"]), t
+        return self.rng.choice(self.S.TEMP_PHRASES["hot" if t == "nong" else "cold"]), t
 
     def amount(self, plain=False) -> str:
         n = self.rng.choice(v4.MONEY_AMOUNTS)
@@ -215,7 +222,7 @@ class Builder:
     def price(self, split) -> str:
         """Cụm giá đầy đủ, parse_price_range đọc được."""
         for _ in range(50):
-            op = self.rng.choice(S.PRICE_OPS[split])
+            op = self.rng.choice(self.S.PRICE_OPS[split])
             if "{a}" in op:
                 lo, hi = sorted(self.rng.sample(v4.MONEY_AMOUNTS, 2))
                 b = self.rng.choice(["{n}k", "{n} nghìn", "{n}.000"]).format(n=hi)
@@ -231,7 +238,7 @@ class Builder:
     def message(self, tpl: str, fill: dict) -> tuple[str, dict]:
         """Câu khách gõ + {vai trò: chữ đúng như gõ} (tên món, cụm giá, loại thích)."""
         segs = parse(tpl, fill)
-        if self.rng.random() < P_NOISE:
+        if self.rng.random() < self.P_NOISE:
             msg, roles = noisy(segs, self.rng)
         else:
             msg = "".join(s.text for s in segs).strip()
@@ -243,12 +250,12 @@ class Builder:
 
     # ---- lượt "đơn" dùng lại được (làm lịch sử hoặc câu chấm) ------------------------------------
     def q_tra_mon(self, split, invented=False, hoi=None, dish=None):
-        hoi = hoi or self.rng.choices(list(HOI_WEIGHTS), weights=list(HOI_WEIGHTS.values()))[0]
+        hoi = hoi or self.rng.choices(list(self.HOI_WEIGHTS), weights=list(self.HOI_WEIGHTS.values()))[0]
         if invented and hoi == "nong_da":
             hoi = "gia"
-        tpl = self.rng.choice(S.TRA_MON[hoi][split])
+        tpl = self.rng.choice(self.S.TRA_MON[hoi][split])
         text, name = dish or self.dish(split, invented)
-        fill, size, nong_da = {"dish": text}, S.SIZE_IMPLIED.get(tpl), None
+        fill, size, nong_da = {"dish": text}, self.S.SIZE_IMPLIED.get(tpl), None
         if "{size}" in tpl:
             fill["size"], size = self.size()
         if "{temp}" in tpl:
@@ -261,22 +268,22 @@ class Builder:
         for slot in ("want", "want_cold", "want_hot"):
             if f"{{{slot}}}" in tpl:
                 kind = self.rng.choice(["hot", "cold"]) if slot == "want" else slot[5:]
-                fill[slot] = self.rng.choice(S.WANT_PHRASES[kind])
+                fill[slot] = self.rng.choice(self.S.WANT_PHRASES[kind])
                 args["nong_da"] = "nong" if kind == "hot" else "da"
         if "{money}" in tpl:
             fill["money"] = self.price(split)
         if "{nocf}" in tpl:
-            fill["nocf"] = self.rng.choice(S.NOCF_PHRASES)
+            fill["nocf"] = self.rng.choice(self.S.NOCF_PHRASES)
             args["khong_ca_phe"] = True
         if "{like}" in tpl:
-            pool = [x for x in S.LIKE_PHRASES if not ("{nocf}" in tpl and x == "cà phê")]
+            pool = [x for x in self.S.LIKE_PHRASES if not ("{nocf}" in tpl and x == "cà phê")]
             fill["like"] = self.rng.choice(pool)
         if "{size}" in tpl:
             fill["size"], args["size"] = self.size()
         return fill, args
 
     def q_goi_y(self, split, pool=None, ban_chay=False):
-        tpl = self.rng.choice((pool or S.GOI_Y)[split])
+        tpl = self.rng.choice((pool or self.S.GOI_Y)[split])
         fill, args = self.goi_fill(tpl, split)
         msg, roles = self.message(tpl, fill)
         if MONEY in roles:
@@ -287,20 +294,20 @@ class Builder:
 
     def q_chung(self, split):
         if self.rng.random() < 0.7:
-            msg, _ = self.message(self.rng.choice(S.GOI_Y_CHUNG[split]), {})
+            msg, _ = self.message(self.rng.choice(self.S.GOI_Y_CHUNG[split]), {})
             return msg, goi()
-        tpl, nong_da = self.rng.choice(S.GOI_Y_THOI_TIET[split])
+        tpl, nong_da = self.rng.choice(self.S.GOI_Y_THOI_TIET[split])
         msg, _ = self.message(tpl, {})
         return msg, goi(nong_da=nong_da)
 
     def q_quan(self, split):
-        topic = self.rng.choice(list(S.THONG_TIN_QUAN))
-        msg, _ = self.message(self.rng.choice(S.THONG_TIN_QUAN[topic][split]), {})
+        topic = self.rng.choice(list(self.S.THONG_TIN_QUAN))
+        msg, _ = self.message(self.rng.choice(self.S.THONG_TIN_QUAN[topic][split]), {})
         return msg, {"name": "thong_tin_quan", "args": {"chu_de": topic}}
 
     def q_chuyen(self, split):
-        reason = self.rng.choices(list(HANDOFF_WEIGHTS), weights=list(HANDOFF_WEIGHTS.values()))[0]
-        tpl = self.rng.choice(S.CHUYEN[reason][split])
+        reason = self.rng.choices(list(self.HANDOFF_WEIGHTS), weights=list(self.HANDOFF_WEIGHTS.values()))[0]
+        tpl = self.rng.choice(self.S.CHUYEN[reason][split])
         a, _ = self.dish(split)
         b, _ = self.dish(split)
         while b == a:
@@ -312,9 +319,9 @@ class Builder:
         return msg, {"name": "chuyen_nhan_vien", "args": {"ly_do": reason}}
 
     def q_chao(self, split):
-        kind = self.rng.choice(list(S.CHAO))
-        msg, _ = self.message(self.rng.choice(S.CHAO[kind][split]), {})
-        return msg, self.rng.choice(S.CHAO_REPLY[kind])
+        kind = self.rng.choice(list(self.S.CHAO))
+        msg, _ = self.message(self.rng.choice(self.S.CHAO[kind][split]), {})
+        return msg, self.rng.choice(self.S.CHAO_REPLY[kind])
 
     def unrelated(self, chat: Chat, split: str, allow=("quan", "chao", "chuyen", "tra_mon")):
         """0–2 lượt lịch sử không liên quan tới câu chấm."""
@@ -351,7 +358,7 @@ class Builder:
         chat = self.chat()
         self.unrelated(chat, split, allow=("quan", "chao", "chuyen"))
         same = self.rng.random() < 0.25
-        tpl, h1, h2 = self.rng.choice((S.TRA_MON_SAME_2 if same else S.TRA_MON_2)[split])
+        tpl, h1, h2 = self.rng.choice((self.S.TRA_MON_SAME_2 if same else self.S.TRA_MON_2)[split])
         a, _ = self.dish(split, invented=self.rng.random() < 0.1, generic_share=0)
         b, _ = self.dish(split, invented=self.rng.random() < 0.1, generic_share=0)
         while not same and (a == b or (match(a, self.products) and match(a, self.products) == match(b, self.products))):
@@ -367,8 +374,8 @@ class Builder:
             msg, calls, _ = self.q_tra_mon(split, hoi=self.rng.choice(["gia", "thanh_phan", "nong_da", "con_ban", "size"]))
             chat.turn(msg, calls)
             prev = calls[0]["args"]
-            kind = self.rng.choice(list(S.FOLLOW_DISH))
-            tpl = self.rng.choice(S.FOLLOW_DISH[kind][split])
+            kind = self.rng.choice(list(self.S.FOLLOW_DISH))
+            tpl = self.rng.choice(self.S.FOLLOW_DISH[kind][split])
             fill, size, nong_da = {}, None, None
             if "{size}" in tpl:
                 fill["size"], size = self.size()
@@ -384,7 +391,7 @@ class Builder:
             chat.turn(msg, calls)
             prev = calls[0]["args"]
             new, _ = self.dish(split, invented=self.rng.random() < 0.15, generic_share=0)
-            msg, roles = self.message(self.rng.choice(S.SWITCH_DISH[split]), {"dish": new})
+            msg, roles = self.message(self.rng.choice(self.S.SWITCH_DISH[split]), {"dish": new})
             return chat.final(msg, [tra(roles[DISH], prev["hoi"], prev.get("size"), prev.get("nong_da"))])
         if r < 0.85 and self.generic:  # "Bạn muốn hỏi món nào: A, B?" → "cái đầu"
             hoi = self.rng.choice(["gia", "thanh_phan", "con_ban", "size"])
@@ -395,7 +402,7 @@ class Builder:
             if resp["status"] != "clarify" or len(names) < 2 or any(n not in resp["text"] for n in names):
                 return None
             idx = self.rng.choice([0, 1])
-            msg, _ = self.message(self.rng.choice(S.PICK[idx][split]), {})
+            msg, _ = self.message(self.rng.choice(self.S.PICK[idx][split]), {})
             return chat.final(msg, [tra(names[idx], hoi)])
         # sau lượt gợi ý: hỏi về món trong thẻ
         msg, call = self.q_goi_y(split)
@@ -404,10 +411,10 @@ class Builder:
         if len(cards) < 2:
             return None
         if self.rng.random() < 0.5:
-            tpl, idx, hoi = self.rng.choice(S.AFTER_REC["ordinal"][split])
+            tpl, idx, hoi = self.rng.choice(self.S.AFTER_REC["ordinal"][split])
             msg, _ = self.message(tpl, {})
             return chat.final(msg, [tra(cards[idx]["name"], hoi)])
-        tpl = self.rng.choice(S.AFTER_REC["named"][split])
+        tpl = self.rng.choice(self.S.AFTER_REC["named"][split])
         name = self.rng.choice(cards[:2])["name"]
         msg, roles = self.message(tpl, {"dish": name.lower()})
         hoi = {"có gì": "thanh_phan", "còn không": "con_ban", "có nóng không": "nong_da",
@@ -429,14 +436,14 @@ class Builder:
     def g_goi_y_ban_chay(self, split):
         chat = self.chat()
         self.unrelated(chat, split)
-        msg, call = self.q_goi_y(split, pool=S.GOI_Y_BAN_CHAY, ban_chay=True)
+        msg, call = self.q_goi_y(split, pool=self.S.GOI_Y_BAN_CHAY, ban_chay=True)
         return chat.final(msg, [call])
 
     def g_goi_y_noi_tiep(self, split):
         chat = self.chat()
         r = self.rng.random()
         msg, call = (self.q_goi_y(split) if r < 0.6 else self.q_chung(split) if r < 0.85
-                     else self.q_goi_y(split, pool=S.GOI_Y_BAN_CHAY, ban_chay=True))
+                     else self.q_goi_y(split, pool=self.S.GOI_Y_BAN_CHAY, ban_chay=True))
         chat.turn(msg, [call])
         state = {k: v for k, v in call["args"].items() if k not in ("ban_chay", "so_voi_truoc")}
         if self.rng.random() < 0.3:  # thêm một lượt đổi điều kiện trước câu chấm
@@ -444,17 +451,17 @@ class Builder:
             chat.turn(msg, [goi(**state)])
         r = self.rng.random()
         if r < 0.35:
-            msg, _ = self.message(self.rng.choice(S.GOI_Y_RE_HON[split]), {})
+            msg, _ = self.message(self.rng.choice(self.S.GOI_Y_RE_HON[split]), {})
             return chat.final(msg, [goi(so_voi_truoc="re_hon")])
         if r < 0.6:
-            msg, _ = self.message(self.rng.choice(S.GOI_Y_DAT_HON[split]), {})
+            msg, _ = self.message(self.rng.choice(self.S.GOI_Y_DAT_HON[split]), {})
             return chat.final(msg, [goi(so_voi_truoc="dat_hon")])
         msg, state = self._them(split, state)
         return chat.final(msg, [goi(**state)])
 
     def _them(self, split, state: dict) -> tuple[str, dict]:
         """Câu thêm / đổi một điều kiện → điều kiện cũ + điều kiện mới (giá mới thay giá cũ)."""
-        tpl = self.rng.choice(S.GOI_Y_THEM[split])
+        tpl = self.rng.choice(self.S.GOI_Y_THEM[split])
         fill, args = self.goi_fill(tpl, split)
         msg, roles = self.message(tpl, fill)
         if MONEY in roles:
@@ -488,8 +495,8 @@ class Builder:
     def g_hoi_lai(self, split):
         chat = self.chat()
         self.unrelated(chat, split, allow=("quan", "chao", "chuyen"))  # không có món trong lịch sử
-        msg, _ = self.message(self.rng.choice(S.HOI_LAI[split]), {})
-        return chat.final(msg, reply=self.rng.choice(S.HOI_LAI_REPLY))
+        msg, _ = self.message(self.rng.choice(self.S.HOI_LAI[split]), {})
+        return chat.final(msg, reply=self.rng.choice(self.S.HOI_LAI_REPLY))
 
     # ---- ráp ----------------------------------------------------------------------------------
     def build(self, banned: set[str] | None = None, near=None) -> dict:
@@ -498,7 +505,7 @@ class Builder:
         seen = {"train": set(), "val": set()}
         for split, col in (("train", 0), ("val", 1)):
             self.script.writes = []
-            for group, sizes in TARGETS.items():
+            for group, sizes in (self.targets or TARGETS).items():
                 fn = getattr(self, f"g_{group}")
                 n, tries = 0, 0
                 while n < sizes[col]:

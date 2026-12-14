@@ -46,7 +46,7 @@ def test_llm_mode_local_defaults(env, value):
     env[0].setenv("LLM_MODE", value)
     llm = config.load().llm
     assert (llm.mode, llm.local_url, llm.local_model) == (
-        "local", "http://127.0.0.1:11434", "meow-tools")
+        "local", "http://127.0.0.1:11434", "meow-tools-v2")
 
 
 def test_llm_mode_local_custom(env):

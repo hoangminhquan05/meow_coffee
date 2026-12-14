@@ -1,0 +1,2 @@
+# Dựng lại bằng: python -m datagen.build_v6 (24 MB, chỉ dùng để tải lên Drive khi train)
+*_sft.jsonl

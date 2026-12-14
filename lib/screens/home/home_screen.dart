@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../config/env_config.dart';
 import '../../core/firestore_paths.dart';
 import '../../models/banner_model.dart';
 import '../../models/product.dart';
@@ -121,69 +122,69 @@ class _HomeTopBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Row(
-            children: [
-              Text(
-                'Meow Coffee',
-                style: TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.inkSlate,
-                  letterSpacing: -0.6,
-                ),
-              ),
-              SizedBox(width: 6),
-              Text('☕', style: TextStyle(fontSize: 20)),
-            ],
-          ),
-          Row(
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.bg,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: AppColors.borderSubtle),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 12,
-                      color: AppColors.brand,
+          // Máy hẹp: thu nhỏ tên quán thay vì tràn dòng.
+          const Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                children: [
+                  Text(
+                    'Meow Coffee',
+                    style: TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.inkSlate,
+                      letterSpacing: -0.6,
                     ),
-                    SizedBox(width: 4),
-                    Text(
-                      'AI Gợi ý',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.brand,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  SizedBox(width: 6),
+                  Text('☕', style: TextStyle(fontSize: 20)),
+                ],
               ),
-              const SizedBox(width: 8),
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: const Icon(
-                  Icons.notifications_none_rounded,
-                  size: 18,
-                  color: AppColors.ink,
-                ),
-              ),
-            ],
+            ),
           ),
+          const SizedBox(width: 8),
+          const AssistantButton(),
         ],
+      ),
+    );
+  }
+}
+
+/// Nút "Trợ lý AI" góc phải Trang chủ → màn hỏi trợ lý. Chỉ khách thấy (trợ lý trả lời câu hỏi mua hàng,
+/// câu khó chuyển cho nhân viên), và chỉ khi đã cấu hình ASSISTANT_API.
+class AssistantButton extends StatelessWidget {
+  const AssistantButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isCustomer = context.select<SessionProvider, bool>((s) => s.isCustomer);
+    if (!isCustomer || !EnvConfig.chatbotDemo) return const SizedBox.shrink();
+    return Material(
+      color: AppColors.soft,
+      shape: const StadiumBorder(side: BorderSide(color: AppColors.softBorder)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.pushNamed(context, '/assistant'),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.smart_toy_outlined, size: 16, color: AppColors.brand),
+              SizedBox(width: 5),
+              Text(
+                'Trợ lý AI',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.brand,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

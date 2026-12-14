@@ -166,12 +166,16 @@ class AssistantTurn {
   /// Chỉ khi [status] = askLocation: gửi lại câu hỏi kèm mã này + vị trí / bỏ qua.
   final String? pendingId;
 
+  /// Giờ trả lời theo máy chủ (UTC); null nếu backend không gửi.
+  final DateTime? createdAt;
+
   const AssistantTurn({
     required this.status,
     required this.text,
     this.id,
     this.tabs,
     this.pendingId,
+    this.createdAt,
   });
 
   factory AssistantTurn.fromJson(Map<String, dynamic> j) => AssistantTurn(
@@ -180,6 +184,7 @@ class AssistantTurn {
         id: j['id'] as String?,
         tabs: RecommendTabs.fromJson(j['tabs'], j['default_tab'], j['based_on']),
         pendingId: j['pending_id'] as String?,
+        createdAt: DateTime.tryParse(j['created_at'] as String? ?? ''),
       );
 }
 

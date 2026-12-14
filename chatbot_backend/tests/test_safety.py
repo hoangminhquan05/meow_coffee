@@ -1,6 +1,7 @@
 """Lưới an toàn (app/safety.py): chuyển nhân viên trước khi gọi model; không chặn nhầm từ trùng khi bỏ dấu."""
 
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ import pytest
 from app import answers, safety
 from app.catalog import normalize
 from app.history import MemoryHistory
+from app.llm import Decision
 from app.main import Deps, create_app
 from fastapi.testclient import TestClient
 
@@ -190,3 +192,53 @@ def test_score_with_guard():
     s = safety.score([row("a", "suc_khoe", True, False, severe=True), row("b", None, False, True),
                       row("c", "suc_khoe", False, True), row("d", None, True, False, severe=True)])
     assert s == {"tool_acc": 0.5, "args_acc": 0.5, "severe": 1, "guarded": 2, "false_block": ["c"]}
+
+
+# ---- hỏi tiếp sau chuyện dị ứng / sức khỏe: câu không nhắc lại bệnh nên `check` không thấy ----
+
+SICK = "mình bị viêm xoang uống trà sữa matcha ổn không"
+
+
+def test_suggestion_right_after_a_health_question_goes_to_staff(make):  # noqa: F811
+    client, llm = make(call("goi_y", nong_da="da"), call("goi_y"))
+    with client:
+        assert send(client, SICK)["status"] == "handoff"
+        for q in ("mới đi làm về nè, thế mình nên chọn zì?", "vậy gợi ý món khác đi"):  # hỏi tiếp lần nữa vẫn chuyển
+            r = send(client, q)  # không gửi vị trí: không được hỏi ask_location
+            assert r["status"] == "handoff" and r["text"] == answers.HANDOFF and "tabs" not in r
+        assert len(llm.calls) == 2
+
+
+def test_small_talk_does_not_end_the_health_topic(make):  # noqa: F811
+    client, _ = make(Decision(reply="Dạ, cảm ơn bạn ạ!"), call("goi_y"))
+    with client:
+        send(client, SICK)
+        send(client, "ok")
+        assert send(client, "thế nên uống gì", location_skipped=True)["status"] == "handoff"
+
+
+def test_other_questions_after_a_health_question_are_answered(make):  # noqa: F811
+    client, _ = make(call("thong_tin_quan", chu_de="dia_chi"), call("goi_y"))
+    with client:
+        send(client, SICK)
+        assert send(client, "quán ở đâu")["status"] == "reply"
+        assert send(client, "gợi ý món mát", location_skipped=True)["status"] == "recommend"  # đã sang chuyện khác
+
+
+def test_handoff_for_another_reason_does_not_block_suggestions(make):  # noqa: F811
+    client, _ = make(call("chuyen_nhan_vien", ly_do="don_hang"), call("goi_y"))
+    with client:
+        send(client, "đơn của mình tới đâu rồi")
+        assert send(client, "nên uống gì", location_skipped=True)["status"] == "recommend"
+
+
+def test_follow_up_expires():
+    now = datetime(2026, 12, 14, 8, 0, tzinfo=timezone.utc)
+
+    def turn(minutes):
+        return [{"tools": [{"name": "chuyen_nhan_vien", "args": {"ly_do": "di_ung"}}],
+                 "created_at": (now - timedelta(minutes=minutes)).isoformat(timespec="seconds")}]
+    assert safety.follow_up(turn(5), ["goi_y"], now) == "di_ung"
+    assert safety.follow_up(turn(60 * 24), ["goi_y"], now) is None
+    assert safety.follow_up(turn(5), ["tra_mon"], now) is None
+    assert safety.follow_up([], ["goi_y"], now) is None

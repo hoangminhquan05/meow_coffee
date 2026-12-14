@@ -23,6 +23,19 @@ _WANT = re.compile(rf"(?<!\w)({_TASTE})(?!\w)")
 _FILLER = re.compile(r"(?<!\w)(mon|do uong|do|thuc uong|loai|co|vi|hoi|nhe|diu|ngay|mat|va|ma|nhung|chut|mot|uong)(?!\w)")
 
 
+# Vị admin chọn → chữ trong câu trả lời, theo thứ tự này
+LABELS = {"sweet": "ngọt", "less_sweet": "ít ngọt", "sour": "chua", "bitter": "đắng", "creamy": "béo", "light": "thanh"}
+
+
+def labels(product: dict) -> list[str]:
+    """["chua", "ngọt"…] của món; [] = admin chưa chọn vị."""
+    raw = product.get("tastes")
+    if not isinstance(raw, list):
+        return []
+    both = {"sweet", "less_sweet"} <= {t for t in raw if isinstance(t, str)}  # không biết cái nào đúng → bỏ cả hai, như app
+    return [word for key, word in LABELS.items() if key in raw and not (both and key in ("sweet", "less_sweet"))]
+
+
 @dataclass(frozen=True)
 class Tastes:
     want: frozenset[str]

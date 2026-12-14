@@ -1,14 +1,14 @@
-﻿# Tạo model "meow-tools" (cách D, fine-tune gọi công cụ) trong Ollama trên MÁY NÀY từ file GGUF của notebook Colab.
+﻿# Tạo model "meow-tools-v2" (cách D, fine-tune gọi công cụ) trong Ollama trên MÁY NÀY từ file GGUF của notebook Colab.
 #
-#   .\scripts\setup_tools_model.ps1                     # GGUF mặc định D:\mq\DACN2\models\meow-tools-q4_k_m.gguf
-#   .\scripts\setup_tools_model.ps1 -Gguf D:\path\x.gguf -Name meow-tools
+#   .\scripts\setup_tools_model.ps1                     # GGUF mặc định D:\mq\DACN2\models\meow-tools-v2-q4_k_m.gguf
+#   .\scripts\setup_tools_model.ps1 -Gguf D:\mq\DACN2\models\meow-tools-q4_k_m.gguf -Name meow-tools   # bản cũ
 #
-# File GGUF (~2,5 GB) để NGOÀI repo — tải từ Google Drive MyDrive/meow-tools-v1/out/.
+# File GGUF (~2,5 GB) để NGOÀI repo — tải từ Google Drive MyDrive/meow-tools-v2/out/.
 # Xong script tự so khuôn chat (scripts\check_template_v5.py): lệch khuôn → model trả lời sai mà không báo lỗi.
-# Không đổi .env: muốn backend dùng model này thì tự ghi LOCAL_LLM_MODEL=meow-tools.
+# Không đổi .env: muốn backend dùng model này thì tự ghi LOCAL_LLM_MODEL=meow-tools-v2.
 param(
-    [string]$Gguf = 'D:\mq\DACN2\models\meow-tools-q4_k_m.gguf',
-    [string]$Name = 'meow-tools'
+    [string]$Gguf = 'D:\mq\DACN2\models\meow-tools-v2-q4_k_m.gguf',
+    [string]$Name = 'meow-tools-v2'
 )
 $ErrorActionPreference = 'Stop'
 $backend = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -18,7 +18,7 @@ if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
     throw 'Chưa cài Ollama: tải ở https://ollama.com/download, cài xong mở lại PowerShell.'
 }
 if (-not (Test-Path -LiteralPath $Gguf -PathType Leaf)) {
-    throw "Không thấy file GGUF: $Gguf — tải từ Google Drive MyDrive/meow-tools-v1/out/ rồi đặt vào đó (hoặc truyền -Gguf)."
+    throw "Không thấy file GGUF: $Gguf — tải từ Google Drive MyDrive/meow-tools-v2/out/ rồi đặt vào đó (hoặc truyền -Gguf)."
 }
 $gguf = (Resolve-Path -LiteralPath $Gguf).Path
 if ($gguf.StartsWith($repo + '\', [StringComparison]::OrdinalIgnoreCase)) {

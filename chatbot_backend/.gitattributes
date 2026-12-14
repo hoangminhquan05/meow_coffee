@@ -3,3 +3,9 @@ local/Modelfile text eol=lf
 local/qwen3_instruct_2507.jinja text eol=lf
 local/Modelfile.tools text eol=lf
 dataset/v5/*.jsonl text eol=lf
+dataset/v6/*.jsonl text eol=lf
+dataset/v6/*.json text eol=lf
+datagen/sheet_sentences.txt text eol=lf
+# mã sha của hai file này nằm trong dataset/v6/manifest.json
+datagen/seeds_v6.py text eol=lf
+datagen/build_v6.py text eol=lf

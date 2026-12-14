@@ -1,4 +1,4 @@
-NHỜ BẠN GÕ GIÚP 13 TIN NHẮN (khoảng 5 phút)
+NHỜ BẠN GÕ GIÚP 16 TIN NHẮN (khoảng 6 phút)
 
 Mình đang làm trợ lý nhắn tin cho một quán cà phê. Bạn đọc từng tình huống rồi gõ ĐÚNG NHƯ KHI NHẮN TIN THẬT
 cho quán: viết tắt, sai chính tả, không dấu... đều được, không cần sửa lại cho đẹp. Đừng chép lại chữ trong đề.
@@ -34,3 +34,8 @@ PHẦN 3 - Một cuộc nhắn khác, cả ba câu gõ KHÔNG DẤU
 12. Bạn muốn biết giá ly lớn hơn của cả hai món vừa đưa.
    Trợ lý: (đã trả lời bạn)
 13. Trong nhà bạn có người cần kiêng khem, bạn hỏi món vừa rồi họ dùng được không.
+
+PHẦN 4 - Mỗi câu là một lần nhắn riêng
+14. Có một vị bạn không chịu được khi uống nước. Bạn nhờ quán tìm món tránh được vị đó. Câu này gõ KHÔNG DẤU.
+15. Trong app bạn đã lưu sẵn chỗ ở hoặc chỗ làm. Bạn muốn biết mang nước tới đó thì phải trả thêm bao nhiêu.
+16. Bạn chưa biết quán tính tiền mang nước tận nơi thế nào và muốn hỏi cho rõ trước khi mua.

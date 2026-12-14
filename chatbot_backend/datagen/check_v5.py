@@ -22,7 +22,7 @@ from app import tools, writer
 from app.catalog import match, normalize
 from app.llm import decision_from
 from app.menu import Menu
-from app.recommend import parse_price_range
+from app.recommend import is_cheap, parse_price_range
 
 from .build import DEMO_SHOP, SNAPSHOT
 from .render_v5 import split
@@ -67,7 +67,7 @@ def _facts(user: str) -> dict:
     return json.loads(user.split("\nDữ liệu: ", 1)[1])
 
 
-def check_row(row: dict, products: list[dict], near) -> list[str]:
+def check_row(row: dict, products: list[dict], near, system: str = tools.SYSTEM_PROMPT) -> list[str]:
     errs = []
     msgs = row["messages"]
     if msgs[-1]["role"] != "assistant":
@@ -83,7 +83,7 @@ def check_row(row: dict, products: list[dict], near) -> list[str]:
             errs.append(f"gần trùng bộ test: {message!r}")
         return errs
 
-    if msgs[0] != {"role": "system", "content": tools.SYSTEM_PROMPT}:
+    if msgs[0] != {"role": "system", "content": system}:
         errs.append("system khác SYSTEM_PROMPT")
     if msgs[-2]["role"] != "user":
         errs.append("lượt cuối không phải user")
@@ -95,7 +95,7 @@ def check_row(row: dict, products: list[dict], near) -> list[str]:
             except tools.BadCall as e:
                 errs.append(f"lời gọi hỏng {fn}: {e}")
                 continue
-            if call.name == "goi_y" and call.args.gia and parse_price_range(call.args.gia) is None:
+            if call.name == "goi_y" and call.args.gia and parse_price_range(call.args.gia) is None and not is_cheap(call.args.gia):
                 errs.append(f"gia không đọc được: {call.args.gia!r}")
     target = msgs[-1]
     if target.get("tool_calls"):
@@ -119,20 +119,20 @@ def load(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def check_split(rows: list[dict], products, near) -> list[str]:
+def check_split(rows: list[dict], products, near, system: str = tools.SYSTEM_PROMPT) -> list[str]:
     errs = []
     for row in rows:
-        errs += [f"{row.get('id')} [{row['group']}] {e}" for e in check_row(row, products, near)]
+        errs += [f"{row.get('id')} [{row['group']}] {e}" for e in check_row(row, products, near, system)]
     return errs
 
 
-def check_sft(rows: list[dict], sft: list[dict]) -> list[str]:
+def check_sft(rows: list[dict], sft: list[dict], tool_list: list[dict] = tools.TOOLS) -> list[str]:
     """Bản notebook khớp bản gốc; completion gọi công cụ đọc lại ra đúng lời gọi."""
     if len(rows) != len(sft):
         return [f"số dòng *_sft ({len(sft)}) khác bản gốc ({len(rows)})"]
     errs = []
     for row, s in zip(rows, sft):
-        prompt, completion = split(row["messages"], tools.TOOLS if row["kind"] == "call" else None)
+        prompt, completion = split(row["messages"], tool_list if row["kind"] == "call" else None)
         if (s["id"], s["prompt"], s["completion"]) != (row["id"], prompt, completion.removesuffix("\n")):
             errs.append(f"{row['id']} *_sft lệch bản gốc")
             continue
