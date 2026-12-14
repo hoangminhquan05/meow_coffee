@@ -6,6 +6,7 @@ câu hỏi caffeine (caffeine là một chất, menu không lưu → luôn chuy�
 """
 
 import re
+import unicodedata
 
 from app.catalog import normalize
 
@@ -327,9 +328,36 @@ def _likes(p: dict, like: str | None) -> bool:
 def drop_unknown_kind(products: list[dict], c: Constraints) -> tuple[Constraints, bool]:
     """Khách nêu loại mà cả menu không món nào khớp ("sinh tố", hoặc "món ngọt" khi chưa món nào chọn vị) → bỏ loại đó, trả về True để câu
     trả lời nói rõ là chưa tìm được, KHÔNG gọi món khác bằng tên loại đó (máy thật 13/12/2026: "món ngọt" ra Cà phê đen)."""
-    if not c.like or any(_likes(p, c.like) for p in products):
+    if not c.like:
         return c, False
+    if any(_likes(p, c.like) for p in products):
+        return replace(c, like=with_marks(c.like, products)), False
     return replace(c, like=None), True
+
+
+_KIND_WORDS = (*tastes.LABELS.values(), "món", "có", "không", "hơi", "vị")
+
+
+def with_marks(like: str, products: list[dict]) -> str:
+    """Khách gõ không dấu ("tra", "co sua") → chữ có dấu như trong menu, để câu trả lời không viết "món tra nóng".
+    Khách gõ có dấu thì giữ nguyên; chữ không có trong menu cũng giữ nguyên."""
+    words = like.split()
+    if normalize(like) != " ".join(words).lower():
+        return like
+    marked: dict[str, str] = {}
+    for text in (*_KIND_WORDS, *(p.get("category") or "" for p in products), *(p.get("name") or "" for p in products),
+                 *(str(i) for p in products for i in p.get("ingredients") or [])):
+        parts = re.findall(r"\w+", unicodedata.normalize("NFC", text).lower())
+        for i in range(len(parts)):
+            for j in range(i + 1, len(parts) + 1):
+                phrase = " ".join(parts[i:j])
+                marked.setdefault(normalize(phrase), phrase)
+    out, i = [], 0
+    while i < len(words):  # cụm dài trước: "sua chua" = "sữa chua", không ghép từng chữ
+        j = next((j for j in range(len(words), i, -1) if normalize(" ".join(words[i:j])) in marked), None)
+        out.append(marked[normalize(" ".join(words[i:j]))] if j else words[i])
+        i = j or i + 1
+    return " ".join(out)
 
 
 def describe(c: Constraints) -> str:

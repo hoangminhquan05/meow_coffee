@@ -577,3 +577,16 @@ def test_cheapest_of_a_liked_kind_stays_in_that_kind(products):
     cheapest = min(v for p in products if "trà sữa" in (p["name"] + p.get("category", "")).lower()
                    and p.get("is_available") is not False for v in p["price"].values())
     assert f"Món trà sữa rẻ nhất là" in r.text and money(cheapest) in r.text and "Cà phê đen" not in r.text
+
+
+def test_unaccented_kind_is_shown_with_marks(menu):
+    """13–14/12/2026: khách gõ "tra nong" thì bot trả lời "món tra nóng"."""
+    from app.recommend import with_marks
+    products = list(menu.values())
+    for typed, shown in [("tra", "trà"), ("TRA", "trà"), ("ca phe", "cà phê"), ("tra sua", "trà sữa"), ("tra chua", "trà chua"),
+                         ("khong chua", "không chua"), ("it ngot", "ít ngọt"), ("co sua", "có sữa"), ("thanh", "thanh"),
+                         ("matcha", "matcha"), ("Trà sữa", "Trà sữa"), ("chua chua thanh", "chua chua thanh"), ("xyz", "xyz")]:
+        assert with_marks(typed, products) == shown
+    r = recommend(products, Ask(like="tra", temp="hot"))
+    assert "món trà nóng" in r.text and r.constraints["like"] == "trà"
+    assert [i["name"] for i in r.personal + r.popular] == [i["name"] for i in (lambda x: x.personal + x.popular)(recommend(products, Ask(like="trà", temp="hot")))]
