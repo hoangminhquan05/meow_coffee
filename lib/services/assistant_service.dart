@@ -65,7 +65,7 @@ class RecommendItem {
       );
 }
 
-/// 2 tab của câu gợi ý: "Dành cho bạn" (rỗng → ẩn) và "Bán chạy". Mỗi tab ≤ 3 món, không trùng.
+/// 2 tab của câu gợi ý: "Dành cho bạn" (rỗng → ẩn) và "Bán chạy". Mỗi tab ≤ 5 món, không trùng.
 class RecommendTabs {
   final List<RecommendItem> personal;
   final List<RecommendItem> popular;

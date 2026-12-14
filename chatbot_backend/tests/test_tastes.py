@@ -66,7 +66,7 @@ def test_only_dishes_with_that_taste(products, like, code):
 def test_sweet_never_shows_black_coffee(products):
     ids = {p["name"]: p["id"] for p in products}
     r = recommend(products, Ask(like="ngọt"), purchases={ids["Cà phê đen"]: 9})
-    assert len(shown(r)) == 3 and "Cà phê đen" not in shown(r)
+    assert len(shown(r)) == 5 and "Cà phê đen" not in shown(r)
 
 
 def test_taste_with_kind_price_and_temp(products):

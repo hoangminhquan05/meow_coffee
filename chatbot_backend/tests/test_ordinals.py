@@ -77,7 +77,7 @@ def test_second_card_end_to_end_without_the_model(make, tmp_path):  # noqa: F811
             r = send(client, word)
             assert r["status"] == "reply" and r["text"].startswith(f"Dạ, {card['name']} ") and "giá" in r["text"]
         far = send(client, "số 7")
-        assert far["status"] == "clarify" and "(1–3)" in far["text"] and far["id"]
+        assert far["status"] == "clarify" and "(1–5)" in far["text"] and far["id"]
         assert len(llm.calls) == 1  # chỉ câu gợi ý gọi model
     rows = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
     assert [r["chon_so"] for r in rows] == [False, True, True, True, True]

@@ -127,7 +127,7 @@ def test_resend_with_pending_id_skips_model(setup):
         assert r["status"] == "recommend" and r["id"]
         assert deps.weather.calls == [(LOC["lat"], LOC["lng"])]
         personal = r["tabs"]["personal"]
-        assert 0 < len(personal) <= 3 and r["tabs"]["popular"] == []
+        assert 0 < len(personal) <= 5 and r["tabs"]["popular"] == []
         assert personal[0]["name"] == "Trà mãng cầu" and r["default_tab"] == "personal"
         assert set(personal[0]) == {"product_id", "name", "size", "price", "image_url", "reason"}
         # dùng 1 lần: gửi lại cùng pending_id → gọi model như thường
@@ -195,7 +195,7 @@ def test_general_question_popular_tab_without_location(setup):
     with client:
         r = send(client, GENERAL)
         assert r["status"] == "recommend" and r["tabs"]["personal"] == []
-        assert r["default_tab"] == "popular" and len(r["tabs"]["popular"]) == 3
+        assert r["default_tab"] == "popular" and len(r["tabs"]["popular"]) == 5
         assert r["text"] == "Dạ, món bán chạy của quán:"
         assert deps.weather.calls == [] and deps.purchases.calls == []  # tab Bán chạy không cần
         assert all("trời" not in i["reason"] for i in r["tabs"]["popular"])
@@ -206,7 +206,7 @@ def test_skipped_new_customer_still_gets_personal_tab(setup):
     with client:
         r = send(client, headers=B, location_skipped=True)
         assert r["status"] == "recommend" and r["default_tab"] == "personal"
-        assert len(r["tabs"]["personal"]) == 3 and r["tabs"]["popular"] == []
+        assert len(r["tabs"]["personal"]) == 5 and r["tabs"]["popular"] == []
         assert "đặt thử đơn" not in r["text"] and "thời tiết" not in r["text"]
         assert deps.weather.calls == [] and deps.purchases.calls == ["uid-B"]
 
@@ -290,7 +290,7 @@ def test_source_failure_still_recommends(setup, ids):
     with client:
         r = send(client, location=LOC)
         assert r["status"] == "recommend" and r["tabs"]["popular"] == []
-        assert len(r["tabs"]["personal"]) == 3  # vẫn gợi ý đúng điều kiện, chỉ thiếu lý do
+        assert len(r["tabs"]["personal"]) == 5  # vẫn gợi ý đúng điều kiện, chỉ thiếu lý do
         assert all("trời" not in i["reason"] and "bạn hay gọi" not in i["reason"]
                    for i in r["tabs"]["personal"])
 

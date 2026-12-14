@@ -84,7 +84,7 @@ from dataclasses import asdict, dataclass, field, replace  # noqa: E402
 from app import tastes  # noqa: E402
 from app.answers import money  # noqa: E402
 
-PER_TAB = 3
+PER_TAB = 5
 PRICE_SIZES = ("S", "M", "L", "default")
 ASK_BUDGET = "Dạ, bạn muốn món dưới bao nhiêu tiền ạ? (ví dụ: dưới 30k)"
 ASK_CHEAPER = "Dạ, bạn muốn rẻ hơn khoảng bao nhiêu ạ? Bạn nói giúp mình ngân sách nhé (ví dụ: dưới 25k)."
@@ -483,7 +483,7 @@ def is_personal(ask: Ask, c: Constraints, previous: dict | None = None) -> bool:
 def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
               purchases: dict[str, int] | None = None, popular: dict[str, int] | None = None,
               previous: dict | None = None, thresholds: Thresholds = Thresholds()) -> Result:
-    """Ý định recommend → MỘT tab × tối đa 3 món (xem is_personal()).
+    """Ý định recommend → MỘT tab × tối đa 5 món (xem is_personal()).
 
     purchases: {product_id: số ly khách đã mua (đơn hoàn tất)}; popular: {product_id: số ly 30 ngày}.
     previous: `constraints` của lượt gợi ý trước (cho "rẻ hơn" / "đắt hơn").
@@ -493,7 +493,7 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
         return Result("clarify", ask_again)
     purchases, popular = purchases or {}, popular or {}
     c, unknown_kind = drop_unknown_kind(products, c)
-    if c.like:  # khách nêu loại → chỉ gợi ý món đúng loại, không chèn món khác loại cho đủ 3 thẻ
+    if c.like:  # khách nêu loại → chỉ gợi ý món đúng loại, không chèn món khác loại cho đủ 5 thẻ
         products = [p for p in products if _likes(p, c.like)]
     cands = [(p, fp) for p in products if (fp := fit(p, c))]
     if not cands:
@@ -535,6 +535,8 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
         text = f"Dạ, {describe(c)} cho bạn:"
     else:
         ranked = sorted(cands, key=lambda x: (x[1][1] if c.cheap else 0, -popular.get(x[0].get("id"), 0), name_key(x[0])))
+        if ask.popular:  # hỏi đích danh món bán chạy → không chèn món chưa bán ly nào cho đủ thẻ
+            ranked = [x for x in ranked if popular.get(x[0].get("id"), 0) > 0] or ranked
         items = []
         for p, fp in ranked[:PER_TAB]:
             n = popular.get(p.get("id"), 0)

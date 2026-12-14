@@ -335,9 +335,10 @@ void main() {
   group('RecommendCards', () {
     const bothNote = 'Gợi ý dựa trên thời tiết và các món bạn từng mua';
     Future<void> pump(WidgetTester t, RecommendTabs tabs,
-        {bool note = false, void Function(RecommendItem)? onOpen}) =>
+        {bool note = false, void Function(RecommendItem)? onOpen, VoidCallback? onMenu}) =>
         t.pumpWidget(MaterialApp(
-            home: Scaffold(body: RecommendCards(tabs: tabs, showNote: note, onOpen: onOpen))));
+            home: Scaffold(body: RecommendCards(
+                tabs: tabs, showNote: note, onOpen: onOpen, onMenu: onMenu))));
 
     testWidgets('mở đúng default_tab, chuyển tab được, thẻ hiện đủ thông tin', (t) async {
       await pump(t, const RecommendTabs(personal: [_item], popular: [_hot, _one],
@@ -387,6 +388,13 @@ void main() {
           defaultTab: RecommendTab.personal), onOpen: (i) => opened = i);
       await t.tap(find.byKey(const Key('recommend-item-p1')));
       expect(opened?.productId, 'p1');
+    });
+
+    testWidgets('dưới thẻ món có nút Xem menu', (t) async {
+      var opened = 0;
+      await pump(t, const RecommendTabs(popular: [_hot]), onMenu: () => opened++);
+      await t.tap(find.text('Xem menu'));
+      expect(opened, 1);
     });
 
     testWidgets('3 nút vị trí gọi đúng hàm; đang bận thì khóa', (t) async {

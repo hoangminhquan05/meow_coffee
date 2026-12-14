@@ -16,8 +16,8 @@ _BEFORE = r"(?:(?:da|a|u|uh|uk|ok|oke|the|vay|con|thoi|cho|lay|chon|xem|hoi|minh
 _AFTER = r"(?: (?:di|nhe|nha|nhen|a|oi|shop|ad|ban|em|do|ay|kia|nay|nhi|ha|the|vay|luon|thi sao|sao))*"
 _THING = r"(?:mon|cai|ly|em|thang)"
 _PICK = re.compile(_BEFORE + "(?:" + "|".join([
-    rf"(?:{_THING} )?so {_NUM}",  # số 2, món số hai
-    rf"{_THING} thu {_NUM.replace('?P<n>', '?P<m>')}",  # món thứ 2 ("thứ 2" đứng một mình có thể là ngày)
+    rf"(?:{_THING} )?so ?{_NUM}",  # số 2, món số hai
+    rf"{_THING} thu ?{_NUM.replace('?P<n>', '?P<m>')}",  # món thứ 2 ("thứ 2" đứng một mình có thể là ngày)
     r"mon (?P<k>\d{1,2})",  # món 2 (không nhận "món ba", "món năm": trùng tên khác khi bỏ dấu)
     rf"(?P<first>(?:{_THING} )?dau tien|{_THING} dau)",
     rf"(?P<last>(?:{_THING} )?cuoi cung|{_THING} cuoi)",
@@ -43,6 +43,37 @@ def parse(message: str) -> int | None:
         return MIDDLE
     n = m["n"] or m["m"] or m["k"]
     return _WORDS.get(n) or int(n)
+
+
+# "món thứ tư có size L không", "món 3 giá sao": số thứ tự nằm trong câu dài hơn. "thử 1 ly", "món 20 nghìn" không tính.
+_NOT_NTH = r"\b(?! (?:ly|coc|mon|phan|nguoi|chai|k|nghin|ngan|dong|\d))"
+_NTH = re.compile(rf"\b(?:(?:thu|so) ?{_NUM}|mon (?P<k>\d{{1,2}})){_NOT_NTH}")
+# Vượt số thẻ thì chỉ nhận "món thứ 6", "cái số 6": "thứ 6" có thể là ngày, "số 6" có thể là số nhà.
+_THING_NTH = re.compile(rf"\b(?:mon|cai) (?:thu|so) ?{_NUM}{_NOT_NTH}")
+
+
+def _numbers(pattern: re.Pattern, message: str) -> list[int]:
+    text = " ".join(re.sub(r"[^\w\s]", " ", normalize(message)).split())
+    words = [m["n"] or m.groupdict().get("k") for m in pattern.finditer(text)]
+    return [_WORDS.get(w) or int(w) for w in words]
+
+
+def fix_nth(decision, message: str, recent: list[dict], products: list[dict]):
+    """"món thứ tư có size L không" ngay sau thẻ gợi ý: model có lúc tra ba món đầu (14/12/2026, từ khi có 5 thẻ) → chỉ tra
+    đúng món đó. Chỉ khi mọi món model tra đều nằm trong thẻ và cùng một điều cần hỏi."""
+    if not decision.calls or any(c.name != "tra_mon" for c in decision.calls):
+        return decision
+    found, shown = _numbers(_NTH, message), shown_dishes(recent)
+    if len(found) != 1 or not 1 <= found[0] <= len(shown):
+        return decision
+    n = found[0]
+    names = {normalize(d["name"]) for d in shown if d["name"]}
+    first = decision.calls[0].args
+    if any(normalize(c.args.ten) not in names or c.args.model_copy(update={"ten": first.ten}) != first for c in decision.calls):
+        return decision
+    dish = shown[n - 1]
+    name = next((p["name"] for p in products if p.get("id") == dish["id"] and p.get("name")), dish["name"])
+    return replace(decision, calls=(replace(decision.calls[0], args=first.model_copy(update={"ten": name})),)) if name else decision
 
 
 def shown_dishes(recent: list[dict]) -> list[dict]:
@@ -83,7 +114,12 @@ def fix_middle(decision, message: str, recent: list[dict], products: list[dict])
 def pick(message: str, recent: list[dict], products: list[dict]) -> tuple[str | None, str | None]:
     """(tên món được chọn, None) | (None, câu hỏi lại khi số vượt danh sách) | (None, None) = không phải câu chọn số."""
     n = parse(message)
-    shown = shown_dishes(recent) if n is not None else []
+    if n is None:  # "món thứ 6 giá bao nhiêu" mà chỉ có 5 thẻ: model trả lời bừa một món trong thẻ (14/12/2026)
+        found, shown = _numbers(_THING_NTH, message), shown_dishes(recent)
+        if len(found) != 1 or 1 <= found[0] <= len(shown):
+            return None, None
+        n = found[0]
+    shown = shown_dishes(recent)
     if n == MIDDLE:
         n = _middle(shown)
     if not shown or n is None:
