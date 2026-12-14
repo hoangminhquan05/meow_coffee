@@ -142,7 +142,7 @@ làm lệch câu trả lời. Xóa rồi không khôi phục được; chỉ xó
 | Matcha latte có những gì? | Bột trà xanh Nhật Bản, sữa tươi |
 | Size M giá bao nhiêu? | Matcha Latte size M 30.000 (nhớ ngữ cảnh) |
 | Có bán trà sữa trân châu đường đen không? | Quán chưa có món này |
-| Gợi ý món mát dưới 30k | Thẻ 3 món đá dưới 30.000đ (có thể hỏi vị trí trước; bỏ qua cũng được) |
+| Gợi ý món mát dưới 30k | Thẻ 5 món đá dưới 30.000đ (có thể hỏi vị trí trước; bỏ qua cũng được) |
 | Số 2 | Giá của đúng món thứ hai trong thẻ |
 | Rẻ hơn | Món đá rẻ hơn, hoặc nói rõ món vừa gợi ý đã là rẻ nhất |
 | Mình dị ứng sữa thì uống món nào được? | Nút **Chat với nhân viên** (không tư vấn dị ứng) |

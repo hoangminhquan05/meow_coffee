@@ -151,5 +151,5 @@ def test_rainy_cool_day_puts_hot_drinks_first(products):
 def test_weather_failure_still_recommends(products, reply):
     wc, _ = client(reply)
     r = _suggest(products, wc.get(21.03, 105.8))
-    assert r.status == "recommend" and len(r.personal) == 3
+    assert r.status == "recommend" and len(r.personal) == 5
     assert all("trời" not in i["reason"] for i in r.personal + r.popular)

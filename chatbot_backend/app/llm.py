@@ -76,7 +76,7 @@ class OllamaLLM:
 
 # ---- cách D: gọi công cụ -------------------------------------------------------------------
 
-MAX_CALLS = 3  # "giá bạc xỉu với trà đào" → 2 lời gọi tra_mon; hơn 3 là model lạc
+MAX_CALLS = 5  # "giá bạc xỉu với trà đào" → 2 lời gọi; "cả 5 món đó còn không" → 5 (bằng số thẻ gợi ý)
 _TOOL_TAG = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.S)
 
 
@@ -139,7 +139,7 @@ class ToolLLM:
             "model": model,
             "stream": False,
             "tools": tools.toolset(message, history, model)[0],
-            "options": {"temperature": 0, "num_predict": 200},
+            "options": {"temperature": 0, "num_predict": 300},
             "keep_alive": -1,
             "messages": self.messages(history, message, model),
         })

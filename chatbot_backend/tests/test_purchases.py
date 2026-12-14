@@ -178,7 +178,7 @@ def test_popular_error_without_cache_gives_empty(products):
     counts = pop.counts()
     assert counts == {}
     r = recommend(products, Ask(), popular=counts)
-    assert r.status == "recommend" and len(r.popular) == 3
+    assert r.status == "recommend" and len(r.popular) == 5
     assert all("ly" not in i["reason"] for i in r.popular)  # không ghi số ly
 
 

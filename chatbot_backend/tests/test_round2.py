@@ -72,6 +72,41 @@ def test_middle_needs_an_odd_number_of_cards():
     assert ordinals.pick("cái giữa", two, P) == (None, None)
 
 
+def nth(message, calls=("Trà vải", "Cà phê đen"), recent=SHOWN, hoi="size"):
+    d = ordinals.fix_nth(Decision(calls=tuple(parse_call("tra_mon", {"ten": t, "hoi": hoi}) for t in calls)), message, recent, P)
+    return [c.args.ten for c in d.calls]
+
+
+def test_nth_dish_in_a_longer_question():
+    """14/12/2026, 5 thẻ: "con thu tu co size L khong" → model tra ba món đầu."""
+    dishes = [p["name"] for p in P if p["id"] in SHOWN[0]["constraints"]["shown"]]
+    second = next(p["name"] for p in P if p["id"] == SHOWN[0]["constraints"]["shown"][1])
+    assert nth("con thu hai co size L khong", dishes) == nth("món số 2 có size L không", dishes) == [second]
+    assert nth("món 2 giá sao", ["Trà vải"] if "Trà vải" in dishes else dishes[:1]) == nth("món thứ2 giá sao", dishes) == [second]
+
+
+@pytest.mark.parametrize("message", ["mấy món đó có size L không", "món thứ 9 có size L không", "số 1 với số 2 có size L không",
+                                     "cho thử 2 ly, có size L không", "món 2 nghìn có không", "món 2.000 có không"])
+def test_nth_dish_not_clear(message):
+    dishes = [p["name"] for p in P if p["id"] in SHOWN[0]["constraints"]["shown"]]
+    assert nth(message, dishes) == dishes
+    assert nth("số 2 có size L không", ["Món ngoài thẻ"]) == ["Món ngoài thẻ"]
+    assert nth("số 2 có size L không", dishes, []) == dishes
+
+
+@pytest.mark.parametrize("message,again", [
+    ("món thứ 6 giá bao nhiêu", True), ("cai so 9 co size L khong", True), ("món thứ 1 giá bao nhiêu", False),
+    ("thứ 6 quán mở cửa không", False), ("ship tới số 9 Nguyễn Huệ", False), ("món thứ 1 với món thứ 6", False)])
+def test_longer_question_about_a_card_that_is_not_there(message, again):
+    name, text = ordinals.pick(message, SHOWN, P)
+    assert name is None and bool(text) is again
+    assert ordinals.pick(message, [], P) == (None, None)
+
+
+def test_number_typed_without_a_space():
+    assert ordinals.parse("món thứ1") == ordinals.parse("món thứ 1") == ordinals.parse("số1") == 1
+
+
 def test_each_model_gets_the_tools_it_was_trained_with():
     assert tools.toolset("bạc xỉu giá sao", (), "meow-tools") == (tools.TOOLS, tools.SYSTEM_PROMPT)
     for message in ("bạc xỉu giá sao", "ship bao nhiêu"):
