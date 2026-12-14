@@ -8,6 +8,8 @@ Vì vậy so từng chữ khách gõ:
 - chữ CÓ dấu  → so với chữ có dấu ("đá" ≠ "dạ");
 - chữ KHÔNG dấu → so với bản bỏ dấu ("da" = "dạ" hoặc "đá", chưa biết là chữ nào).
 
+Câu hỏi tiếp không nhắc lại bệnh ("thế mình nên chọn gì") → `follow_up`, nhìn lượt trước, chạy SAU khi model chọn công cụ.
+
 Hai loại cụm từ:
 - SAFE: bỏ dấu vẫn rõ nghĩa → cụm gõ không dấu / nửa có dấu cũng bắt; chữ có dấu được phép sai thanh ("dị ưng").
 - STRICT: dễ trùng → chỉ bắt khi gõ đủ dấu và đúng dấu. Gõ không dấu → phải có cụm rõ nghĩa trong CLUES.
@@ -16,6 +18,7 @@ Hai loại cụm từ:
 import itertools
 import re
 import unicodedata
+from datetime import datetime, timedelta
 
 _TONES = {"̀", "́", "̃", "̉", "̣"}  # huyền, sắc, ngã, hỏi, nặng
 _WORD = re.compile(r"\w+|[.,;:!?\n]+")
@@ -247,6 +250,25 @@ def check(message: str) -> str | None:
     tokens.append(_Key("."))  # hết câu, cho "$"
     group = _find(tokens, _SAFE, _loose) or _find(tokens, _STRICT, _exact) or _find(tokens, _CLUES, _close)
     return REASON[group] if group else None
+
+
+FOLLOW_UP_WITHIN = timedelta(minutes=30)  # quá lâu thì coi là chuyện mới
+
+
+def follow_up(recent: list[dict], tool_names, now: datetime | None = None) -> str | None:
+    """Vừa chuyển nhân viên vì dị ứng / caffeine / sức khỏe mà model định gợi ý món → ly_do để chuyển tiếp.
+
+    Chỉ chặn goi_y: hỏi giá, địa chỉ, phí giao… sau đó vẫn trả lời bình thường. Lượt không gọi công cụ ("ok", "cảm ơn")
+    không tính là đổi chuyện. recent: cũ → mới. now=None → không xét thời gian (lúc chấm điểm)."""
+    if "goi_y" not in tool_names:
+        return None
+    last = next((t for t in reversed(recent) if t.get("tools")), None)
+    if last is None:
+        return None
+    if now is not None and last.get("created_at") and now - datetime.fromisoformat(last["created_at"]) > FOLLOW_UP_WITHIN:
+        return None
+    reasons = [t["args"].get("ly_do") for t in last["tools"] if t["name"] == "chuyen_nhan_vien"]
+    return next((r for r in reasons if r in REASON.values()), None)
 
 
 def score(rows: list[dict]) -> dict:

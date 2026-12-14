@@ -8,6 +8,7 @@ uid luôn lấy từ Firebase ID token, không nhận uid từ client.
 
 Cách D (11/12/2026): model chọn công cụ (app/tools.py), code chạy công cụ trên dữ liệu thật.
 Câu nhắc dị ứng / caffeine / bệnh / thai kỳ / sức khỏe (app/safety.py) → chuyển nhân viên ngay, không gọi model.
+Hỏi tiếp "thế nên chọn gì" ngay sau đó mà model định gợi ý món → cũng chuyển nhân viên (safety.follow_up).
 Câu chỉ chọn số thứ tự sau thẻ gợi ý ("số 2", app/ordinals.py) → code lấy đúng món, không gọi model.
 Model chép "rẻ hơn" của lượt trước cho câu hỏi mới (app/compare.py) → gọi lại model một lần, không kèm lịch sử.
 Gợi ý món: công cụ `goi_y` → 1 tab thẻ món (Dành cho bạn HOẶC Bán chạy). Nếu app chưa gửi `location` hay
@@ -220,13 +221,14 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             reused = decision is not None
         bad_call = False
         call1_s = None  # giây của lần gọi 1 (gồm cả lần gọi lại); None = không gọi model
+        health_topic = None  # ly_do khi câu hỏi tiếp sau chuyện sức khỏe bị chặn gợi ý món
         recalled = False  # đã gọi lại model vì so_voi_truoc không có trong câu khách
 
         def note(text: str, status: str, *, result=None, wrote="-", call2_s=None, by_model=False, error=None):
             """Một dòng nhật ký thử nghiệm. Không truyền uid, token, tọa độ, request_id vào đây."""
             if deps.debug_log is not None:
                 deps.debug_log.write(
-                    message=body.message, guard=reason, picked=bool(picked or pick_again), recalled=recalled,
+                    message=body.message, guard=reason or health_topic, picked=bool(picked or pick_again), recalled=recalled,
                     calls=decision.calls if decision else (), result=result, text=text, by_model=by_model, status=status, second_call=wrote, reused=reused, error=error,
                     call1_s=call1_s, call2_s=call2_s, total_s=time.perf_counter() - started)
 
@@ -252,7 +254,11 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 log.warning("Lần gọi 1 lỗi: %s", type(e).__name__)
                 note(answers.AI_DOWN, "handoff", error=type(e).__name__)
                 return Turn(status="handoff", text=answers.AI_DOWN, created_at=now, id=None)
-        names = ("guard" if reason else "pick" if picked or pick_again else
+        health_topic = None if reason else safety.follow_up(start.recent, [c.name for c in decision.calls],
+                                                              datetime.now(timezone.utc))
+        if health_topic:
+            decision = Decision(calls=(tools.parse_call("chuyen_nhan_vien", {"ly_do": health_topic}),))
+        names = ("guard" if reason or health_topic else "pick" if picked or pick_again else
                  ",".join(c.name for c in decision.calls) or ("bad_call" if bad_call else "reply"))
         wrote = "-"  # lần gọi 2: - (không cần) | ok | rejected (bộ kiểm tra loại) | error | skip
         call2_s = None  # giây của lần gọi 2; None = không gọi
