@@ -134,11 +134,12 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
                           child: ListView(
                             padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                             children: [
-                              const MeowEditorialHero(
-                                eyebrow: 'MEOW COFFEE',
-                                title: 'Sơ đồ bàn phục vụ',
-                                subtitle:
-                                    'Chạm vào bàn để đổi trạng thái Trống / Bận.',
+                              const MeowCard(
+                                child: MeowEditorialHero(
+                                  title: 'Sơ đồ bàn phục vụ',
+                                  subtitle:
+                                      'Chạm vào bàn để đổi trạng thái Trống / Bận.',
+                                ),
                               ),
                               const SizedBox(height: 18),
                               if (tables.isEmpty)

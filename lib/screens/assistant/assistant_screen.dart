@@ -213,16 +213,17 @@ class _AssistantScreenState extends State<AssistantScreen> {
       return const Center(child: CircularProgressIndicator(color: AppColors.brand));
     }
     if (c.loadError != null && c.messages.isEmpty) {
-      return _Notice(
+      return MeowEmptyState(
         icon: Icons.cloud_off_rounded,
-        text: c.loadError!,
+        title: c.loadError!,
         action: TextButton(onPressed: c.loadInitial, child: const Text('Thử lại')),
       );
     }
     if (c.messages.isEmpty && !c.sending) {
-      return _Notice(
+      return MeowEmptyState(
         icon: Icons.smart_toy_outlined,
-        text: 'Hỏi mình về giá, size, thành phần, nóng/đá của món, '
+        title: 'Mình giúp gì được cho bạn?',
+        message: 'Hỏi mình về giá, size, thành phần, nóng/đá của món, '
             'địa chỉ, giờ mở cửa, phí giao hàng, hoặc nhờ mình gợi ý món nhé.',
         action: Wrap(
           spacing: 8,
@@ -232,8 +233,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
             for (final s in _suggestions)
               ActionChip(
                 label: Text(s),
-                backgroundColor: AppColors.soft,
+                backgroundColor: AppColors.surface,
                 side: const BorderSide(color: AppColors.softBorder),
+                shape: const StadiumBorder(),
                 onPressed: () => _send(s),
               ),
           ],
@@ -329,7 +331,7 @@ class _Bubble extends StatelessWidget {
         message.text,
         style: TextStyle(
           color: mine ? Colors.white : AppColors.ink,
-          fontSize: 14.5,
+          fontSize: 15,
           height: 1.35,
         ),
       ),
@@ -401,7 +403,7 @@ class _Bubble extends StatelessWidget {
               padding: EdgeInsets.only(left: mine ? 6 : 40, right: 6, top: 2),
               child: Text(
                 DateFormat('HH:mm').format(message.at!),
-                style: const TextStyle(fontSize: 10.5, color: AppColors.mutedLight),
+                style: const TextStyle(fontSize: 11, color: AppColors.mutedLight),
               ),
             ),
         ],
@@ -418,33 +420,6 @@ class _Typing extends StatelessWidget {
         padding: EdgeInsets.only(left: 34, top: 6, bottom: 6),
         child: Text('Đang trả lời…',
             style: TextStyle(color: AppColors.muted, fontStyle: FontStyle.italic)),
-      );
-}
-
-class _Notice extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  final Widget action;
-
-  const _Notice({required this.icon, required this.text, required this.action});
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 44, color: AppColors.brand),
-              const SizedBox(height: 12),
-              Text(text,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.muted, height: 1.4)),
-              const SizedBox(height: 16),
-              action,
-            ],
-          ),
-        ),
       );
 }
 
@@ -467,7 +442,7 @@ class _Composer extends StatelessWidget {
   Widget build(BuildContext context) => SafeArea(
         top: false,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+          padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
           decoration: const BoxDecoration(
             color: AppColors.surface,
             border: Border(top: BorderSide(color: AppColors.border)),
@@ -489,7 +464,11 @@ class _Composer extends StatelessWidget {
                     hintText: 'Nhập câu hỏi…',
                     counterText: '',
                     isDense: true,
-                    border: InputBorder.none,
+                    fillColor: AppColors.bg,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    border: meowChatInputBorder,
+                    enabledBorder: meowChatInputBorder,
+                    focusedBorder: meowChatInputBorder,
                   ),
                 ),
               ),

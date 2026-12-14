@@ -45,9 +45,9 @@ String? missingChoiceLabel(
   String? size,
   ProductTemperature? temperature,
 ) {
-  if (size == null) return 'CHỌN SIZE ĐỂ THÊM';
+  if (size == null) return 'Chọn size để thêm';
   if (product.needsTemperatureChoice && temperature == null) {
-    return 'CHỌN NÓNG HOẶC LẠNH';
+    return 'Chọn nóng hoặc lạnh';
   }
   return null;
 }
@@ -175,7 +175,7 @@ class _AddToCartSheetState extends State<_AddToCartSheet> {
               const SizedBox(height: 20),
               MeowPrimaryButton(
                 label: missing ??
-                    'THÊM VÀO GIỎ • ${formatMoney(unit * _quantity)}',
+                    'Thêm vào giỏ • ${formatMoney(unit * _quantity)}',
                 height: 50,
                 onPressed: missing == null ? _add : null,
               ),
@@ -211,13 +211,6 @@ class SizeQuantityNoteForm extends StatelessWidget {
     required this.onQuantityChanged,
   });
 
-  static const _labelStyle = TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w700,
-    color: AppColors.muted,
-    letterSpacing: 0.6,
-  );
-
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -225,7 +218,7 @@ class SizeQuantityNoteForm extends StatelessWidget {
       children: [
         if (product.hasSizes) ...[
           const SizedBox(height: 18),
-          const Text('CHỌN SIZE *', style: _labelStyle),
+          const Text('Chọn size *', style: meowLabelStyle),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -245,7 +238,7 @@ class SizeQuantityNoteForm extends StatelessWidget {
         ],
         if (product.needsTemperatureChoice) ...[
           const SizedBox(height: 18),
-          const Text('NÓNG HAY LẠNH *', style: _labelStyle),
+          const Text('Nóng hay lạnh *', style: meowLabelStyle),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -266,7 +259,7 @@ class SizeQuantityNoteForm extends StatelessWidget {
         const SizedBox(height: 18),
         Row(
           children: [
-            const Expanded(child: Text('SỐ LƯỢNG', style: _labelStyle)),
+            const Expanded(child: Text('Số lượng', style: meowLabelStyle)),
             _QtyButton(
               icon: Icons.remove_rounded,
               onTap: quantity > 1 ? () => onQuantityChanged(quantity - 1) : null,
@@ -277,7 +270,7 @@ class SizeQuantityNoteForm extends StatelessWidget {
                 '$quantity',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 17,
+                  fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
@@ -290,7 +283,7 @@ class SizeQuantityNoteForm extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 18),
-        const Text('GHI CHÚ MÓN', style: _labelStyle),
+        const Text('Ghi chú món', style: meowLabelStyle),
         const SizedBox(height: 8),
         TextField(
           controller: noteController,
@@ -306,15 +299,15 @@ class SizeQuantityNoteForm extends StatelessWidget {
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(color: AppColors.border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(color: AppColors.border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(color: AppColors.brand),
             ),
           ),
@@ -342,13 +335,13 @@ class _TemperatureChip extends StatelessWidget {
       button: true,
       selected: selected,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 13),
           decoration: BoxDecoration(
             color: selected ? AppColors.soft : AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: selected ? AppColors.brand : AppColors.border,
               width: selected ? 1.6 : 1,
@@ -395,13 +388,13 @@ class _SizeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
           color: selected ? AppColors.soft : AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: selected ? AppColors.brand : AppColors.border,
             width: selected ? 1.6 : 1,
@@ -420,7 +413,7 @@ class _SizeChip extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               formatMoney(price),
-              style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+              style: const TextStyle(fontSize: 12, color: AppColors.muted),
             ),
           ],
         ),

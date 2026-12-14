@@ -30,8 +30,8 @@ void main() {
   });
 
   test('the button says what is still missing', () {
-    expect(missingChoiceLabel(both, null, null), 'CHỌN SIZE ĐỂ THÊM');
-    expect(missingChoiceLabel(both, 'M', null), 'CHỌN NÓNG HOẶC LẠNH');
+    expect(missingChoiceLabel(both, null, null), 'Chọn size để thêm');
+    expect(missingChoiceLabel(both, 'M', null), 'Chọn nóng hoặc lạnh');
     expect(missingChoiceLabel(both, 'M', hot), isNull);
     expect(missingChoiceLabel(coldOnly, Product.defaultSize, null), isNull);
   });

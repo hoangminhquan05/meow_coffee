@@ -83,7 +83,7 @@ class _UserInfoScreenState extends State<UserInfoScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const MeowHeader(title: 'Thông Tin Cá Nhân'),
+      appBar: const MeowHeader(title: 'Thông tin cá nhân'),
       body: _isLoading
           ? const Center(
               child: CircularProgressIndicator(color: AppColors.brand),

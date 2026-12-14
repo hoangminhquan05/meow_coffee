@@ -83,11 +83,12 @@ class _BannerManagementScreenState extends State<BannerManagementScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const MeowEditorialHero(
-          eyebrow: 'MEOW COFFEE',
-          title: 'Quản lý banner',
-          subtitle:
-              'Gạt công tắc để hiện/ẩn. Nhấn giữ thẻ rồi kéo để đổi thứ tự trên Trang chủ.',
+        const MeowCard(
+          child: MeowEditorialHero(
+            title: 'Quản lý banner',
+            subtitle:
+                'Gạt công tắc để hiện/ẩn. Nhấn giữ thẻ rồi kéo để đổi thứ tự trên Trang chủ.',
+          ),
         ),
         const SizedBox(height: 16),
         MeowPrimaryButton(

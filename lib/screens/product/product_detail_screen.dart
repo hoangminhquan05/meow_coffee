@@ -66,7 +66,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const MeowHeader(title: 'Chi Tiết Sản Phẩm'),
+      appBar: const MeowHeader(title: 'Chi tiết sản phẩm'),
       body: StreamBuilder<Product?>(
         stream: _productStream,
         builder: (context, snapshot) {
@@ -153,6 +153,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const SizedBox(width: double.infinity), // mô tả ngắn vẫn rộng hết khung
                       Text(
                         product.name,
                         style: const TextStyle(
@@ -247,11 +248,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: MeowPrimaryButton(
                 label: !canSell
-                    ? 'CHỈ XEM MÓN'
+                    ? 'Chỉ xem món'
                     : soldOut
-                    ? 'MÓN ĐANG HẾT HÀNG'
+                    ? 'Món đang hết hàng'
                     : missing ??
-                          'THÊM VÀO GIỎ • ${formatMoney(unit * _quantity)}',
+                          'Thêm vào giỏ • ${formatMoney(unit * _quantity)}',
                 icon: Icons.shopping_bag_outlined,
                 onPressed: (!canSell || soldOut || missing != null)
                     ? null

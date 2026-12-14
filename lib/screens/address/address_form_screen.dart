@@ -84,7 +84,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     if (p == null) return;
     final picked = await showUnitPicker<AdminUnit>(
       context,
-      title: 'Chọn Phường/Xã',
+      title: 'Chọn phường/xã',
       units: p.wards,
       selected: _ward,
     );
@@ -143,11 +143,11 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   Widget build(BuildContext context) {
     final isEdit = widget.existing != null;
     return Scaffold(
-      appBar: MeowHeader(title: isEdit ? 'Sửa Địa Chỉ' : 'Thêm Địa Chỉ'),
+      appBar: MeowHeader(title: isEdit ? 'Sửa địa chỉ' : 'Thêm địa chỉ'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          _section('LOẠI ĐỊA CHỈ', [
+          _section('Loại địa chỉ', [
             SegmentedButton<AddressLabel>(
               segments: [
                 for (final l in AddressLabel.values)
@@ -157,12 +157,12 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
               onSelectionChanged: (s) => setState(() => _label = s.first),
             ),
           ]),
-          _section('NGƯỜI NHẬN', [
+          _section('Người nhận', [
             _text(_receiverName, 'Tên người nhận'),
             _text(_receiverPhone, 'SĐT người nhận',
                 keyboard: TextInputType.phone),
           ]),
-          _section('ĐỊA CHỈ', [
+          _section('Địa chỉ', [
             _selector(
               label: 'Tỉnh/Thành phố',
               value: _province?.name,
@@ -180,7 +180,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
             _text(_note, 'Ghi chú cho shipper (không bắt buộc)',
                 hint: 'Cổng sau, tầng 3, gọi trước khi tới…', lines: 2),
           ]),
-          _section('VỊ TRÍ TRÊN BẢN ĐỒ *', [
+          _section('Vị trí trên bản đồ *', [
             if (_location != null) ...[
               MapPreview(location: _location!),
               const SizedBox(height: 10),
@@ -189,7 +189,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                 padding: EdgeInsets.only(bottom: 10),
                 child: Text(
                   'Bắt buộc ghim để tính quãng đường và giúp shipper tìm đúng chỗ.',
-                  style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
                 ),
               ),
             MeowSecondaryButton(
@@ -234,15 +234,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.muted,
-                  letterSpacing: 0.5,
-                ),
-              ),
+              Text(title, style: meowSectionStyle),
               const SizedBox(height: 12),
               ...children,
             ],
@@ -258,14 +250,15 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     int lines = 1,
   }) =>
       Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: TextField(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: MeowFormField(
+          label: label,
           controller: c,
+          hintText: hint,
           keyboardType: keyboard,
           minLines: lines,
           maxLines: lines,
           textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: label, hintText: hint),
         ),
       );
 
@@ -277,23 +270,31 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     required VoidCallback onTap,
   }) =>
       Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: InkWell(
-          onTap: enabled ? onTap : null,
-          borderRadius: BorderRadius.circular(12),
-          child: InputDecorator(
-            decoration: InputDecoration(
-              labelText: label,
-              enabled: enabled,
-              suffixIcon: const Icon(Icons.expand_more_rounded),
-            ),
-            child: Text(
-              value ?? hint ?? 'Chọn',
-              style: TextStyle(
-                color: value == null ? AppColors.mutedLight : AppColors.ink,
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(label, style: meowLabelStyle),
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: enabled ? onTap : null,
+              borderRadius: BorderRadius.circular(12),
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  enabled: enabled,
+                  suffixIcon: const Icon(Icons.expand_more_rounded),
+                ),
+                child: Text(
+                  value ?? hint ?? 'Chọn',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: value == null ? AppColors.mutedLight : AppColors.ink,
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       );
 }
@@ -343,7 +344,7 @@ class _UnitPickerSheetState<T extends AdminUnit> extends State<_UnitPickerSheet<
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: Text(
                 widget.title,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
               ),
             ),
             Padding(

@@ -473,35 +473,28 @@ class _ChatScreenState extends State<ChatScreen> {
       child: Text(
         label,
         textAlign: mine ? TextAlign.right : TextAlign.left,
-        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.muted),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted),
       ),
     );
   }
 
   Widget _empty() {
-    final text = switch ((_ref.kind, _role)) {
-      (ChatKind.shop, ChatRole.customer) =>
-        'Cần đổi món, hủy đơn hay hỏi gì? Nhắn cho Meow Coffee nhé – quán trả lời trong giờ mở cửa.',
-      (ChatKind.shop, _) => 'Chưa có tin nhắn. Gửi tin đầu tiên cho khách.',
-      (ChatKind.order, ChatRole.customer) =>
-        'Nhắn shipper nếu cần dặn thêm (ví dụ: gọi trước khi tới, để hàng ở bảo vệ…).',
-      (ChatKind.order, _) => 'Nhắn khách nếu cần hỏi đường hoặc báo sắp tới.',
-    };
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.forum_outlined, size: 48, color: AppColors.mutedLight),
-            const SizedBox(height: 12),
-            Text(text,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted, height: 1.4)),
-          ],
-        ),
+    final (title, text) = switch ((_ref.kind, _role)) {
+      (ChatKind.shop, ChatRole.customer) => (
+        'Nhắn cho Meow Coffee',
+        'Cần đổi món, hủy đơn hay hỏi gì cứ nhắn nhé. Quán trả lời trong giờ mở cửa.',
       ),
-    );
+      (ChatKind.shop, _) => ('Chưa có tin nhắn', 'Gửi tin đầu tiên cho khách.'),
+      (ChatKind.order, ChatRole.customer) => (
+        'Nhắn cho shipper',
+        'Dặn thêm nếu cần, ví dụ: gọi trước khi tới, để hàng ở bảo vệ…',
+      ),
+      (ChatKind.order, _) => (
+        'Nhắn cho khách',
+        'Hỏi đường hoặc báo sắp tới nếu cần.',
+      ),
+    };
+    return MeowEmptyState(icon: Icons.forum_outlined, title: title, message: text);
   }
 
   Widget _composer() {
@@ -568,16 +561,15 @@ class _ChatScreenState extends State<ChatScreen> {
                           ? Text('$currentLength/$maxLength',
                               style: const TextStyle(fontSize: 11, color: AppColors.muted))
                           : null,
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     hintText: 'Nhập tin nhắn…',
                     isDense: true,
                     filled: true,
                     fillColor: AppColors.bg,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      borderSide: BorderSide.none,
-                    ),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    border: meowChatInputBorder,
+                    enabledBorder: meowChatInputBorder,
+                    focusedBorder: meowChatInputBorder,
                   ),
                   onSubmitted: (_) => _send(),
                 ),
@@ -630,7 +622,7 @@ class _Bubble extends StatelessWidget {
           child: SelectableText(
             m.text,
             style: TextStyle(
-              fontSize: 14.5,
+              fontSize: 15,
               height: 1.35,
               color: mine ? Colors.white : AppColors.ink,
             ),
@@ -645,7 +637,7 @@ class _Bubble extends StatelessWidget {
           ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: content),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            child: Text(time, style: const TextStyle(fontSize: 10.5, color: AppColors.mutedLight)),
+            child: Text(time, style: const TextStyle(fontSize: 11, color: AppColors.mutedLight)),
           ),
         ],
       ),
@@ -723,7 +715,7 @@ class _ImageContentState extends State<_ImageContent> {
         builder: (_) => _ImageViewer(url: url),
       )),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         child: CachedNetworkImage(
           key: ValueKey(_attempt),
           imageUrl: chatThumbUrl(url),
@@ -805,15 +797,15 @@ class _OrderCardContent extends StatelessWidget {
     };
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         onTap: route == null ? null : () => Navigator.pushNamed(context, route, arguments: c.id),
         child: Container(
           width: 240,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: mine ? AppColors.brand : AppColors.border, width: 1.2),
           ),
           child: StreamBuilder<Order?>(
@@ -835,7 +827,7 @@ class _OrderCardContent extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(c.code,
-                            style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.brand)),
+                            style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brand)),
                       ),
                     ],
                   ),
@@ -844,12 +836,12 @@ class _OrderCardContent extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   if (status.isNotEmpty)
                     Text('Trạng thái: $status',
-                        style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                        style: const TextStyle(fontSize: 13, color: AppColors.muted)),
                   if (route != null)
                     const Padding(
                       padding: EdgeInsets.only(top: 4),
                       child: Text('Xem chi tiết đơn ›',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.brand)),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.brand)),
                     ),
                 ],
               );

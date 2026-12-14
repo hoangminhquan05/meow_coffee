@@ -17,7 +17,7 @@ class ChatDayChip extends StatelessWidget {
             color: AppColors.border,
             borderRadius: BorderRadius.circular(999),
           ),
-          child: Text(label, style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+          child: Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
         ),
       );
 }

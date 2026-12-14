@@ -100,7 +100,7 @@ class AccountScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: AppColors.warningSoft,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       children: [
@@ -146,60 +146,65 @@ class AccountScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                _Action(
-                  icon: Icons.edit_outlined,
-                  title: 'Sửa thông tin',
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    '/editUserInfo',
-                    arguments: user.uid,
-                  ),
-                ),
-                if (isCustomer) ...[
+                const SizedBox(height: 12),
+                _ActionGroup([
                   _Action(
-                    icon: Icons.location_on_outlined,
-                    title: 'Sổ địa chỉ',
-                    subtitle: 'Tối đa 3 địa chỉ giao hàng',
-                    onTap: () => Navigator.pushNamed(context, '/addresses'),
-                  ),
-                  // Xác minh được cả SĐT lẫn email, mục nào chưa xong thì hiện mục đó.
-                  if (!user.phoneVerified || !user.emailVerified)
-                    _Action(
-                      icon: Icons.verified_user_outlined,
-                      title: !user.phoneVerified && !user.emailVerified
-                          ? 'Xác minh tài khoản'
-                          : !user.phoneVerified
-                          ? 'Xác minh số điện thoại'
-                          : 'Xác minh email',
-                      subtitle: user.isVerified
-                          ? 'Không bắt buộc – đã đặt đơn được'
-                          : 'Cần xác minh trước khi đặt đơn',
-                      onTap: () =>
-                          Navigator.pushNamed(context, '/verify_account'),
-                    ),
-                  _Action(
-                    icon: Icons.phone_iphone_rounded,
-                    title: 'Đổi số điện thoại',
-                    subtitle: 'Cần mã OTP gửi tới số mới',
+                    icon: Icons.edit_outlined,
+                    title: 'Sửa thông tin',
                     onTap: () => Navigator.pushNamed(
                       context,
-                      '/verify_account',
-                      arguments: const VerifyAccountArgs(changePhone: true),
+                      '/editUserInfo',
+                      arguments: user.uid,
                     ),
                   ),
-                ],
-                _Action(
-                  icon: Icons.lock_outline_rounded,
-                  title: 'Đổi mật khẩu',
-                  onTap: () => Navigator.pushNamed(context, '/change_password'),
-                ),
-                _Action(
-                  icon: Icons.logout_rounded,
-                  title: 'Đăng xuất',
-                  danger: true,
-                  onTap: () => _logout(context),
-                ),
+                  if (isCustomer) ...[
+                    _Action(
+                      icon: Icons.location_on_outlined,
+                      title: 'Sổ địa chỉ',
+                      subtitle: 'Tối đa 3 địa chỉ giao hàng',
+                      onTap: () => Navigator.pushNamed(context, '/addresses'),
+                    ),
+                    // Xác minh được cả SĐT lẫn email, mục nào chưa xong thì hiện mục đó.
+                    if (!user.phoneVerified || !user.emailVerified)
+                      _Action(
+                        icon: Icons.verified_user_outlined,
+                        title: !user.phoneVerified && !user.emailVerified
+                            ? 'Xác minh tài khoản'
+                            : !user.phoneVerified
+                            ? 'Xác minh số điện thoại'
+                            : 'Xác minh email',
+                        subtitle: user.isVerified
+                            ? 'Không bắt buộc – đã đặt đơn được'
+                            : 'Cần xác minh trước khi đặt đơn',
+                        onTap: () =>
+                            Navigator.pushNamed(context, '/verify_account'),
+                      ),
+                    _Action(
+                      icon: Icons.phone_iphone_rounded,
+                      title: 'Đổi số điện thoại',
+                      subtitle: 'Cần mã OTP gửi tới số mới',
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        '/verify_account',
+                        arguments: const VerifyAccountArgs(changePhone: true),
+                      ),
+                    ),
+                  ],
+                  _Action(
+                    icon: Icons.lock_outline_rounded,
+                    title: 'Đổi mật khẩu',
+                    onTap: () => Navigator.pushNamed(context, '/change_password'),
+                  ),
+                ]),
+                const SizedBox(height: 12),
+                _ActionGroup([
+                  _Action(
+                    icon: Icons.logout_rounded,
+                    title: 'Đăng xuất',
+                    danger: true,
+                    onTap: () => _logout(context),
+                  ),
+                ]),
               ],
             ),
           ),
@@ -239,7 +244,7 @@ class _InfoRow extends StatelessWidget {
                 Text(
                   label,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: AppColors.muted,
                   ),
                 ),
@@ -257,7 +262,7 @@ class _InfoRow extends StatelessWidget {
             Text(
               verified! ? 'Đã xác minh' : 'Chưa xác minh',
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: verified! ? AppColors.success : AppColors.warning,
               ),
@@ -285,39 +290,59 @@ class _Action extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? AppColors.danger : AppColors.inkSlate;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: MeowCard(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        onTap: onTap,
+    final color = danger ? AppColors.danger : AppColors.ink;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Icon(icon, color: danger ? AppColors.danger : AppColors.brand),
-            const SizedBox(width: 12),
+            Icon(icon, size: 22, color: danger ? AppColors.danger : AppColors.brand),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: TextStyle(fontWeight: FontWeight.w700, color: color),
+                    style: TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w600, color: color),
                   ),
                   if (subtitle != null)
                     Text(
                       subtitle!,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: AppColors.muted,
-                      ),
+                      style: const TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: color),
+            const Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.mutedLight),
           ],
         ),
       ),
     );
   }
+}
+
+/// Các mục cùng nhóm nằm chung một thẻ, ngăn nhau bằng đường kẻ.
+class _ActionGroup extends StatelessWidget {
+  final List<_Action> actions;
+
+  const _ActionGroup(this.actions);
+
+  @override
+  Widget build(BuildContext context) => MeowCard(
+        padding: EdgeInsets.zero,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            children: [
+              for (final (i, a) in actions.indexed) ...[
+                if (i > 0) const Divider(height: 1, indent: 52),
+                a,
+              ],
+            ],
+          ),
+        ),
+      );
 }

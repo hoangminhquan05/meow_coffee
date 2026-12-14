@@ -93,7 +93,7 @@ class _RecommendCardsState extends State<RecommendCards> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 4, 2),
               child: Text(note,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11.5,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12,
                       fontStyle: FontStyle.italic)),
             ),
           Padding(

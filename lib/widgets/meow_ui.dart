@@ -363,7 +363,7 @@ class MeowSecondaryButton extends StatelessWidget {
       height: height,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: backgroundColor ?? AppColors.soft,
+        color: backgroundColor ?? AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: borderColor ?? AppColors.softBorder),
       ),
@@ -446,14 +446,38 @@ class MeowCard extends StatelessWidget {
   }
 }
 
-/// Shared Figma Page 3 Labeled Input Field (`Meow / Form field`).
+/// Tiêu đề của một mục trong trang ("Giao đến", "Món"…).
+const meowSectionStyle = TextStyle(
+  fontSize: 15,
+  fontWeight: FontWeight.w700,
+  color: AppColors.ink,
+);
+
+/// Nhãn nằm trên ô nhập / nhóm lựa chọn.
+const meowLabelStyle = TextStyle(
+  fontSize: 13,
+  fontWeight: FontWeight.w600,
+  color: AppColors.inkSlate,
+);
+
+/// Viền ô nhập tin nhắn (khung chat và trợ lý AI).
+const meowChatInputBorder = OutlineInputBorder(
+  borderRadius: BorderRadius.all(Radius.circular(20)),
+  borderSide: BorderSide(color: AppColors.border),
+);
+
+/// Ô nhập có nhãn phía trên.
 class MeowFormField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
   final String? hintText;
+  final String? errorText;
   final bool obscureText;
   final bool readOnly;
+  final bool enabled;
   final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final int? minLines;
   final int maxLines;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
@@ -467,9 +491,13 @@ class MeowFormField extends StatelessWidget {
     required this.label,
     required this.controller,
     this.hintText,
+    this.errorText,
     this.obscureText = false,
     this.readOnly = false,
+    this.enabled = true,
     this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.minLines,
     this.maxLines = 1,
     this.prefixIcon,
     this.suffixIcon,
@@ -484,42 +512,32 @@ class MeowFormField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppColors.muted,
-            letterSpacing: 0.5,
-          ),
-        ),
+        Text(label, style: meowLabelStyle),
         const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: AppColors.inputShadow,
+        TextField(
+          controller: controller,
+          obscureText: obscureText,
+          readOnly: readOnly,
+          enabled: enabled,
+          keyboardType: keyboardType,
+          textCapitalization: textCapitalization,
+          minLines: minLines,
+          maxLines: maxLines,
+          onChanged: onChanged,
+          onSubmitted: onSubmitted,
+          textInputAction: textInputAction,
+          onTap: onTap,
+          style: TextStyle(
+            fontSize: 14,
+            color: enabled ? AppColors.ink : AppColors.muted,
+            fontWeight: FontWeight.w500,
           ),
-          child: TextField(
-            controller: controller,
-            obscureText: obscureText,
-            readOnly: readOnly,
-            keyboardType: keyboardType,
-            maxLines: maxLines,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            textInputAction: textInputAction,
-            onTap: onTap,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppColors.ink,
-              fontWeight: FontWeight.w500,
-            ),
-            decoration: InputDecoration(
-              hintText: hintText,
-              prefixIcon: prefixIcon,
-              suffixIcon: suffixIcon,
-            ),
+          decoration: InputDecoration(
+            fillColor: enabled ? null : AppColors.bg,
+            hintText: hintText,
+            errorText: errorText,
+            prefixIcon: prefixIcon,
+            suffixIcon: suffixIcon,
           ),
         ),
       ],
@@ -527,101 +545,234 @@ class MeowFormField extends StatelessWidget {
   }
 }
 
-/// Shared Figma Page 3 Editorial Hero (`Meow / Editorial hero`).
+/// Ô mật khẩu: chữ ẩn, có nút con mắt để xem.
+class MeowPasswordField extends StatefulWidget {
+  final String label;
+  final TextEditingController controller;
+  final String hintText;
+  final String? errorText;
+  final bool enabled;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  const MeowPasswordField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.hintText = '••••••••',
+    this.errorText,
+    this.enabled = true,
+    this.onChanged,
+    this.onSubmitted,
+  });
+
+  @override
+  State<MeowPasswordField> createState() => _MeowPasswordFieldState();
+}
+
+class _MeowPasswordFieldState extends State<MeowPasswordField> {
+  bool _hidden = true;
+
+  @override
+  Widget build(BuildContext context) => MeowFormField(
+        label: widget.label,
+        controller: widget.controller,
+        hintText: widget.hintText,
+        errorText: widget.errorText,
+        enabled: widget.enabled,
+        onChanged: widget.onChanged,
+        onSubmitted: widget.onSubmitted,
+        obscureText: _hidden,
+        suffixIcon: IconButton(
+          tooltip: _hidden ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+          icon: Icon(
+            _hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+            color: AppColors.muted,
+            size: 20,
+          ),
+          onPressed: () => setState(() => _hidden = !_hidden),
+        ),
+      );
+}
+
+/// Tiêu đề lớn và câu giải thích ở đầu trang biểu mẫu.
 class MeowEditorialHero extends StatelessWidget {
-  final String eyebrow;
+  /// Dòng nhỏ phía trên, ví dụ "Bước 1/3".
+  final String? eyebrow;
   final String title;
   final String subtitle;
 
   const MeowEditorialHero({
     super.key,
-    this.eyebrow = 'MEOW COFFEE',
+    this.eyebrow,
     required this.title,
     required this.subtitle,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      height: 152,
-      decoration: BoxDecoration(
-        color: AppColors.brand,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppColors.cardShadow,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned(
-            right: -32,
-            top: -52,
-            child: Container(
-              width: 156,
-              height: 156,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.14),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (eyebrow != null) ...[
+          Text(
+            eyebrow!,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppColors.brand,
             ),
           ),
-          Positioned(
-            right: -14,
-            bottom: -36,
-            child: Container(
-              width: 92,
-              height: 92,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.storyGold.withValues(alpha: 0.24),
-              ),
-            ),
+          const SizedBox(height: 2),
+        ],
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: AppColors.ink,
+            letterSpacing: -0.4,
+            height: 1.3,
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: const TextStyle(fontSize: 14, color: AppColors.muted, height: 1.45),
+        ),
+      ],
+    );
+  }
+}
+
+/// Trang biểu mẫu: cuộn được, nội dung nằm trong một khung trắng.
+class MeowFormPage extends StatelessWidget {
+  final List<Widget> children;
+  final double topPadding;
+
+  const MeowFormPage({super.key, required this.children, this.topPadding = 12});
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(16, topPadding, 16, 28),
+        child: MeowCard(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+      );
+}
+
+/// Màn trống: hình tròn có biểu tượng, một câu nói rõ, có thể kèm nút.
+class MeowEmptyState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? message;
+  final Widget? action;
+
+  const MeowEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.message,
+    this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          // Khung trắng để chữ không đè lên họa tiết nền.
+          child: MeowCard(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  eyebrow.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                    letterSpacing: 1.6,
+                const SizedBox(width: double.infinity),
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: const BoxDecoration(
+                    color: AppColors.soft,
+                    shape: BoxShape.circle,
                   ),
+                  child: Icon(icon, size: 36, color: AppColors.brand),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 16),
                 Text(
                   title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 22,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    height: 1.25,
+                    color: AppColors.ink,
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: Color(0xFFFFF3E3),
-                    height: 1.4,
+                if (message != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    message!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontSize: 14, color: AppColors.muted, height: 1.45),
                   ),
-                ),
+                ],
+                if (action != null) ...[const SizedBox(height: 18), action!],
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
+}
+
+/// Một món trong đơn: số lượng, tên, ghi chú, thành tiền.
+class MeowOrderLine extends StatelessWidget {
+  final String name;
+  final int quantity;
+  final String note;
+  final String total;
+
+  const MeowOrderLine({
+    super.key,
+    required this.name,
+    required this.quantity,
+    required this.note,
+    required this.total,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 30),
+              child: Text(
+                '$quantity×',
+                style: const TextStyle(
+                    fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.brand),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  if (note.isNotEmpty)
+                    Text(note,
+                        style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(total, style: const TextStyle(fontSize: 14)),
+          ],
+        ),
+      );
 }
 
 /// Shared Figma Page 3 Confirmation Overlay Dialog.
@@ -673,7 +824,7 @@ Future<bool> showMeowConfirmDialog(
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 13.5,
+                fontSize: 14,
                 color: AppColors.muted,
                 height: 1.45,
               ),

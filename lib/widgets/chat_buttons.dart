@@ -73,12 +73,18 @@ class ChatActionButton extends StatelessWidget {
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.brand,
+        backgroundColor: AppColors.surface,
+        minimumSize: const Size(0, 48),
         side: const BorderSide(color: AppColors.softBorder),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       icon: CountBadge(count: unread, child: const Icon(Icons.chat_bubble_outline_rounded, size: 20)),
-      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      // Hai nút nằm cạnh nhau trên máy hẹp: thu chữ lại thay vì xuống dòng.
+      label: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
     );
   }
 }

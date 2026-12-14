@@ -190,10 +190,11 @@ class _AddStaffScreenState extends State<AddStaffScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const MeowEditorialHero(
-                eyebrow: 'MEOW COFFEE',
-                title: 'Thêm tài khoản mới',
-                subtitle: 'Tạo tài khoản nhân viên bán hàng hoặc shipper và gửi mật khẩu tạm qua email.',
+              const MeowCard(
+                child: MeowEditorialHero(
+                  title: 'Thêm tài khoản mới',
+                  subtitle: 'Tạo tài khoản nhân viên bán hàng hoặc shipper và gửi mật khẩu tạm qua email.',
+                ),
               ),
               const SizedBox(height: 20),
               const Text(
