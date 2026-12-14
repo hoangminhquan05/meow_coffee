@@ -132,7 +132,6 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Đăng Nhập', showBack: false),
       body: SafeArea(
         top: false,
@@ -141,10 +140,23 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const MeowEditorialHero(
-                eyebrow: 'MEOW COFFEE',
-                title: 'Chào mừng trở lại',
-                subtitle: 'Đăng nhập để bắt đầu ca làm việc của bạn.',
+              const Center(child: MeowLogo(size: 112)),
+              const SizedBox(height: 14),
+              const Text(
+                'Chào mừng trở lại',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Đăng nhập để tiếp tục cùng Meow Coffee',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: AppColors.muted),
               ),
               const SizedBox(height: 20),
               const Text(

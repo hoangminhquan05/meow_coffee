@@ -59,7 +59,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Quên Mật Khẩu'),
       body: SafeArea(
         top: false,

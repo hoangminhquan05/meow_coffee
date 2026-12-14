@@ -35,7 +35,6 @@ class _ShipperPerformanceScreenState extends State<ShipperPerformanceScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Hiệu Suất Shipper'),
       body: RefreshIndicator(
         color: AppColors.brand,

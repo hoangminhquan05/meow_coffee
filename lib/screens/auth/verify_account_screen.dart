@@ -170,7 +170,6 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
     final showEmail = !change && !(user?.emailVerified ?? false);
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: MeowHeader(
         title: change ? 'Đổi Số Điện Thoại' : 'Xác Minh Tài Khoản',
         showBack: !widget.args.afterRegister,
@@ -249,7 +248,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF475569),
+              color: AppColors.muted,
               letterSpacing: 0.5,
             ),
           ),

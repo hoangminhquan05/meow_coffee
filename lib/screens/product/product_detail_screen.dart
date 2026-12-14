@@ -10,7 +10,7 @@ import '../../utils/formatters.dart';
 import '../../widgets/add_to_cart_sheet.dart';
 import '../../widgets/meow_ui.dart';
 
-/// Chi tiết món (L1): chọn size (bắt buộc, không chọn sẵn), số lượng, ghi chú.
+/// Chi tiết món (L1): chọn size và nóng/lạnh (bắt buộc, không chọn sẵn), số lượng, ghi chú.
 class ProductDetailScreen extends StatefulWidget {
   final String productId;
 
@@ -26,6 +26,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   );
   final _noteController = TextEditingController();
   String? _size;
+  ProductTemperature? _temperature;
   int _quantity = 1;
 
   @override
@@ -35,6 +36,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   void _addToCart(Product product, String size) {
+    // Quán đổi món sang chỉ nóng / chỉ lạnh khi đang xem → bỏ lựa chọn cũ.
+    final temperature = product.needsTemperatureChoice ? _temperature : null;
     try {
       addToRightCart(
         context,
@@ -42,15 +45,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         size: size,
         quantity: _quantity,
         note: _noteController.text,
+        temperature: temperature,
       );
     } on StateError catch (e) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
       return;
     }
-    final label = size == Product.defaultSize
-        ? '$_quantity × ${product.name}'
-        : '$_quantity × ${product.name} ($size)';
+    final label =
+        '$_quantity × ${Product.itemLabel(product.name, size, temperature)}';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Đã thêm $label vào giỏ hàng'),
@@ -63,7 +66,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Chi Tiết Sản Phẩm'),
       body: StreamBuilder<Product?>(
         stream: _productStream,
@@ -96,8 +98,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         : Product.defaultSize;
     final soldOut = !product.isAvailable;
     final unit = size == null ? 0 : product.priceOf(size);
+    final missing = missingChoiceLabel(product, size, _temperature);
     // Khách → giỏ online, NV/admin → giỏ tại quầy; shipper chỉ xem món.
-    final canSell = !context.watch<SessionProvider>().isShipper;
+    final session = context.watch<SessionProvider>();
+    final canSell = !session.isShipper;
+    // Thành phần và vị chỉ cho NV/admin xem; khách hỏi trợ lý AI để được gợi ý.
+    final showRecipe = session.isSeller;
 
     return Column(
       children: [
@@ -107,38 +113,35 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Ảnh vuông, rộng hết khung (khớp màn thêm/sửa món).
-                MeowCard(
-                  padding: const EdgeInsets.all(11),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: CachedNetworkImage(
-                        imageUrl: product.imageUrl,
-                        fit: BoxFit.cover,
-                        // Đang tải → vòng quay; món chưa có ảnh / lỗi → ô ly
-                        // cà phê, giống thẻ món ở danh sách (B3).
-                        placeholder: (_, _) => Container(
-                          color: AppColors.soft,
-                          alignment: Alignment.center,
-                          child: const SizedBox(
-                            width: 28,
-                            height: 28,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: AppColors.brand,
-                            ),
-                          ),
-                        ),
-                        errorWidget: (_, _, _) => Container(
-                          color: AppColors.soft,
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.coffee,
-                            size: 72,
+                // Ảnh vuông, rộng bằng các thẻ bên dưới.
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: CachedNetworkImage(
+                      imageUrl: product.imageUrl,
+                      fit: BoxFit.cover,
+                      // Đang tải → vòng quay; món chưa có ảnh / lỗi → ô ly
+                      // cà phê, giống thẻ món ở danh sách (B3).
+                      placeholder: (_, _) => Container(
+                        color: AppColors.soft,
+                        alignment: Alignment.center,
+                        child: const SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
                             color: AppColors.brand,
                           ),
+                        ),
+                      ),
+                      errorWidget: (_, _, _) => Container(
+                        color: AppColors.soft,
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.coffee,
+                          size: 72,
+                          color: AppColors.brand,
                         ),
                       ),
                     ),
@@ -150,35 +153,26 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              product.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.inkSlate,
-                                letterSpacing: -0.5,
-                                height: 1.25,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            product.priceLabel,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.brand,
-                            ),
-                          ),
-                        ],
+                      Text(
+                        product.name,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.inkSlate,
+                          letterSpacing: -0.5,
+                          height: 1.25,
+                        ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 4),
+                      Text(
+                        product.priceLabel,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.brand,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -204,15 +198,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         product.description.isNotEmpty ? product.description : 'Đồ uống pha chế từ nguyên liệu tươi ngon chọn lọc tại Meow Coffee.',
                         style: const TextStyle(
                           fontSize: 14,
-                          color: Color(0xFF475569),
+                          color: AppColors.muted,
                           height: 1.55,
                         ),
                       ),
-                      if (product.ingredients.isNotEmpty ||
-                          product.temperature != null ||
-                          product.tastes.isNotEmpty) ...[
+                      if (product.temperature != null ||
+                          (showRecipe &&
+                              (product.ingredients.isNotEmpty ||
+                                  product.tastes.isNotEmpty))) ...[
                         const SizedBox(height: 12),
-                        _ProductAttributes(product: product),
+                        _ProductAttributes(
+                          product: product,
+                          showRecipe: showRecipe,
+                        ),
                       ],
                     ],
                   ),
@@ -224,9 +222,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     child: SizeQuantityNoteForm(
                       product: product,
                       size: size,
+                      temperature: _temperature,
                       quantity: _quantity,
                       noteController: _noteController,
                       onSizeChanged: (s) => setState(() => _size = s),
+                      onTemperatureChanged: (t) =>
+                          setState(() => _temperature = t),
                       onQuantityChanged: (q) => setState(() => _quantity = q),
                     ),
                   ),
@@ -249,13 +250,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ? 'CHỈ XEM MÓN'
                     : soldOut
                     ? 'MÓN ĐANG HẾT HÀNG'
-                    : size == null
-                    ? 'CHỌN SIZE ĐỂ THÊM'
-                    : 'THÊM VÀO GIỎ • ${formatMoney(unit * _quantity)}',
+                    : missing ??
+                          'THÊM VÀO GIỎ • ${formatMoney(unit * _quantity)}',
                 icon: Icons.shopping_bag_outlined,
-                onPressed: (!canSell || soldOut || size == null)
+                onPressed: (!canSell || soldOut || missing != null)
                     ? null
-                    : () => _addToCart(product, size),
+                    : () => _addToCart(product, size!),
               ),
             ),
           ),
@@ -302,10 +302,12 @@ class _ErrorView extends StatelessWidget {
 }
 
 /// Thành phần + nóng/lạnh + vị do admin nhập (chỉ hiện phần đã có dữ liệu).
+/// [showRecipe] = false: chỉ hiện nóng/lạnh.
 class _ProductAttributes extends StatelessWidget {
   final Product product;
+  final bool showRecipe;
 
-  const _ProductAttributes({required this.product});
+  const _ProductAttributes({required this.product, required this.showRecipe});
 
   @override
   Widget build(BuildContext context) {
@@ -316,26 +318,28 @@ class _ProductAttributes extends StatelessWidget {
     );
     const valueStyle = TextStyle(
       fontSize: 13,
-      color: Color(0xFF475569),
+      color: AppColors.muted,
       height: 1.5,
     );
+    final ingredients = showRecipe ? product.ingredients : const <String>[];
+    final tastes = showRecipe ? product.tastes : const <ProductTaste>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (product.ingredients.isNotEmpty)
+        if (ingredients.isNotEmpty)
           Text.rich(
             TextSpan(
               children: [
                 const TextSpan(text: 'Thành phần: ', style: labelStyle),
                 TextSpan(
-                  text: product.ingredients.join(', '),
+                  text: ingredients.join(', '),
                   style: valueStyle,
                 ),
               ],
             ),
           ),
         if (product.temperature != null) ...[
-          if (product.ingredients.isNotEmpty) const SizedBox(height: 4),
+          if (ingredients.isNotEmpty) const SizedBox(height: 4),
           Text.rich(
             TextSpan(
               children: [
@@ -345,15 +349,15 @@ class _ProductAttributes extends StatelessWidget {
             ),
           ),
         ],
-        if (product.tastes.isNotEmpty) ...[
-          if (product.ingredients.isNotEmpty || product.temperature != null)
+        if (tastes.isNotEmpty) ...[
+          if (ingredients.isNotEmpty || product.temperature != null)
             const SizedBox(height: 4),
           Text.rich(
             TextSpan(
               children: [
                 const TextSpan(text: 'Vị: ', style: labelStyle),
                 TextSpan(
-                  text: product.tastes
+                  text: tastes
                       .map((t) => t.label.toLowerCase())
                       .join(', '),
                   style: valueStyle,

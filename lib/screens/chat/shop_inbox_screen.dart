@@ -7,8 +7,8 @@ import '../../services/chat_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 
-/// Hộp thư Meow Shop (NV/admin): mọi cuộc chat của khách, tin mới nhất trước.
-/// Ai trong quán cũng trả lời được; khách chỉ thấy tên "Meow Shop" (O31).
+/// Hộp thư Meow Coffee (NV/admin): mọi cuộc chat của khách, tin mới nhất trước.
+/// Ai trong quán cũng trả lời được; khách chỉ thấy tên "Meow Coffee" (O31).
 class ShopInboxScreen extends StatefulWidget {
   const ShopInboxScreen({super.key});
 
@@ -36,10 +36,8 @@ class _ShopInboxScreenState extends State<ShopInboxScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: AppBar(
-        title: const Text('Hộp thư Meow Shop'),
-        backgroundColor: AppColors.bg,
+        title: const Text('Hộp thư Meow Coffee'),
       ),
       body: StreamBuilder<List<ChatThread>>(
         stream: _stream,
@@ -167,7 +165,7 @@ class _InboxTile extends StatelessWidget {
     final t = thread;
     final unread = t.unreadFor(ChatRole.shop);
     final name = t.customerName.isEmpty ? 'Khách hàng' : t.customerName;
-    final preview = t.lastSender == ChatRole.shop ? 'Meow Shop: ${t.lastText}' : t.lastText;
+    final preview = t.lastSender == ChatRole.shop ? 'Meow Coffee: ${t.lastText}' : t.lastText;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       leading: CircleAvatar(

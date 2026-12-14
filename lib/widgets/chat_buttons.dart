@@ -8,6 +8,7 @@ import '../providers/session_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import 'count_badge.dart';
+import 'meow_ui.dart';
 
 /// Mở các loại chat từ nhiều màn (chi tiết đơn, hoàn tiền, bong bóng…).
 class ChatNav {
@@ -16,12 +17,12 @@ class ChatNav {
   static Future<void> open(BuildContext context, ChatArgs args) =>
       Navigator.pushNamed(context, '/chat', arguments: args);
 
-  /// Khách mở chat Meow Shop của mình.
+  /// Khách mở chat Meow Coffee của mình.
   static Future<void> shopAsCustomer(BuildContext context, {OrderCard? attach, String draft = ''}) {
     final uid = context.read<SessionProvider>().uid;
     return open(
       context,
-      ChatArgs(ref: ChatRef.shop(uid), title: 'Meow Shop', attach: attach, draft: draft),
+      ChatArgs(ref: ChatRef.shop(uid), title: 'Meow Coffee', attach: attach, draft: draft),
     );
   }
 
@@ -83,11 +84,14 @@ class ChatActionButton extends StatelessWidget {
 }
 
 /// Bong bóng chat nổi của khách (trên mọi tab của app khách). Có đơn đang
-/// giao → cho chọn nhắn Meow Shop hay shipper.
+/// giao → cho chọn nhắn Meow Coffee hay shipper.
 class CustomerChatBubble extends StatelessWidget {
   final Widget child;
 
-  const CustomerChatBubble({super.key, required this.child});
+  /// Phần dưới màn có nút bấm mà bong bóng không được che.
+  final double bottomInset;
+
+  const CustomerChatBubble({super.key, required this.child, this.bottomInset = 0});
 
   Future<void> _onTap(BuildContext context) async {
     final chats = context.read<ChatProvider>();
@@ -111,12 +115,9 @@ class CustomerChatBubble extends StatelessWidget {
             ListTile(
               leading: CountBadge(
                 count: chats.unreadOf(ChatRef.shop(uid)),
-                child: const CircleAvatar(
-                  backgroundColor: AppColors.soft,
-                  child: Icon(Icons.storefront_rounded, color: AppColors.brand),
-                ),
+                child: const ShopAvatar(),
               ),
-              title: const Text('Meow Shop', style: TextStyle(fontWeight: FontWeight.w700)),
+              title: const Text('Meow Coffee', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: const Text('Đổi món, hủy đơn, hoàn tiền, góp ý…'),
               onTap: () => Navigator.pop(ctx, 'shop'),
             ),
@@ -125,6 +126,7 @@ class CustomerChatBubble extends StatelessWidget {
                 leading: CountBadge(
                   count: chats.unreadOf(ChatRef.order(o.id)),
                   child: const CircleAvatar(
+                    radius: 24,
                     backgroundColor: AppColors.soft,
                     child: Icon(Icons.delivery_dining_rounded, color: AppColors.brand),
                   ),
@@ -150,12 +152,13 @@ class CustomerChatBubble extends StatelessWidget {
   Widget build(BuildContext context) => _FloatingChatBubble(
         label: 'Nhắn tin',
         onTap: () => _onTap(context),
+        bottomInset: bottomInset,
         child: child,
       );
 }
 
 /// Bong bóng chat nổi của NV/admin (trên cả 5 tab): số cuộc chat khách đang
-/// chờ trả lời, bấm mở Hộp thư Meow Shop. Màn dùng chung với khách (Trang
+/// chờ trả lời, bấm mở Hộp thư Meow Coffee. Màn dùng chung với khách (Trang
 /// chủ, Sản phẩm) gọi widget này cũng không sao: khách/shipper → trả về
 /// nguyên nội dung (khách đã có bong bóng riêng của CustomerShell).
 class SellerChatBubble extends StatelessWidget {
@@ -167,7 +170,7 @@ class SellerChatBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!context.select<SessionProvider, bool>((s) => s.isSeller)) return child;
     return _FloatingChatBubble(
-      label: 'Hộp thư Meow Shop',
+      label: 'Hộp thư Meow Coffee',
       onTap: () => Navigator.pushNamed(context, '/shop_inbox'),
       child: child,
     );
@@ -181,8 +184,14 @@ class _FloatingChatBubble extends StatefulWidget {
   final Widget child;
   final String label;
   final VoidCallback onTap;
+  final double bottomInset;
 
-  const _FloatingChatBubble({required this.child, required this.label, required this.onTap});
+  const _FloatingChatBubble({
+    required this.child,
+    required this.label,
+    required this.onTap,
+    this.bottomInset = 0,
+  });
 
   @override
   State<_FloatingChatBubble> createState() => _FloatingChatBubbleState();
@@ -207,7 +216,7 @@ class _FloatingChatBubbleState extends State<_FloatingChatBubble> {
     final pad = MediaQuery.of(context).padding;
     return LayoutBuilder(
       builder: (context, box) {
-        final area = Size(box.maxWidth, box.maxHeight);
+        final area = Size(box.maxWidth, box.maxHeight - widget.bottomInset);
         final pos = _clamp(
           _savedPos ?? Offset(area.width - _size - _margin, area.height - _size - 20),
           area,
@@ -247,11 +256,21 @@ class _FloatingChatBubbleState extends State<_FloatingChatBubble> {
                         width: _size,
                         height: _size,
                         decoration: const BoxDecoration(
-                          gradient: AppColors.brandGradient,
+                          // Nền đậm, viền trắng: nổi trên cả mảng trắng, nền kem và ảnh món.
+                          color: AppColors.brand,
                           shape: BoxShape.circle,
-                          boxShadow: AppColors.buttonShadow,
+                          border: Border.fromBorderSide(
+                            BorderSide(color: Colors.white, width: 3),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0x595A3E1E),
+                              blurRadius: 12,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
                         ),
-                        child: const Icon(Icons.chat_rounded, color: Colors.white, size: 26),
+                        child: const Icon(Icons.chat_rounded, color: Colors.white, size: 25),
                       ),
                     ),
                   ),

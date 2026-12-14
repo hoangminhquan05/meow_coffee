@@ -6,11 +6,11 @@ import '../core/firestore_paths.dart';
 import 'order.dart';
 
 /// Hai loại cuộc chat (bước 10, mục 7 kế hoạch online):
-/// - `shop`: mỗi khách 1 cuộc cố định với "Meow Shop" – `shop_chats/{customerUid}`.
+/// - `shop`: mỗi khách 1 cuộc cố định với "Meow Coffee" – `shop_chats/{customerUid}`.
 /// - `order`: shipper ↔ khách theo đơn – `order_chats/{orderId}`.
 enum ChatKind { shop, order }
 
-/// Ai gửi tin. NV/admin luôn gửi dưới tên "Meow Shop" (O31).
+/// Ai gửi tin. NV/admin luôn gửi dưới tên "Meow Coffee" (O31).
 enum ChatRole {
   customer('customer'),
   shop('shop'),

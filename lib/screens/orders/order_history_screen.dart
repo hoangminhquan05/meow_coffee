@@ -171,7 +171,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Widget build(BuildContext context) {
     final session = context.watch<SessionProvider>();
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Lịch Sử Đơn Hàng'),
       body: StreamBuilder<List<Order>>(
         key: ValueKey(

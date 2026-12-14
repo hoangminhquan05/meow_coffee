@@ -208,6 +208,7 @@ class StaffOrderService {
           unitPrice: item.unitPrice,
           quantity: item.quantity - quantity,
           note: item.note,
+          temperature: item.temperature,
         );
       }
       if (items.isEmpty) {
@@ -230,6 +231,7 @@ class StaffOrderService {
               'product_id': item.productId,
               'name': item.name,
               'size': item.size,
+              'temperature': ?item.temperature?.value,
               'quantity': quantity,
               'line_total': removedAmount,
             },

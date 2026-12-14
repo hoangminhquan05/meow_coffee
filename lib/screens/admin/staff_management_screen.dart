@@ -95,7 +95,6 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.bg,
         appBar: const MeowHeader(title: 'Quản Lý Nhân Viên'),
         body: Column(
           children: [

@@ -177,7 +177,6 @@ class _EditUserInfoScreenState extends State<EditUserInfoScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Chỉnh Sửa Thông Tin'),
       body: _isLoading
           ? const Center(

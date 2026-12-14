@@ -162,7 +162,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      appBar: const MeowTabHeader(title: 'Tài khoản'),
       bottomNavigationBar: const BottomNavBar(currentIndex: 4),
       body: SellerChatBubble(child: SafeArea(
         child: RefreshIndicator(
@@ -199,7 +199,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF64748B),
+                      color: AppColors.muted,
                       letterSpacing: 0.6,
                     ),
                   ),
@@ -350,7 +350,7 @@ class _ProfileHeroCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFFEEE6FF),
+                    color: Color(0xFFFFF3E3),
                   ),
                 ),
                 const SizedBox(height: 12),

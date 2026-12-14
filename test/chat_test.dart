@@ -43,7 +43,7 @@ void main() {
     expect(order.unreadField(ChatRole.shipper), 'unread_shipper');
   });
 
-  test('staff and admin both chat as Meow Shop', () {
+  test('staff and admin both chat as Meow Coffee', () {
     expect(ChatRole.forUser(UserRole.staff), ChatRole.shop);
     expect(ChatRole.forUser(UserRole.admin), ChatRole.shop);
     expect(ChatRole.forUser(UserRole.customer), ChatRole.customer);

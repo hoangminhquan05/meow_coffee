@@ -202,7 +202,7 @@ class _BannerViewState extends State<_BannerView>
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          color: Color(0xFFD9D3E6),
+                                          color: Color(0xFFEADFD2),
                                           fontSize: 13,
                                           height: 1.3,
                                         ),
@@ -228,7 +228,7 @@ class _BannerViewState extends State<_BannerView>
                                 onPressed: dismiss,
                                 icon: const Icon(
                                   Icons.close_rounded,
-                                  color: Color(0xFFB9B1C9),
+                                  color: Color(0xFFC9BBAA),
                                   size: 18,
                                 ),
                               ),

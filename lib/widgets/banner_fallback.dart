@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'meow_ui.dart';
 
 /// Banner dự phòng khi chưa có banner nào đang hiện hoặc ảnh banner tải lỗi.
 ///
 /// Không mang nội dung khuyến mãi (trước đây dùng ảnh "Đồng giá 20K" nên khách
-/// có thể thấy chương trình đã hết hạn). Nền tím thương hiệu + tên quán, tự co
+/// có thể thấy chương trình đã hết hạn). Nền nâu đậm, logo + tên quán, tự co
 /// theo khung (trang chủ, danh sách quản lý banner).
 class BannerFallback extends StatelessWidget {
   const BannerFallback({super.key});
@@ -13,7 +14,7 @@ class BannerFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppColors.brandGradient),
+      decoration: const BoxDecoration(color: AppColors.brand),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -35,19 +36,7 @@ class BannerFallback extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.coffee,
-                      color: Colors.white,
-                      size: 30,
-                    ),
-                  ),
+                  const MeowLogo(size: 88),
                   const SizedBox(width: 14),
                   const Column(
                     mainAxisSize: MainAxisSize.min,
@@ -66,7 +55,7 @@ class BannerFallback extends StatelessWidget {
                       Text(
                         'Hương vị nguyên bản đậm đà',
                         style: TextStyle(
-                          color: Colors.white70,
+                          color: Colors.white,
                           fontSize: 14,
                         ),
                       ),

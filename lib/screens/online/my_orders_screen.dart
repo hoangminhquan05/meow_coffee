@@ -28,14 +28,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.bg,
-        appBar: AppBar(
-          title: const Text('Đơn Của Tôi'),
-          automaticallyImplyLeading: false,
-          backgroundColor: AppColors.bg,
-          bottom: const TabBar(
-            labelColor: AppColors.brand,
-            indicatorColor: AppColors.brand,
+        appBar: const MeowTabHeader(
+          title: 'Đơn của tôi',
+          bottom: TabBar(
             tabs: [Tab(text: 'Đang xử lý'), Tab(text: 'Lịch sử')],
           ),
         ),

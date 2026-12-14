@@ -117,7 +117,6 @@ class _BannerManagementScreenState extends State<BannerManagementScreen> {
     final selected = provider.selectedBanner;
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: MeowHeader(
         title: 'Quản Lý Banner',
         trailing: MeowCircleIconButton(

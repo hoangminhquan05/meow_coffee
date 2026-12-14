@@ -88,7 +88,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Đặt Lại Mật Khẩu'),
       body: SafeArea(
         top: false,

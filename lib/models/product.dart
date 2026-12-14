@@ -13,11 +13,33 @@ enum ProductTemperature {
   final String label;
   const ProductTemperature(this.value, this.label);
 
+  /// Khách chọn một trong hai khi đặt món phục vụ cả nóng và lạnh.
+  static const choices = [hot, cold];
+
   static ProductTemperature? fromValue(Object? raw) {
     for (final t in values) {
       if (t.value == raw) return t;
     }
     return null;
+  }
+
+  /// Đọc lựa chọn của một dòng giỏ / đơn; đơn cũ không có trường này → null.
+  static ProductTemperature? choiceFromValue(Object? raw) {
+    final t = fromValue(raw);
+    return choices.contains(t) ? t : null;
+  }
+
+  /// Ghi chú món gửi lên Worker: "[Nóng] ít đá". Worker chỉ chép lại ghi chú vào đơn nên
+  /// lựa chọn nóng/lạnh của đơn online đi kèm ở đây; [splitNote] tách ra khi đọc đơn.
+  static String joinNote(ProductTemperature? choice, String note) =>
+      [if (choice != null) '[${choice.label}]', note.trim()].join(' ').trim();
+
+  static (ProductTemperature?, String) splitNote(String note) {
+    for (final t in choices) {
+      final mark = '[${t.label}]';
+      if (note.startsWith(mark)) return (t, note.substring(mark.length).trim());
+    }
+    return (null, note);
   }
 }
 
@@ -123,6 +145,31 @@ class Product {
   String get priceLabel => minPrice == maxPrice
       ? formatMoney(minPrice)
       : '${formatMoney(minPrice)} – ${formatMoney(maxPrice)}';
+
+  /// Giá gọn cho thẻ nhỏ: "25.000đ" hoặc "Từ 25.000đ".
+  String get fromPriceLabel => minPrice == maxPrice
+      ? formatMoney(minPrice)
+      : 'Từ ${formatMoney(minPrice)}';
+
+  /// Món có cả nóng và lạnh → phải chọn một khi đặt.
+  bool get needsTemperatureChoice => temperature == ProductTemperature.both;
+
+  /// false khi món chỉ phục vụ kiểu còn lại.
+  bool serves(ProductTemperature? choice) =>
+      choice == null ||
+      temperature == null ||
+      temperature == ProductTemperature.both ||
+      temperature == choice;
+
+  /// Tên món kèm lựa chọn: "Cà Phê Sữa (M, Nóng)", "Trà Gừng (Nóng)" hoặc "Bánh Flan".
+  static String itemLabel(
+    String name,
+    String size, [
+    ProductTemperature? temperature,
+  ]) {
+    final choices = [if (size != defaultSize) size, ?temperature?.label];
+    return choices.isEmpty ? name : '$name (${choices.join(', ')})';
+  }
 
   static String sizeLabel(String size) =>
       size == defaultSize ? '' : 'Size $size';

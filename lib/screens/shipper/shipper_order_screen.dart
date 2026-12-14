@@ -122,8 +122,7 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
     final uid = context.read<SessionProvider>().uid;
     final fail = context.watch<ShopSettingsProvider>().settings.deliveryFailure;
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('Chi tiết đơn giao'), backgroundColor: AppColors.bg),
+      appBar: AppBar(title: const Text('Chi tiết đơn giao')),
       body: StreamBuilder<Order?>(
         stream: _stream,
         builder: (context, snap) {

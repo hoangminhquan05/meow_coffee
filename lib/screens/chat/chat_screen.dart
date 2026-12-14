@@ -17,9 +17,10 @@ import '../../services/order_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/chat_day_chip.dart';
+import '../../widgets/meow_ui.dart';
 
 /// Màn chat dùng chung (bước 10):
-/// - Chat Meow Shop: khách ↔ mọi NV/admin (khách chỉ thấy "Meow Shop").
+/// - Chat Meow Coffee: khách ↔ mọi NV/admin (khách chỉ thấy "Meow Coffee").
 /// - Chat đơn: khách ↔ shipper đang giữ đơn; đơn kết thúc thì chỉ xem lại.
 class ChatScreen extends StatefulWidget {
   final ChatArgs args;
@@ -37,7 +38,7 @@ class _ChatScreenState extends State<ChatScreen> {
   late final ChatRole? _role = ChatRole.forUser(_session.user?.role);
   late final Stream<List<ChatMessage>> _messages = ChatService.watchMessages(_ref);
 
-  /// NV xem chat Meow Shop: tin nào do NV nào trả lời (O31).
+  /// NV xem chat Meow Coffee: tin nào do NV nào trả lời (O31).
   late final Stream<Map<String, String>>? _authors =
       _role == ChatRole.shop && _ref.kind == ChatKind.shop
           ? ChatService.watchAuthors(_ref.id)
@@ -107,7 +108,7 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  /// Chat Meow Shop: thông tin khách để ghi vào đầu cuộc chat.
+  /// Chat Meow Coffee: thông tin khách để ghi vào đầu cuộc chat.
   OrderCustomer? get _customer {
     if (_ref.kind != ChatKind.shop) return null;
     if (_role == ChatRole.customer) {
@@ -290,23 +291,26 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     final args = widget.args;
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
+        toolbarHeight: 64,
         titleSpacing: 0,
         title: Row(
           children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: AppColors.soft,
-              child: Icon(
-                _ref.kind == ChatKind.shop
-                    ? (_role == ChatRole.customer ? Icons.storefront_rounded : Icons.person_rounded)
-                    : (_role == ChatRole.shipper ? Icons.person_rounded : Icons.delivery_dining_rounded),
-                color: AppColors.brand,
-                size: 20,
+            if (_ref.kind == ChatKind.shop && _role == ChatRole.customer)
+              const ShopAvatar(radius: 24)
+            else
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: AppColors.soft,
+                child: Icon(
+                  _ref.kind == ChatKind.shop || _role == ChatRole.shipper
+                      ? Icons.person_rounded
+                      : Icons.delivery_dining_rounded,
+                  color: AppColors.brand,
+                  size: 26,
+                ),
               ),
-            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -454,10 +458,10 @@ class _ChatScreenState extends State<ChatScreen> {
     if (mine) {
       // NV thấy ai trong quán đã trả lời; người khác không cần nhãn cho tin của mình.
       if (_role != ChatRole.shop) return const SizedBox(height: 6);
-      label = author.isEmpty ? 'Meow Shop' : 'Meow Shop · $author';
+      label = author.isEmpty ? 'Meow Coffee' : 'Meow Coffee · $author';
     } else {
       label = switch (m.senderRole) {
-        ChatRole.shop => 'Meow Shop',
+        ChatRole.shop => 'Meow Coffee',
         ChatRole.shipper => 'Shipper',
         ChatRole.customer => _role == ChatRole.shop
             ? (_thread?.customerName.isNotEmpty == true ? _thread!.customerName : widget.args.title)
@@ -477,7 +481,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _empty() {
     final text = switch ((_ref.kind, _role)) {
       (ChatKind.shop, ChatRole.customer) =>
-        'Cần đổi món, hủy đơn hay hỏi gì? Nhắn cho Meow Shop nhé – quán trả lời trong giờ mở cửa.',
+        'Cần đổi món, hủy đơn hay hỏi gì? Nhắn cho Meow Coffee nhé – quán trả lời trong giờ mở cửa.',
       (ChatKind.shop, _) => 'Chưa có tin nhắn. Gửi tin đầu tiên cho khách.',
       (ChatKind.order, ChatRole.customer) =>
         'Nhắn shipper nếu cần dặn thêm (ví dụ: gọi trước khi tới, để hàng ở bảo vệ…).',

@@ -15,7 +15,7 @@ class ChatArgs {
   final String title;
   final String subtitle;
 
-  /// Chat Meow Shop: khách là ai (NV cần để tạo cuộc chat lần đầu).
+  /// Chat Meow Coffee: khách là ai (NV cần để tạo cuộc chat lần đầu).
   final OrderCustomer? customer;
 
   /// Thẻ đơn đính kèm sẵn (mở chat từ chi tiết đơn) – gửi cùng tin đầu tiên.
@@ -46,8 +46,8 @@ class ChatAlert {
 }
 
 /// Theo dõi tin chưa đọc của người đang đăng nhập (chạy suốt phiên):
-/// - NV/admin: các cuộc chat Meow Shop khách đang chờ trả lời.
-/// - Khách: chat Meow Shop của mình + chat shipper của đơn đang giao.
+/// - NV/admin: các cuộc chat Meow Coffee khách đang chờ trả lời.
+/// - Khách: chat Meow Coffee của mình + chat shipper của đơn đang giao.
 /// - Shipper: chat khách của các đơn đang giữ.
 class ChatProvider extends ChangeNotifier {
   void Function(ChatAlert alert)? onIncoming;
@@ -92,7 +92,7 @@ class ChatProvider extends ChangeNotifier {
   }
 
   /// Khách: đơn đang có shipper (Sẵn sàng / Đang giao / Giao thất bại) – để
-  /// bong bóng chat cho chọn nhắn Meow Shop hay shipper.
+  /// bong bóng chat cho chọn nhắn Meow Coffee hay shipper.
   List<Order> get activeShipperOrders => _activeShipperOrders;
 
   /// Màn chat đang mở thì không báo tin mới của chính cuộc đó. Giữ dạng ngăn
@@ -160,7 +160,7 @@ class ChatProvider extends ChangeNotifier {
     final prev = _seen[key];
     _seen[key] = t?.lastMessageAt;
     if (t != null && primed && _isNew(t, prev, ChatRole.customer)) {
-      _alert(ChatArgs(ref: t.ref, title: 'Meow Shop'), t, sound: false);
+      _alert(ChatArgs(ref: t.ref, title: 'Meow Coffee'), t, sound: false);
     }
     _myShop = t;
     notifyListeners();

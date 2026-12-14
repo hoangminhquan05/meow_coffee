@@ -180,7 +180,6 @@ class _AddStaffScreenState extends State<AddStaffScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: MeowHeader(
         title: _role == UserRole.shipper ? 'Thêm Shipper' : 'Thêm Nhân Viên',
       ),
@@ -202,7 +201,7 @@ class _AddStaffScreenState extends State<AddStaffScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF64748B),
+                  color: AppColors.muted,
                   letterSpacing: 0.6,
                 ),
               ),

@@ -68,7 +68,6 @@ class _CodSettlementScreenState extends State<CodSettlementScreen> {
   Widget build(BuildContext context) {
     final orders = _orders;
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Đối Soát COD'),
       body: _error != null
           ? Center(
@@ -111,7 +110,7 @@ class _CodSettlementScreenState extends State<CodSettlementScreen> {
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF475569),
+                color: AppColors.muted,
                 letterSpacing: 0.5)),
         const SizedBox(height: 8),
         if (_recentError != null)

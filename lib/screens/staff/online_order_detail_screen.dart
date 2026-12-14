@@ -39,7 +39,6 @@ class _OnlineOrderDetailScreenState extends State<OnlineOrderDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Đơn Online'),
       body: StreamBuilder<Order?>(
         stream: _stream,
@@ -226,7 +225,7 @@ class _OnlineOrderDetailScreenState extends State<OnlineOrderDetailScreen> {
 const _title = TextStyle(
   fontSize: 12,
   fontWeight: FontWeight.w700,
-  color: Color(0xFF475569),
+  color: AppColors.muted,
   letterSpacing: 0.5,
 );
 

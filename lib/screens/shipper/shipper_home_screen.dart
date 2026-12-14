@@ -159,12 +159,7 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
   Widget build(BuildContext context) {
     final s = _status;
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: const Text('Giao Hàng'),
-        automaticallyImplyLeading: false,
-        backgroundColor: AppColors.bg,
-      ),
+      appBar: const MeowTabHeader(title: 'Giao hàng'),
       body: s == null
           ? const Center(child: CircularProgressIndicator(color: AppColors.brand))
           : ListView(
@@ -294,7 +289,7 @@ class _ShiftCard extends StatelessWidget {
                         color: on ? Colors.white : AppColors.ink)),
                 if (on && started != null)
                   Text('Bắt đầu lúc ${formatDateTime(started).split(' ').last}',
-                      style: const TextStyle(color: Color(0xFFEEE6FF))),
+                      style: const TextStyle(color: Color(0xFFFFF3E3))),
               ],
             ),
           ),

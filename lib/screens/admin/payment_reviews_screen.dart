@@ -26,10 +26,8 @@ class _PaymentReviewsScreenState extends State<PaymentReviewsScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: AppColors.bg,
         appBar: AppBar(
           title: const Text('Giao Dịch Cần Kiểm Tra'),
-          backgroundColor: AppColors.bg,
           bottom: const TabBar(
             labelColor: AppColors.brand,
             indicatorColor: AppColors.brand,

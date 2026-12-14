@@ -229,12 +229,7 @@ class _ShipperHistoryScreenState extends State<ShipperHistoryScreen> {
     final isToday = _range == DayRange.today();
     _ensureStreams(uid);
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: const Text('Lịch Sử Giao Hàng'),
-        automaticallyImplyLeading: false,
-        backgroundColor: AppColors.bg,
-      ),
+      appBar: const MeowTabHeader(title: 'Lịch sử giao hàng'),
       body: StreamBuilder<List<Order>>(
         stream: _done,
         builder: (context, doneSnap) => StreamBuilder<List<ShipperFailure>>(
@@ -484,7 +479,7 @@ class _DayHeader extends StatelessWidget {
           if (failedAttempts > 0) '$failedOrders đơn · $failedAttempts lần giao thất bại',
           if (codTotal > 0) 'thu ${formatMoney(codTotal)}',
         ].join(' · '),
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted),
       ),
     );
   }

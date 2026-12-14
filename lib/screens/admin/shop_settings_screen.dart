@@ -291,7 +291,6 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
     final provider = context.watch<ShopSettingsProvider>();
     if (!provider.isLoaded) {
       return const Scaffold(
-        backgroundColor: AppColors.bg,
         appBar: MeowHeader(title: 'Cài Đặt Quán'),
         body: Center(child: CircularProgressIndicator(color: AppColors.brand)),
       );
@@ -310,7 +309,6 @@ class _ShopSettingsScreenState extends State<ShopSettingsScreen> {
         if (await _confirmDiscard()) navigator.pop();
       },
       child: Scaffold(
-        backgroundColor: AppColors.bg,
         appBar: const MeowHeader(title: 'Cài Đặt Quán'),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -632,7 +630,7 @@ class _Section extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF475569),
+                color: AppColors.muted,
                 letterSpacing: 0.5,
               ),
             ),

@@ -80,7 +80,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final user = context.watch<SessionProvider>().user;
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Thanh Toán'),
       body: StreamBuilder<List<Address>>(
         stream: _addresses,
@@ -117,6 +116,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               if (blocker == null && !cart.allOrderable) {
                 blocker = cart.isEmpty
                     ? 'Giỏ hàng trống'
+                    : cart.lines.any((l) => l.needsTemperature)
+                    ? 'Có món chưa chọn nóng hoặc lạnh, quay lại giỏ để chọn'
                     : 'Có món không còn bán, quay lại giỏ để bỏ món đó';
               }
               if (blocker == null && address == null && snap.hasData) {
@@ -240,7 +241,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 const _title = TextStyle(
   fontSize: 12,
   fontWeight: FontWeight.w700,
-  color: Color(0xFF475569),
+  color: AppColors.muted,
   letterSpacing: 0.5,
 );
 

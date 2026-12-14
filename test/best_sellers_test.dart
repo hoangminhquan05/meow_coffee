@@ -71,9 +71,9 @@ void main() {
     expect(first, lessThan(tester.getTopLeft(find.text('Món a')).dx));
     expect(find.text('Top 1'), findsOneWidget);
     expect(find.text('Top 2'), findsOneWidget);
-    // Nút thêm: icon giỏ thay dấu +.
-    expect(find.byIcon(Icons.shopping_bag_outlined), findsNWidgets(2));
-    expect(find.text('Thêm'), findsNWidgets(2));
+    // Nút thêm: dấu + tròn cạnh giá "Từ …".
+    expect(find.byIcon(Icons.add_rounded), findsNWidgets(2));
+    expect(find.text('Từ 20.000đ'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
 
     shop.sell(['c']);

@@ -296,7 +296,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     final reportMetrics = affectedMetrics(reportChecks);
     final online = _channel != OrderChannel.inStore;
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: MeowHeader(
         title: session.isAdmin ? 'Thống Kê Doanh Thu' : 'Doanh Thu Của Tôi',
       ),
@@ -605,7 +604,7 @@ class _RevenueCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: Color(0xFFE9DFFF),
+              color: Color(0xFFFFF3E3),
               letterSpacing: 1.2,
             ),
           ),
@@ -620,7 +619,7 @@ class _RevenueCard extends StatelessWidget {
           ),
           Text(
             'Không tính ${stats.cancelledCount} đơn đã hủy',
-            style: const TextStyle(fontSize: 12, color: Color(0xFFEEE6FF)),
+            style: const TextStyle(fontSize: 12, color: Color(0xFFFFF3E3)),
           ),
         ],
       ),
@@ -692,7 +691,7 @@ class _BreakdownCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF475569),
+              color: AppColors.muted,
               letterSpacing: 0.5,
             ),
           ),
@@ -765,7 +764,7 @@ class _TopProductsCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF475569),
+              color: AppColors.muted,
               letterSpacing: 0.5,
             ),
           ),

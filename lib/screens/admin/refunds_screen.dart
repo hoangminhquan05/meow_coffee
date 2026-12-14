@@ -27,7 +27,6 @@ class _RefundsScreenState extends State<RefundsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Cần Hoàn Tiền'),
       body: StreamBuilder<List<Order>>(
         stream: _stream,
@@ -203,7 +202,7 @@ class _RefundTileState extends State<_RefundTile> {
                   label: 'Nhắn khách',
                   icon: Icons.chat_bubble_outline_rounded,
                   height: 44,
-                  // Xin số tài khoản qua chat Meow Shop, kèm thẻ đơn.
+                  // Xin số tài khoản qua chat Meow Coffee, kèm thẻ đơn.
                   onPressed: () => ChatNav.shopWithCustomer(
                     context,
                     o,

@@ -143,7 +143,6 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   Widget build(BuildContext context) {
     final isEdit = widget.existing != null;
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: MeowHeader(title: isEdit ? 'Sửa Địa Chỉ' : 'Thêm Địa Chỉ'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -240,7 +239,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF475569),
+                  color: AppColors.muted,
                   letterSpacing: 0.5,
                 ),
               ),

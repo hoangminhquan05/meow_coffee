@@ -46,7 +46,6 @@ class _ShippersLiveScreenState extends State<ShippersLiveScreen> {
   Widget build(BuildContext context) {
     final shop = context.watch<ShopSettingsProvider>().settings.location;
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Shipper Đang Làm'),
       body: StreamBuilder<List<ShipperStatus>>(
         stream: _stream,

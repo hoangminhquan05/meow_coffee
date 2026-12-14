@@ -106,7 +106,7 @@ class _ShiftOfferStatsState extends State<ShiftOfferStats> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text('LỜI MỜI TRONG CA NÀY',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
               const SizedBox(height: 10),
               Row(
                 children: [

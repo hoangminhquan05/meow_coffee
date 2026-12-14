@@ -9,7 +9,7 @@ import '../models/order.dart';
 import 'cloudinary_service.dart';
 import 'order_service.dart';
 
-/// Chat Meow Shop + chat shipper (bước 10). App ghi thẳng Firestore:
+/// Chat Meow Coffee + chat shipper (bước 10). App ghi thẳng Firestore:
 /// mỗi lần gửi là 1 batch (tin nhắn + cập nhật đầu cuộc chat [+ tên NV thật]),
 /// Rules kiểm người gửi, nội dung, bộ đếm chưa đọc.
 class ChatService {
@@ -25,7 +25,7 @@ class ChatService {
 
   /// Mẫu câu nhanh cho NV (bấm là điền vào ô nhập, sửa được trước khi gửi).
   static const quickReplies = [
-    'Chào bạn, Meow Shop có thể giúp gì cho bạn ạ?',
+    'Chào bạn, Meow Coffee có thể giúp gì cho bạn ạ?',
     'Món … hiện đã hết, bạn muốn đổi sang món khác không ạ?',
     'Quán đã nhận đơn và đang pha chế, bạn chờ chút nhé!',
     'Đơn của bạn đã giao cho shipper, bạn để ý điện thoại giúp quán nhé.',
@@ -55,7 +55,7 @@ class ChatService {
           .snapshots()
           .map((s) => s.docs.map(ChatMessage.fromDoc).toList());
 
-  /// Hộp thư Meow Shop: cuộc chat có tin mới nhất trước.
+  /// Hộp thư Meow Coffee: cuộc chat có tin mới nhất trước.
   static Stream<List<ChatThread>> watchShopInbox({int limit = 100}) => _db
       .collection(FsCollections.shopChats)
       .orderBy('last_message_at', descending: true)
@@ -63,14 +63,14 @@ class ChatService {
       .snapshots()
       .map((s) => s.docs.map((d) => ChatThread.fromDoc(ChatRef.shop(d.id), d)).toList());
 
-  /// Cuộc chat Meow Shop khách đang chờ trả lời (số trên icon chat của NV).
+  /// Cuộc chat Meow Coffee khách đang chờ trả lời (số trên icon chat của NV).
   static Stream<List<ChatThread>> watchShopUnread() => _db
       .collection(FsCollections.shopChats)
       .where('unread_shop', isGreaterThan: 0)
       .snapshots()
       .map((s) => s.docs.map((d) => ChatThread.fromDoc(ChatRef.shop(d.id), d)).toList());
 
-  /// NV nào đã trả lời từng tin "Meow Shop" (chỉ NV/admin đọc được – O31).
+  /// NV nào đã trả lời từng tin "Meow Coffee" (chỉ NV/admin đọc được – O31).
   static Stream<Map<String, String>> watchAuthors(String customerUid) => _db
       .collection(FsCollections.shopMessageAuthors)
       .where('chat_id', isEqualTo: customerUid)
@@ -82,7 +82,7 @@ class ChatService {
 
   /// Gửi 1 tin. `customer` bắt buộc với chat shop (để NV thấy tên/SĐT khách);
   /// `orderCode` bắt buộc với chat đơn. NV gửi thì ghi kèm tên thật vào
-  /// `shop_message_authors` – khách chỉ thấy "Meow Shop".
+  /// `shop_message_authors` – khách chỉ thấy "Meow Coffee".
   static Future<void> send({
     required ChatRef ref,
     required ChatRole as,
@@ -104,7 +104,7 @@ class ChatService {
       throw StateError('Tin nhắn tối đa $chatMaxTextLength ký tự');
     }
     if (type == MessageType.order && ref.kind != ChatKind.shop) {
-      throw StateError('Chỉ gửi thẻ đơn trong chat Meow Shop');
+      throw StateError('Chỉ gửi thẻ đơn trong chat Meow Coffee');
     }
 
     final msgRef = _messages(ref).doc();

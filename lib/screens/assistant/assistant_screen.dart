@@ -168,7 +168,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
   Widget build(BuildContext context) {
     final c = _ctrl;
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: MeowHeader(
         title: 'Hỏi trợ lý AI',
         trailing: c == null || (c.messages.isEmpty && c.location == null)

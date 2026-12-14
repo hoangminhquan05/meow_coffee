@@ -99,12 +99,9 @@ class _OnlineOrdersScreenState extends State<OnlineOrdersScreen> {
     return DefaultTabController(
       length: _columns.length + 1,
       child: Scaffold(
-        backgroundColor: AppColors.bg,
         bottomNavigationBar: const BottomNavBar(currentIndex: 3),
-        appBar: AppBar(
-          title: const Text('Đơn Online'),
-          automaticallyImplyLeading: false,
-          backgroundColor: AppColors.bg,
+        appBar: MeowTabHeader(
+          title: 'Đơn online',
           actions: [
             TextButton.icon(
               onPressed: () => Navigator.pushNamed(context, '/shippers_live'),
@@ -119,9 +116,6 @@ class _OnlineOrdersScreenState extends State<OnlineOrdersScreen> {
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            labelColor: AppColors.brand,
-            indicatorColor: AppColors.brand,
-            unselectedLabelColor: AppColors.muted,
             tabs: [
               for (final c in _columns)
                 Tab(child: _TabLabel(c.label, provider.byStatuses(c.statuses).length,

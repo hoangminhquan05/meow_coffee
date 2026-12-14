@@ -73,7 +73,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget build(BuildContext context) {
     final session = context.watch<SessionProvider>();
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Chi Tiết Đơn'),
       body: StreamBuilder<Order?>(
         stream: _stream,

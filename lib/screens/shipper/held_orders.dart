@@ -110,7 +110,7 @@ class _HeldOrdersState extends State<HeldOrders> {
               child: Text(
                 'ĐƠN ĐANG GIỮ (${widget.orderIds.length})',
                 style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                    fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted),
               ),
             ),
             if (ready.length >= 2)

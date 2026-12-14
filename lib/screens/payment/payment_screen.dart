@@ -218,7 +218,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final session = context.watch<SessionProvider>();
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Thanh Toán'),
       body: cart.isEmpty
           ? const Center(
@@ -264,7 +263,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   static const _sectionTitle = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w700,
-    color: Color(0xFF475569),
+    color: AppColors.muted,
     letterSpacing: 0.5,
   );
 

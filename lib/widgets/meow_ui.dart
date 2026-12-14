@@ -1,6 +1,142 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
+
+/// Đầu trang trắng của các tab chính bo hai góc dưới.
+const meowHeaderRadius = BorderRadius.vertical(bottom: Radius.circular(20));
+
+/// Đầu trang trắng, tiêu đề lệch trái của các tab chính (mọi vai trò). Màn con bên trong dùng [MeowHeader].
+class MeowTabHeader extends StatelessWidget implements PreferredSizeWidget {
+  final String title;
+  final List<Widget>? actions;
+
+  /// Thanh tab con (Đang xử lý / Lịch sử…), tab đang chọn màu nâu đồng.
+  final TabBar? bottom;
+
+  const MeowTabHeader({super.key, required this.title, this.actions, this.bottom});
+
+  @override
+  Size get preferredSize =>
+      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppBar(
+      title: Text(title),
+      centerTitle: false,
+      titleSpacing: 16,
+      titleTextStyle: theme.appBarTheme.titleTextStyle?.copyWith(fontSize: 20),
+      automaticallyImplyLeading: false,
+      backgroundColor: AppColors.surface,
+      foregroundColor: AppColors.ink,
+      shape: const RoundedRectangleBorder(borderRadius: meowHeaderRadius),
+      clipBehavior: Clip.antiAlias,
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
+      actions: actions,
+      bottom: bottom == null
+          ? null
+          : PreferredSize(
+              preferredSize: bottom!.preferredSize,
+              child: Theme(
+                data: theme.copyWith(
+                  tabBarTheme: theme.tabBarTheme.copyWith(
+                    labelColor: AppColors.brand,
+                    unselectedLabelColor: AppColors.ink,
+                    indicatorColor: AppColors.brand,
+                    dividerColor: Colors.transparent,
+                  ),
+                ),
+                child: bottom!,
+              ),
+            ),
+    );
+  }
+}
+
+/// Logo quán trong khung vuông bo góc (ảnh có sẵn nền kem).
+class MeowLogo extends StatelessWidget {
+  final double size;
+
+  const MeowLogo({super.key, this.size = 44});
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.25),
+        child: Image.asset(
+          'assets/images/logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
+          excludeFromSemantics: true,
+        ),
+      );
+}
+
+/// Ảnh đại diện tròn của quán trong tin nhắn.
+class ShopAvatar extends StatelessWidget {
+  final double radius;
+
+  const ShopAvatar({super.key, this.radius = 24});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: radius * 2,
+        height: radius * 2,
+        clipBehavior: Clip.antiAlias,
+        decoration: const BoxDecoration(
+          color: AppColors.logoBg,
+          shape: BoxShape.circle,
+        ),
+        // Viền vẽ đè lên ảnh để hiện rõ trên nền trắng.
+        foregroundDecoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.softBorder),
+        ),
+        alignment: Alignment.center,
+        child: Image.asset(
+          'assets/images/logo.png',
+          width: radius * 1.85,
+          height: radius * 1.85,
+          filterQuality: FilterQuality.medium,
+          excludeFromSemantics: true,
+        ),
+      );
+}
+
+/// Đầu trang riêng của Trang chủ, Thực đơn, Tài khoản, gồm cả vùng thanh trạng thái.
+class MeowTabBand extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color color;
+
+  const MeowTabBand({
+    super.key,
+    required this.child,
+    this.color = AppColors.surface,
+    this.padding = const EdgeInsets.fromLTRB(16, 12, 16, 16),
+  });
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: meowHeaderRadius,
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: SizedBox(
+              width: double.infinity,
+              child: Padding(padding: padding, child: child),
+            ),
+          ),
+        ),
+      );
+}
 
 /// Shared Figma Page 3 Header (`Meow / Header`).
 class MeowHeader extends StatelessWidget implements PreferredSizeWidget {
@@ -22,8 +158,8 @@ class MeowHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.bg,
+    return Material(
+      type: MaterialType.transparency,
       child: SafeArea(
         bottom: false,
         child: SizedBox(
@@ -38,6 +174,7 @@ class MeowHeader extends StatelessWidget implements PreferredSizeWidget {
                     alignment: Alignment.centerLeft,
                     child: MeowCircleIconButton(
                       icon: Icons.arrow_back_ios_new_rounded,
+                      backgroundColor: AppColors.surface,
                       onTap: onBack ?? () => Navigator.maybePop(context),
                     ),
                   ),
@@ -49,7 +186,7 @@ class MeowHeader extends StatelessWidget implements PreferredSizeWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: 18,
                       fontWeight: FontWeight.w700,
                       color: AppColors.ink,
                       letterSpacing: -0.35,
@@ -109,7 +246,7 @@ class MeowCircleIconButton extends StatelessWidget {
   }
 }
 
-/// Shared Figma Page 3 Primary Gradient Button (`Meow / Primary button`).
+/// Shared Figma Page 3 Primary Button (`Meow / Primary button`).
 class MeowPrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -137,9 +274,8 @@ class MeowPrimaryButton extends StatelessWidget {
         height: height,
         width: double.infinity,
         decoration: BoxDecoration(
-          gradient: solidColor == null ? AppColors.brandGradient : null,
-          color: solidColor,
-          borderRadius: BorderRadius.circular(18),
+          color: solidColor ?? AppColors.action,
+          borderRadius: BorderRadius.circular(12),
           boxShadow: enabled
               ? (solidColor == null
                   ? AppColors.buttonShadow
@@ -154,9 +290,9 @@ class MeowPrimaryButton extends StatelessWidget {
         ),
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(12),
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(12),
             onTap: enabled ? onPressed : null,
             child: Center(
               child: isLoading
@@ -182,7 +318,7 @@ class MeowPrimaryButton extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 15,
+                              fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
                               letterSpacing: 0.1,
@@ -222,20 +358,20 @@ class MeowSecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = textColor ?? AppColors.brand;
+    final fg = textColor ?? AppColors.action;
     return Container(
       height: height,
       width: double.infinity,
       decoration: BoxDecoration(
         color: backgroundColor ?? AppColors.soft,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: borderColor ?? AppColors.softBorder),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(12),
           onTap: onPressed,
           child: Center(
             child: Row(
@@ -276,7 +412,7 @@ class MeowCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.borderRadius = 20,
+    this.borderRadius = 16,
     this.color,
     this.borderColor,
     this.borderWidth = 1,
@@ -351,7 +487,7 @@ class MeowFormField extends StatelessWidget {
         Text(
           label.toUpperCase(),
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: AppColors.muted,
             letterSpacing: 0.5,
@@ -361,7 +497,7 @@ class MeowFormField extends StatelessWidget {
         Container(
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             boxShadow: AppColors.inputShadow,
           ),
           child: TextField(
@@ -410,9 +546,9 @@ class MeowEditorialHero extends StatelessWidget {
       width: double.infinity,
       height: 152,
       decoration: BoxDecoration(
-        gradient: AppColors.brandGradient,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: AppColors.buttonShadow,
+        color: AppColors.brand,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: AppColors.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -450,9 +586,9 @@ class MeowEditorialHero extends StatelessWidget {
                 Text(
                   eyebrow.toUpperCase(),
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFFE9DFFF),
+                    color: Colors.white,
                     letterSpacing: 1.6,
                   ),
                 ),
@@ -475,7 +611,7 @@ class MeowEditorialHero extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12.5,
-                    color: Color(0xFFEEE6FF),
+                    color: Color(0xFFFFF3E3),
                     height: 1.4,
                   ),
                 ),

@@ -108,7 +108,6 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
         }
 
         return Scaffold(
-          backgroundColor: AppColors.bg,
           appBar: MeowHeader(
             title: 'Quản Lý Bàn',
             trailing: isAdmin

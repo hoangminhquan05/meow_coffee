@@ -102,13 +102,20 @@ class OnlineOrderService {
     }
     if (res.statusCode != okStatus) {
       final err = json['error'] as Map<String, dynamic>? ?? const {};
+      final code = err['code'] as String? ?? 'error';
       throw OnlineOrderError(
-        err['code'] as String? ?? 'error',
-        err['message'] as String? ?? 'Có lỗi xảy ra (${res.statusCode})',
+        code,
+        messageOverrides[code] ?? err['message'] as String? ?? 'Có lỗi xảy ra (${res.statusCode})',
       );
     }
     return json;
   }
+
+  /// Câu báo dùng của app thay cho câu Worker trả về (Worker còn gọi quán là "Meow Shop").
+  static const messageOverrides = {
+    'not_cancellable':
+        'Quán đã xác nhận đơn, vui lòng nhắn Meow Coffee để được hỗ trợ',
+  };
 
   /// `POST /orders` – tạo đơn online.
   static Future<OnlineOrderResult> create({
@@ -120,7 +127,7 @@ class OnlineOrderService {
     final body = await post(
       '/orders',
       {
-        'items': [for (final i in items) i.toMap()],
+        'items': [for (final i in items) i.toOrderRequest()],
         'address_id': addressId,
         'payment_method': method.value,
         'note': note.trim(),

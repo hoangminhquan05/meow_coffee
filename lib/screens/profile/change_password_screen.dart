@@ -268,7 +268,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: MeowHeader(title: _headerTitle),
       body: SafeArea(
         top: false,

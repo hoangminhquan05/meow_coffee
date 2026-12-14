@@ -187,7 +187,6 @@ class _AdminProductScreenState extends State<AdminProductScreen> {
     final filtered = _filteredProducts;
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: MeowHeader(
         title: 'Quản Lý Sản Phẩm',
         trailing: MeowCircleIconButton(
@@ -265,7 +264,7 @@ class _AdminProductScreenState extends State<AdminProductScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF64748B),
+                            color: AppColors.muted,
                             letterSpacing: 0.55,
                           ),
                         ),

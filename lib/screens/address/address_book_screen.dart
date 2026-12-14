@@ -68,7 +68,6 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
   Widget build(BuildContext context) {
     final shop = context.watch<ShopSettingsProvider>().settings;
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: MeowHeader(
         title: widget.pickMode ? 'Chọn Địa Chỉ Giao' : 'Sổ Địa Chỉ',
       ),

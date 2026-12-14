@@ -114,11 +114,20 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
       var added = 0;
       for (final item in order.items) {
         final p = products[item.productId];
-        if (p == null || !p.isAvailable || !p.prices.containsKey(item.size)) {
+        if (p == null ||
+            !p.isAvailable ||
+            !p.prices.containsKey(item.size) ||
+            !p.serves(item.temperature)) {
           skipped.add(item.displayName);
           continue;
         }
-        cart.add(p, size: item.size, quantity: item.quantity, note: item.note);
+        cart.add(
+          p,
+          size: item.size,
+          quantity: item.quantity,
+          note: item.note,
+          temperature: item.temperature,
+        );
         added++;
       }
       if (!mounted) return;
@@ -140,7 +149,6 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: const MeowHeader(title: 'Chi Tiết Đơn'),
       body: StreamBuilder<Order?>(
         stream: _stream,
@@ -196,7 +204,7 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
               if (order.refund?.required == true) ...[
                 RefundNotice(
                   refund: order.refund!,
-                  // Khách gửi số tài khoản qua chat Meow Shop (O32).
+                  // Khách gửi số tài khoản qua chat Meow Coffee (O32).
                   onSendBankInfo: () => ChatNav.shopAsCustomer(
                     context,
                     attach: OrderCard.of(order),
@@ -228,7 +236,7 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
                 )
               else if (order.status.isActive)
                 const Text(
-                  'Quán đã xác nhận đơn. Muốn hủy hoặc đổi món, vui lòng nhắn Meow Shop.',
+                  'Quán đã xác nhận đơn. Muốn hủy hoặc đổi món, vui lòng nhắn Meow Coffee.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                 )
@@ -250,7 +258,7 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> {
 const _title = TextStyle(
   fontSize: 12,
   fontWeight: FontWeight.w700,
-  color: Color(0xFF475569),
+  color: AppColors.muted,
   letterSpacing: 0.5,
 );
 
@@ -372,9 +380,9 @@ class RefundNotice extends StatelessWidget {
                 ? 'Quán đã hoàn ${formatMoney(refund.amount)} lúc ${formatDateTime(refund.doneAt)}'
                 : ask
                     ? 'Quán sẽ hoàn ${formatMoney(refund.amount)} cho bạn. '
-                        'Bạn gửi số tài khoản nhận tiền cho Meow Shop qua chat nhé.'
+                        'Bạn gửi số tài khoản nhận tiền cho Meow Coffee qua chat nhé.'
                     : 'Quán sẽ hoàn ${formatMoney(refund.amount)} cho khách. '
-                        'Khách gửi số tài khoản qua chat Meow Shop.',
+                        'Khách gửi số tài khoản qua chat Meow Coffee.',
             style: TextStyle(
               height: 1.4,
               fontWeight: FontWeight.w600,
@@ -396,7 +404,7 @@ class RefundNotice extends StatelessWidget {
   }
 }
 
-/// Nhắn Meow Shop (kèm thẻ đơn) / nhắn shipper của đơn.
+/// Nhắn Meow Coffee (kèm thẻ đơn) / nhắn shipper của đơn.
 class _ChatButtons extends StatelessWidget {
   final Order order;
 
@@ -410,7 +418,7 @@ class _ChatButtons extends StatelessWidget {
       children: [
         Expanded(
           child: ChatActionButton(
-            label: 'Nhắn Meow Shop',
+            label: 'Nhắn Meow Coffee',
             chat: ChatRef.shop(uid),
             onPressed: () => ChatNav.shopAsCustomer(context, attach: OrderCard.of(order)),
           ),
