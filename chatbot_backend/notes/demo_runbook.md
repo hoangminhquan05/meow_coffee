@@ -1,6 +1,21 @@
 # Demo runbook — trợ lý AI Meow Coffee
 
-Thứ tự bật cho một buổi demo. Cập nhật 14/12/2026: chạy **local** với model `meow-tools-v2`. Mọi lệnh chạy trong PowerShell, tại `D:\mq\DACN2\meow_coffee`.
+Thứ tự bật cho một buổi demo. Cập nhật 15/12/2026: model `meow-tools-v2` chạy **local** trên laptop RTX, mở ra Internet bằng
+**Tailscale Funnel** nên iPhone, máy ảo và web dùng được ở mọi mạng (Wi-Fi khác, 4G/5G). Mọi lệnh chạy trong PowerShell, tại
+`D:\mq\DACN2\meow_coffee`.
+
+## Tóm tắt: thứ tự bật máy RTX
+
+| # | Việc | Cửa sổ | Đạt khi |
+|---|---|---|---|
+| 1 | Mở Ollama (biểu tượng ở khay hệ thống) rồi `llm_ping.py` (mục 1b) | PowerShell bất kỳ | `[OK] … có model meow-tools-v2` |
+| 2 | Bật backend với `--host 127.0.0.1` (mục 2) | Cửa sổ 1, để nguyên | `Uvicorn running on http://127.0.0.1:8000` |
+| 3 | `tailscale funnel 8000` (mục 2b) | Cửa sổ 2, để nguyên | `https://meow-chatbot.<tailnet>.ts.net/` → `proxy http://127.0.0.1:8000` |
+| 4 | Điện thoại dùng 4G/5G mở `https://meow-chatbot.<tailnet>.ts.net/health` | | `{"ok":true,"menu_ready":true}` |
+| 5 | Mở app (mục 3), đăng nhập tài khoản **khách**, xóa lịch sử chat trợ lý cũ | | Nút **Trợ lý AI** ở Trang chủ |
+
+Kết thúc: `Ctrl+C` cửa sổ Funnel trước, rồi `Ctrl+C` cửa sổ backend (mục 6). Funnel **chỉ bật khi demo/thử**: vài phút sau khi bật đã
+có bot lạ dò `/.env`, `/.git/HEAD`, `/.ssh/id_rsa`… (đều 404 vì backend không phục vụ file, nhưng không nên mở thường trực).
 
 ## 0. Trước buổi demo (làm một lần)
 
@@ -11,20 +26,32 @@ Thứ tự bật cho một buổi demo. Cập nhật 14/12/2026: chạy **local*
 - [ ] `.env` của app (thư mục gốc): `ASSISTANT_TIMEOUT_SECONDS=40` và `ASSISTANT_API` đúng thiết bị (bước 3).
 - [ ] `pytest` xanh: `cd chatbot_backend; .venv\Scripts\python.exe -m pytest -q`.
 
+- [ ] Máy RTX: đã cài Tailscale, đăng nhập đúng tài khoản, tên máy `meow-chatbot` (**không đổi tên**: đổi là đổi địa chỉ, phải build lại
+  iPhone). Tắt chế độ ngủ khi cắm sạc.
+
 **Chỉ khi demo trên iPhone**, thêm:
 
-- [ ] Firewall: rule "Meow chatbot 8000" (TCP 8000, Private) đã có; Wi-Fi của máy Windows ở chế độ **Private**.
-- [ ] iPhone đã cài `.ipa` bản demo (profile `demo-chatbot` trong `builder.json`) và đã cho phép "mạng cục bộ".
-- [ ] IP máy Windows **trùng** với `ASSISTANT_API` trong profile `demo-chatbot` (hiện là `192.168.2.104`):
+- [ ] iPhone đã cài `.ipa` bản demo. Có hai lệnh build (chạy ở thư mục gốc, thư mục làm việc sạch, không có file chưa commit vì
+  `builder` gửi kèm cả file chưa commit lên ref công khai trên GitHub):
+
+  | Lệnh | App gọi trợ lý ở đâu | Khi nào dùng |
+  |---|---|---|
+  | `builder ios build --profile demo-chatbot --unsigned` | Địa chỉ Funnel `https://meow-chatbot.<tailnet>.ts.net`, lấy từ GitHub Secret `ASSISTANT_API` (không ghi trong repo) | **Bản chính.** Dùng được ở mọi mạng, kể cả 4G/5G |
+  | `builder ios build --profile demo-chatbot-lan --unsigned` | `http://<IP Wi-Fi máy RTX>:8000` ghi trong `builder.json` (15/12: `192.168.88.157`) | **Dự phòng** khi Funnel hỏng. iPhone phải chung Wi-Fi với máy RTX, backend chạy `--host 0.0.0.0`, mở firewall cổng 8000 (xem dưới) |
+  | `builder ios build --unsigned` (không profile) | Không có, nút Trợ lý AI ẩn | Bản thường, thử phần khác của app |
+
+  Cả hai profile demo cho app chờ trợ lý tối đa 40 giây (`ASSISTANT_TIMEOUT_SECONDS`). Secret `ASSISTANT_API` thiếu thì build
+  `demo-chatbot` dừng với lỗi, không ra bản thiếu trợ lý. `builder` luôn chạy workflow trên nhánh `main`; mã nguồn lấy từ thư mục làm việc.
+  **Không** đặt `ASSISTANT_API` trong secret `ENV_FILE`: `.env` được ưu tiên hơn `--dart-define`, nên mọi bản build sẽ hiện nút trợ lý và
+  profile `demo-chatbot-lan` bị bỏ qua.
+- [ ] Chỉ khi dùng bản `demo-chatbot-lan`: firewall có rule "Meow chatbot 8000" (TCP 8000, Private), Wi-Fi máy RTX ở chế độ **Private**,
+  IP máy RTX vẫn trùng `builder.json`, iPhone cho phép "mạng cục bộ":
 
   ```powershell
   (Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Wi-Fi').IPAddress
   ```
 
-  Khác IP → sửa `builder.json` rồi build lại: `builder ios build --profile demo-chatbot --unsigned`.
-  Profile `demo-chatbot` chưa có `ASSISTANT_TIMEOUT_SECONDS`; không khai báo thì app chỉ chờ **7 giây**, ngắn hơn nhiều lượt của model local.
-  Trước khi build cho iPhone, thêm `"ASSISTANT_TIMEOUT_SECONDS": "40"` vào `env` của profile đó.
-  (`builder` luôn chạy workflow trên nhánh `main`; mã nguồn lấy từ thư mục làm việc.)
+  Khác IP → sửa `demo-chatbot-lan` trong `builder.json` rồi build lại.
 
 ## 1. Bật model (máy local)
 
@@ -90,21 +117,40 @@ Mong đợi: `[OK] Ollama … trên máy này, có model meow-tools-v2`. Lệnh 
 ## 2. Bật backend
 
 ```powershell
-. chatbot_backend\scripts\env.ps1; cd chatbot_backend; .venv\Scripts\uvicorn.exe app.main:create_app --factory --host 0.0.0.0 --port 8000
+. chatbot_backend\scripts\env.ps1; cd chatbot_backend; .venv\Scripts\uvicorn.exe app.main:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
-Chỉ demo trên Chrome thì đổi `0.0.0.0` thành `127.0.0.1` để máy khác trong mạng không vào được.
+`127.0.0.1` là đủ cho Funnel và Chrome trên chính máy này; không cần mở firewall. Chỉ khi iPhone dùng bản `demo-chatbot-lan` (dự phòng
+qua Wi-Fi) mới đổi thành `--host 0.0.0.0`. Lệnh có `cd chatbot_backend`: chạy lại lần hai thì mở cửa sổ mới hoặc gõ `cd ..` trước.
 
 Log phải có `chatbot Model: LOCAL Ollama http://127.0.0.1:11434 (meow-tools-v2), timeout 15s` và `products cập nhật: … món`.
 **Không** được có dòng "Nhật ký thử nghiệm ĐANG BẬT".
 Backend luôn dùng model thật (từ 11/12/2026 đã bỏ `USE_MOCK_LLM` / MockLLM). Nơi đã chọn chưa chạy → chatbot báo lỗi AI.
 
-Kiểm tra từ iPhone (cùng Wi-Fi): Safari mở `http://192.168.2.104:8000/health` → `{"ok":true,"menu_ready":true}`.
+### 2b. Mở ra Internet bằng Tailscale Funnel
+
+Cửa sổ PowerShell thứ hai (backend phải đang chạy):
+
+```powershell
+tailscale funnel 8000
+```
+
+Phải hiện `https://meow-chatbot.<tailnet>.ts.net/` → `proxy http://127.0.0.1:8000`. Địa chỉ cố định, tắt/bật lại vẫn giữ nguyên.
+**Không** dùng `--bg` (chạy ngầm thường trực). Terminal trong VS Code mở từ trước khi cài Tailscale không nhận lệnh `tailscale`: dùng
+`& 'C:\Program Files\Tailscale\tailscale.exe' funnel 8000` hoặc mở cửa sổ PowerShell mới.
+
+Kiểm tra: điện thoại tắt Wi-Fi, dùng 4G/5G, mở `https://meow-chatbot.<tailnet>.ts.net/health` → `{"ok":true,"menu_ready":true}`;
+mở `/assistant/history` → bị từ chối "Thiếu Firebase ID token" (đúng, chat bắt buộc đăng nhập).
+
+Đo 15/12/2026 trên RTX qua Funnel, iPhone dùng 4G: chào 2,0 s, hỏi giá 2,5 s, gợi ý món 5,0 s, món thứ 3 2,7 s, câu dị ứng chuyển nhân
+viên 0,3 s. Tắt backend khi Funnel vẫn chạy → app báo "Trợ lý gặp lỗi (502)" ngay, không treo.
+
+Dự phòng qua Wi-Fi (bản `demo-chatbot-lan`): Safari trên iPhone cùng Wi-Fi mở `http://<IP máy RTX>:8000/health`.
 
 ## 3. Mở app
 
 Địa chỉ backend và thời gian chờ lấy từ `.env` của app (thư mục gốc). `.env` được **ưu tiên hơn** `--dart-define`, nên đổi thiết bị thì sửa
-`.env` rồi chạy / build lại:
+`.env` rồi **dừng hẳn và chạy / build lại** (hot reload, hot restart không nạp lại `.env`):
 
 ```text
 ASSISTANT_API=http://localhost:8000
@@ -124,7 +170,9 @@ ASSISTANT_TIMEOUT_SECONDS=40
   Mở <http://localhost:5051>. Hoặc chạy thẳng: `flutter run -d chrome`.
 - **Android Emulator**: `ASSISTANT_API=http://10.0.2.2:8000` (địa chỉ máy Windows nhìn từ Emulator), rồi `flutter run -d <id>`
   (`<id>` xem bằng `flutter devices`, thường là `emulator-5554`).
-- **iPhone**: dùng bản `.ipa` đã cài (xem mục 0).
+- **Máy ảo / web trên máy khác** (máy i5, mạng khác): `ASSISTANT_API=https://meow-chatbot.<tailnet>.ts.net` (không có `/` cuối).
+  Bản web chỉ dùng được khi mở bằng `http://localhost:<cổng>` hoặc `http://127.0.0.1:<cổng>`: CORS của backend chặn mọi nguồn khác.
+- **iPhone**: dùng bản `.ipa` đã cài (xem mục 0), không cần sửa `.env`.
 
 Đăng nhập tài khoản **khách** → nút **Trợ lý AI** góc phải Trang chủ.
 
@@ -172,15 +220,22 @@ Thêm: đổi giá một món trên trang quản lý → hỏi lại → thấy 
 | Backend dừng ngay: `LLM_MODE='…' không hợp lệ` | Gõ sai trong `.env` — chỉ nhận `kaggle` hoặc `local`. |
 | Chế độ local: câu nào cũng "trợ lý đang tạm nghỉ" | Máy chạy CPU chậm hơn `LLM_TIMEOUT` → tăng, ví dụ `LLM_TIMEOUT=60` (và `ASSISTANT_TIMEOUT_SECONDS=120` của app), khởi động lại backend. |
 | Mọi câu trả lời là "trợ lý đang tạm nghỉ" + nút nhân viên | Local: Ollama chưa chạy. Chỉ khi dùng Kaggle (cách A): tunnel rớt / hết session. Kiểm tra tab Kaggle, chạy lại ô 5, chép JSON mới — **không cần** khởi động lại backend (backend đọc lại file). |
-| iPhone báo không kết nối được trợ lý | Khác Wi-Fi hoặc đang dùng 4G/5G (IP nội bộ không tới được); Wi-Fi đang ở chế độ Public; backend chưa chạy với `--host 0.0.0.0`; IP máy đổi. Thử Safari mở `/health`. |
-| Không thấy mục "Hỏi trợ lý AI" | Bản build không có `ASSISTANT_API` (build không qua profile `demo-chatbot`), hoặc đang đăng nhập tài khoản nhân viên/quản lý. |
+| App báo "Trợ lý gặp lỗi (502)" | Funnel đang chạy nhưng backend tắt hoặc chưa chạy ở cổng 8000. Bật backend (mục 2). |
+| Địa chỉ Funnel chưa vào được ngay sau khi bật lần đầu | Chờ tới 10 phút; xem `tailscale funnel status`. Đừng tắt/bật nhiều lần (xin chứng chỉ quá nhiều có thể bị khóa ~34 giờ). |
+| `tailscale` không nhận lệnh | Mở cửa sổ PowerShell mới, hoặc gọi `& 'C:\Program Files\Tailscale\tailscale.exe' …`. |
+| App báo "Trợ lý trả lời quá lâu" dù `/health` vẫn vào được | `.env` của app (hoặc profile build) thiếu `ASSISTANT_TIMEOUT_SECONDS` → app chỉ chờ 7 giây. |
+| Web báo lỗi kết nối, log backend không có dòng `POST` | Web không mở bằng `localhost`/`127.0.0.1` nên bị CORS chặn. |
+| Build `demo-chatbot` dừng: "cần secret ASSISTANT_API" | Secret chưa có trong Settings → Secrets and variables → Actions (phải là **Repository secret**, không phải Environment secret). |
+| iPhone (bản `demo-chatbot-lan`) báo không kết nối được trợ lý | Khác Wi-Fi hoặc đang dùng 4G/5G (IP nội bộ không tới được); Wi-Fi đang ở chế độ Public; backend chưa chạy với `--host 0.0.0.0`; IP máy đổi. Thử Safari mở `/health`. Dùng bản `demo-chatbot` (Funnel) thì không gặp các lỗi này. |
+| Không thấy mục "Hỏi trợ lý AI" | Bản build không có `ASSISTANT_API` (build không qua profile `demo-chatbot` / `demo-chatbot-lan`), hoặc đang đăng nhập tài khoản nhân viên/quản lý. |
 | uvicorn báo `Attribute "app" not found` | Thiếu `create_app --factory` trong lệnh. |
 
 ## 6. Kết thúc buổi
 
-1. Có thể thoát Ollama ở khay hệ thống. (Chỉ khi dùng Kaggle: **Stop session**.)
+1. Tắt Funnel trước (`Ctrl+C` ở cửa sổ `tailscale funnel`). Kiểm tra: `tailscale funnel status` báo `No serve config`.
 2. Tắt backend và app web (Ctrl+C trong từng cửa sổ).
-3. Tùy chọn: chuyển Wi-Fi về Public / xóa rule firewall:
+3. Có thể thoát Ollama ở khay hệ thống. (Chỉ khi dùng Kaggle: **Stop session**.)
+4. Chỉ khi đã dùng bản `demo-chatbot-lan`: chuyển Wi-Fi về Public / xóa rule firewall:
 
    ```powershell
    Remove-NetFirewallRule -DisplayName "Meow chatbot 8000"
