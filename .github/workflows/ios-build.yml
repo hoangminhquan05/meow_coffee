@@ -1096,10 +1096,16 @@ jobs:
             # Trợ lý AI (bước 11): chỉ bản build dùng profile "demo-chatbot" trong
             # builder.json mới có ASSISTANT_API → app hiện mục "Hỏi trợ lý AI".
             # Bản build thường không có biến này → mục đó ẩn như cũ.
+            # ASSISTANT_TIMEOUT_SECONDS (nếu có) = số giây app chờ trợ lý trả lời;
+            # model chạy CPU cần lâu hơn mặc định 7 giây.
             ASSISTANT_DEFINE=""
             if [ -n "${ASSISTANT_API:-}" ]; then
               ASSISTANT_DEFINE="--dart-define=ASSISTANT_API=$ASSISTANT_API"
               echo "ASSISTANT_API=$ASSISTANT_API"
+              if [ -n "${ASSISTANT_TIMEOUT_SECONDS:-}" ]; then
+                ASSISTANT_DEFINE="$ASSISTANT_DEFINE --dart-define=ASSISTANT_TIMEOUT_SECONDS=$ASSISTANT_TIMEOUT_SECONDS"
+                echo "ASSISTANT_TIMEOUT_SECONDS=$ASSISTANT_TIMEOUT_SECONDS"
+              fi
             fi
             if [ "$CONFIGURATION" = "Debug" ]; then
               echo "Building Flutter iOS Debug..."

@@ -23,7 +23,8 @@
   "profiles": {
     "demo-chatbot": {
       "env": {
-        "ASSISTANT_API": "http://192.168.2.104:8000"
+        "ASSISTANT_API": "http://192.168.88.242:8000",
+        "ASSISTANT_TIMEOUT_SECONDS": "120"
       }
     }
   }
