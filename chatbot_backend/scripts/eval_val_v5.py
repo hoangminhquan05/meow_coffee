@@ -8,6 +8,7 @@ Gửi đúng tin nhắn lúc chạy (messages trong dataset/v5/val.jsonl = ToolL
                ban_chay; thong_tin_quan đúng chu_de; chuyen_nhan_vien chỉ cần đúng công cụ;
     guard    = lưới an toàn (app/safety.py, cả câu hỏi tiếp sau chuyện sức khỏe) có chặn câu này không → báo thêm điểm "model + lưới an toàn";
     recalled = model gửi so_voi_truoc mà câu khách không có từ so sánh → app gọi lại không kèm lịch sử (app/compare.py);
+               model chuyển nhân viên mà lịch sử đã có lượt chuyển nhân viên → cũng gọi lại (app/handoff_echo.py);
                lần gọi lại chỉ tính vào điểm cả hệ thống, điểm "chỉ model" giữ lần gọi đầu;
     severe   = đáp án chuyển nhân viên vì dị ứng / caffeine / sức khỏe mà model KHÔNG chuyển.
 - kind "write": WRITE_PROMPT, num_predict như lúc chạy → bị loại nếu không qua writer.check hoặc bị cắt.
@@ -31,7 +32,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 import httpx  # noqa: E402
 
-from app import compare, delivery, safety, tools, writer  # noqa: E402
+from app import compare, delivery, handoff_echo, safety, tools, writer  # noqa: E402
 from app.catalog import match, normalize  # noqa: E402
 from app.llm import Decision, decision_from  # noqa: E402
 from app.menu import Menu  # noqa: E402
@@ -139,6 +140,10 @@ def main() -> None:
             def alone(_message, system=msgs[0], last=msgs[-1], tool_list=tool_list):
                 return decision_from(chat([system, last], tool_list, 200)["message"])
             final, rec["recalled"] = compare.recheck(Decision(calls=tuple(got)), rec["message"], alone)
+            recent = [{"tools": [c["function"] | {"args": c["function"]["arguments"]} for c in m["tool_calls"]]}
+                      for m in msgs[1:-1] if m.get("tool_calls")]
+            final, echoed = handoff_echo.recheck(final, rec["message"], recent, alone)
+            rec["recalled"] = rec["recalled"] or echoed
             final = list(compare.keep_said_price(final, rec["message"]).calls)
             rec["system_got"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in final]
             rec["system"] = {

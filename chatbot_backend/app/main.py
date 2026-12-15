@@ -33,7 +33,7 @@ from typing import Callable
 from fastapi import FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import answers, catalog, compare, delivery, history, ordinals, recommend, safety, tools, writer
+from . import answers, catalog, compare, delivery, handoff_echo, history, ordinals, recommend, safety, tools, writer
 from .llm import Decision
 from .menu import Menu
 from .pending import PendingIntents
@@ -67,7 +67,8 @@ class Deps:
     guard: Callable[[str], str | None] = safety.check
     # câu chỉ chọn số thứ tự → (tên món | None, câu hỏi lại | None). Tắt (lambda *_: (None, None)) khi chấm riêng model.
     pick: Callable[[str, list, list], tuple] = ordinals.pick
-    # câu không có từ so sánh mà model gửi so_voi_truoc → gọi lại model một lần. Tắt (False) khi chấm riêng model.
+    # câu không có từ so sánh mà model gửi so_voi_truoc, hoặc model chuyển nhân viên theo lượt chuyển nhân viên cũ
+    # (handoff_echo.py) → gọi lại model một lần không kèm lịch sử. Tắt (False) khi chấm riêng model.
     recheck: bool = True
     debug_log: object | None = None  # debug_log.DebugLog khi CHAT_DEBUG_LOG=1; None = không ghi gì
 
@@ -222,7 +223,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         bad_call = False
         call1_s = None  # giây của lần gọi 1 (gồm cả lần gọi lại); None = không gọi model
         health_topic = None  # ly_do khi câu hỏi tiếp sau chuyện sức khỏe bị chặn gợi ý món
-        recalled = False  # đã gọi lại model vì so_voi_truoc không có trong câu khách
+        recalled = False  # đã gọi lại model không kèm lịch sử (so_voi_truoc không có trong câu khách, hoặc chép chuyển nhân viên)
 
         def note(text: str, status: str, *, result=None, wrote="-", call2_s=None, by_model=False, error=None):
             """Một dòng nhật ký thử nghiệm. Không truyền uid, token, tọa độ, request_id vào đây."""
@@ -242,6 +243,9 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 decision = deps.llm.decide(recent, body.message)
                 if deps.recheck:
                     decision, recalled = compare.recheck(decision, body.message, lambda m: deps.llm.decide([], m))
+                    decision, echoed = handoff_echo.recheck(decision, body.message, start.recent,
+                                                            lambda m: deps.llm.decide([], m), datetime.now(timezone.utc))
+                    recalled = recalled or echoed
                 decision = compare.keep_said_price(decision, body.message)
                 decision = ordinals.fix_middle(decision, body.message, start.recent, deps.menu.products())
                 decision = ordinals.fix_nth(decision, body.message, start.recent, deps.menu.products())
