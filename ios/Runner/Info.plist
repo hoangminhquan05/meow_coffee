@@ -66,6 +66,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Hóa đơn PDF lưu vào Documents của app: cho app Tệp thấy (Trên iPhone › Meow Coffee) và mở được tại chỗ. -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Meow Coffee dùng vị trí để ghim địa chỉ quán/địa chỉ giao hàng và hiển thị vị trí shipper.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
