@@ -882,6 +882,10 @@ jobs:
           CONFIGURATION: ${{ steps.params.outputs.configuration }}
           BUILD_NUMBER: ${{ steps.params.outputs.build_number }}
           DISTRIBUTION: ${{ steps.params.outputs.distribution }}
+          PROFILE_NAME: ${{ steps.params.outputs.profile }}
+          # Địa chỉ Funnel thật của bản demo (repo công khai nên không ghi trong
+          # builder.json). Chỉ dùng khi build profile demo-chatbot, xem bên dưới.
+          ASSISTANT_API_SECRET: ${{ secrets.ASSISTANT_API }}
         run: |
           set -e
           fail() { echo "::error::$*" >&2; exit 1; }
@@ -1098,6 +1102,13 @@ jobs:
             # Bản build thường không có biến này → mục đó ẩn như cũ.
             # ASSISTANT_TIMEOUT_SECONDS (nếu có) = số giây app chờ trợ lý trả lời;
             # model chạy CPU cần lâu hơn mặc định 7 giây.
+            # Profile demo-chatbot lấy địa chỉ từ secret ASSISTANT_API (GitHub che
+            # giá trị trong log); thiếu secret thì dừng, không build bản thiếu trợ lý.
+            # Profile khác (vd. demo-chatbot-lan) dùng ASSISTANT_API trong builder.json.
+            if [ "${PROFILE_NAME:-}" = "demo-chatbot" ]; then
+              [ -n "${ASSISTANT_API_SECRET:-}" ] || fail "Profile demo-chatbot cần secret ASSISTANT_API (Settings → Secrets and variables → Actions)"
+              ASSISTANT_API="$ASSISTANT_API_SECRET"
+            fi
             ASSISTANT_DEFINE=""
             if [ -n "${ASSISTANT_API:-}" ]; then
               ASSISTANT_DEFINE="--dart-define=ASSISTANT_API=$ASSISTANT_API"
