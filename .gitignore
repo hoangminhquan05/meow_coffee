@@ -80,3 +80,5 @@ chatbot_backend/.pytest_cache/
 chatbot_backend/logs/
 *.gguf
 *-debug.log
+# Ghi chú thử model chỉ để trên máy (builder không gửi lên GitHub)
+chatbot_backend/notes/thu_v2_10cau.json
