@@ -22,7 +22,7 @@ class InvoicePdfService {
     return buf.toString();
   }
 
-  /// Tạo PDF rồi lưu (web: trình duyệt tải về; Android: Downloads).
+  /// Tạo PDF rồi lưu (web: trình duyệt tải về; Android: Downloads; iOS: app Tệp).
   /// Trả về chỗ đã lưu để báo cho người dùng.
   static Future<String> generateAndSave(Order order, ShopSettings shop) async {
     final pdf = pw.Document();
