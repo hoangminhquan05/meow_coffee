@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/tab_route.dart';
 import '../../models/product.dart';
 import '../../providers/cart_provider.dart';
 import '../../theme/app_theme.dart';
@@ -121,7 +122,9 @@ class _EmptyCartPlaceholder extends StatelessWidget {
               child: MeowSecondaryButton(
                 label: 'Chọn món',
                 onPressed: () =>
-                    Navigator.pushReplacementNamed(context, '/product'),
+                    Navigator.pushReplacementNamed(
+                        context, '/product',
+                        arguments: const TabSwitch()),
               ),
             ),
           ],

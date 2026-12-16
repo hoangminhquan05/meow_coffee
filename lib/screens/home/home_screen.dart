@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/tab_route.dart';
 import '../../config/env_config.dart';
 import '../../core/firestore_paths.dart';
 import '../../models/banner_model.dart';
@@ -500,7 +501,9 @@ class _CategorySection extends StatelessWidget {
                     ))
                   GestureDetector(
                     onTap: () =>
-                        Navigator.pushReplacementNamed(context, '/product'),
+                        Navigator.pushReplacementNamed(
+                        context, '/product',
+                        arguments: const TabSwitch()),
                     child: const Text(
                       'Xem tất cả',
                       style: TextStyle(

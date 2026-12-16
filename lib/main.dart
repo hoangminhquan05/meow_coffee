@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'config/env_config.dart';
 import 'core/enums.dart';
 import 'core/route_guard.dart';
+import 'core/tab_route.dart';
 import 'models/chat.dart';
 import 'models/order.dart';
 import 'providers/banner_provider.dart';
@@ -217,7 +218,8 @@ class MeowCoffeeApp extends StatelessWidget {
             builder: (_) => const StartupScreen(),
           ),
         ],
-        onGenerateRoute: (settings) {
+        // Đổi tab ở thanh dưới của nhân viên / admin: hiện ngay, không trượt.
+        onGenerateRoute: (settings) => tabAwareRoute(settings, (settings) {
           // Mở màn không thuộc vai trò mình → về trang chủ của vai trò đó.
           final navContext = _navigatorKey.currentContext;
           final role = navContext == null
@@ -397,7 +399,7 @@ class MeowCoffeeApp extends StatelessWidget {
             default:
               return MaterialPageRoute(builder: (_) => const LoginScreen());
           }
-        },
+        }),
       ),
     );
   }

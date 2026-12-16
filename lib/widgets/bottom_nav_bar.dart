@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/tab_route.dart';
 import '../providers/cart_provider.dart';
 import '../providers/online_orders_provider.dart';
 import 'meow_glyphs.dart';
@@ -24,7 +25,7 @@ class BottomNavBar extends StatelessWidget {
 
   void _onTap(BuildContext context, int index) {
     if (index == currentIndex) return;
-    Navigator.pushReplacementNamed(context, _routes[index]);
+    Navigator.pushReplacementNamed(context, _routes[index], arguments: const TabSwitch());
   }
 
   @override
