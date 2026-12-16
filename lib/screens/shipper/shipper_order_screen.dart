@@ -6,21 +6,25 @@ import 'package:provider/provider.dart';
 import '../../core/enums.dart';
 import '../../models/chat.dart';
 import '../../models/order.dart';
+import '../../models/shipper_status.dart';
 import '../../providers/session_provider.dart';
 import '../../providers/shop_settings_provider.dart';
 import '../../services/online_order_service.dart';
 import '../../services/shipper_order_service.dart';
+import '../../services/shipper_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../utils/launchers.dart';
-import '../../widgets/map_location_picker.dart';
 import '../../widgets/chat_buttons.dart';
+import '../../widgets/delivery_route_map.dart';
 import '../../widgets/meow_ui.dart';
 import '../../widgets/reason_sheet.dart';
 import '../online/my_orders_screen.dart' show StatusChip;
 
 /// Chi tiết đơn shipper đang giữ: Gọi, Chỉ đường, Đã lấy hàng, Đã đến nơi,
 /// Đã giao (xác nhận đã thu tiền), Giao không thành công (O29).
+/// Bản đồ vẽ đường đi xe máy ngay trong app (chưa lấy hàng: qua quán rồi tới
+/// khách); nút "Chỉ đường" vẫn mở Google Maps để dẫn đường bằng giọng nói.
 class ShipperOrderScreen extends StatefulWidget {
   final String orderId;
 
@@ -32,6 +36,12 @@ class ShipperOrderScreen extends StatefulWidget {
 
 class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
   late final Stream<Order?> _stream = ShipperOrderService.watchOrder(widget.orderId);
+
+  /// Vị trí của chính shipper (app gửi 30 giây một lần khi đang trong ca) → điểm đầu đường đi.
+  late final Stream<ShipperStatus?> _me = () {
+    final uid = context.read<SessionProvider>().uid;
+    return uid.isEmpty ? Stream<ShipperStatus?>.value(null) : ShipperService.watchMine(uid);
+  }();
   Timer? _ticker;
   bool _busy = false;
 
@@ -238,10 +248,16 @@ class _ShipperOrderScreenState extends State<ShipperOrderScreen> {
               ),
               if (d?.location != null) ...[
                 const SizedBox(height: 12),
-                MapPreview(
-                  location: d!.location!,
-                  height: 160,
-                  interactive: true,
+                StreamBuilder<ShipperStatus?>(
+                  stream: _me,
+                  builder: (context, me) => DeliveryRouteMap(
+                    customer: d!.location!,
+                    shop: context.watch<ShopSettingsProvider>().settings.location,
+                    shipper: mine && !done ? me.data?.location : null,
+                    viaShop: o.status == OrderStatus.ready && d.pickedUpAt == null,
+                    showRoute: mine &&
+                        (o.status == OrderStatus.ready || o.status == OrderStatus.delivering),
+                  ),
                 ),
               ],
               const SizedBox(height: 12),

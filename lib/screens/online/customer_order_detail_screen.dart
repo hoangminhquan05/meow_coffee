@@ -15,6 +15,7 @@ import '../../providers/session_provider.dart';
 import '../../services/chat_service.dart';
 import '../../services/online_order_service.dart';
 import '../../services/order_service.dart';
+import '../../services/route_service.dart';
 import '../../services/tracking_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
@@ -559,6 +560,9 @@ class _StepRow extends StatelessWidget {
 
 /// Bản đồ vị trí shipper khi đơn đang giao (O26). Vị trí do app shipper gửi
 /// mỗi 30 giây khi đang mở app (`order_tracking/{orderId}`).
+/// Có thêm đường đi xe máy từ shipper tới địa chỉ giao và quãng đường / thời
+/// gian còn lại (RouteService, Valhalla). Vị trí đã cũ (mất tín hiệu) hoặc
+/// không tìm được đường thì chỉ hiện hai ghim như trước.
 class _ShipperMapCard extends StatefulWidget {
   final Order order;
 
@@ -576,6 +580,8 @@ class _ShipperMapCardState extends State<_ShipperMapCard> {
   bool _mapReady = false;
   bool _fitted = false;
   int _fitRetries = 0;
+  DeliveryRoute? _route;
+  String _routeKey = '';
 
   @override
   void initState() {
@@ -588,6 +594,7 @@ class _ShipperMapCardState extends State<_ShipperMapCard> {
           _error = false;
         });
         _fitBoth();
+        _loadRoute();
       },
       onError: (Object e) {
         debugPrint('tracking error: $e');
@@ -600,6 +607,25 @@ class _ShipperMapCardState extends State<_ShipperMapCard> {
   void dispose() {
     _sub.cancel();
     super.dispose();
+  }
+
+  /// Đường shipper → khách. Shipper đi chưa quá ~100 m thì dùng lại đường cũ
+  /// (RouteService nhớ theo tọa độ làm tròn), không hỏi lại máy chủ.
+  void _loadRoute() {
+    final dest = widget.order.delivery?.location;
+    final loc = _loc;
+    if (dest == null || loc == null || loc.isStale(DateTime.now())) {
+      if (_route != null || _routeKey.isNotEmpty) setState(() => _route = null);
+      _routeKey = '';
+      return;
+    }
+    final stops = [loc.location, dest];
+    final key = RouteService.keyOf(stops);
+    if (key == _routeKey) return;
+    _routeKey = key;
+    RouteService.instance.route(stops).then((r) {
+      if (mounted && key == _routeKey) setState(() => _route = r);
+    });
   }
 
   /// Lần đầu có cả vị trí shipper lẫn địa chỉ giao → canh bản đồ thấy cả 2.
@@ -635,6 +661,7 @@ class _ShipperMapCardState extends State<_ShipperMapCard> {
     final loc = _loc;
     final stale = loc != null && loc.isStale(DateTime.now());
     final center = dest ?? loc?.location;
+    final route = stale ? null : _route;
     return MeowCard(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -649,7 +676,9 @@ class _ShipperMapCardState extends State<_ShipperMapCard> {
                     ? 'Đang chờ vị trí của shipper…'
                     : stale
                         ? 'Mất tín hiệu từ ${timeAgo(loc.at)} – vị trí có thể đã cũ'
-                        : 'Cập nhật ${timeAgo(loc.at)}',
+                        : route != null
+                            ? 'Còn ${route.summary} xe máy · cập nhật ${timeAgo(loc.at)}'
+                            : 'Cập nhật ${timeAgo(loc.at)}',
             style: TextStyle(
               fontSize: 13,
               color: stale || _error ? AppColors.danger : AppColors.muted,
@@ -673,6 +702,16 @@ class _ShipperMapCardState extends State<_ShipperMapCard> {
                   ),
                   children: [
                     osmTileLayer(),
+                    if (route != null)
+                      PolylineLayer(polylines: [
+                        Polyline(
+                          points: route.points,
+                          strokeWidth: 5,
+                          color: AppColors.brand,
+                          borderStrokeWidth: 2,
+                          borderColor: Colors.white,
+                        ),
+                      ]),
                     MarkerLayer(
                       markers: [
                         if (dest != null)
@@ -701,9 +740,10 @@ class _ShipperMapCardState extends State<_ShipperMapCard> {
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Ghim đỏ: địa chỉ giao · Xe xanh: shipper',
-              style: TextStyle(fontSize: 12, color: AppColors.muted),
+            Text(
+              'Ghim đỏ: địa chỉ giao · Xe xanh: shipper'
+              '${route != null ? ' · Đường nâu: đường xe máy' : ''}',
+              style: const TextStyle(fontSize: 12, color: AppColors.muted),
             ),
           ],
         ],

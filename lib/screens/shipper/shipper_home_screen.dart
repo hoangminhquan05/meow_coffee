@@ -6,12 +6,14 @@ import 'package:provider/provider.dart';
 
 import '../../models/shipper_status.dart';
 import '../../providers/session_provider.dart';
+import '../../providers/shop_settings_provider.dart';
 import '../../services/online_order_service.dart';
 import '../../services/shipper_order_service.dart';
 import '../../services/shipper_service.dart';
 import '../../services/tracking_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
+import '../../widgets/delivery_route_map.dart';
 import '../../widgets/map_location_picker.dart';
 import '../../widgets/meow_ui.dart';
 import '../staff/online_orders_screen.dart' show timeAgo;
@@ -198,17 +200,17 @@ class _ShipperHomeScreenState extends State<ShipperHomeScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          MapPreview(
-                            location: s.location!,
-                            height: 180,
-                            interactive: true,
+                          ShipperPositionMap(
+                            shipper: s.location!,
+                            shop: context.watch<ShopSettingsProvider>().settings.location,
                           ),
                           const SizedBox(height: 8),
                           Text(
                             // Giờ gửi là serverTimestamp: bản ghi vừa ghi trên máy
                             // chưa có giờ (null) cho tới khi server xác nhận.
                             'Vị trí gửi ${s.locationUpdatedAt == null ? 'vừa xong' : timeAgo(s.locationUpdatedAt)}'
-                            ' · tự cập nhật mỗi 30 giây khi app mở',
+                            ' · tự cập nhật mỗi 30 giây khi app mở'
+                            ' · xe xanh: bạn · cửa hàng nâu: quán',
                             style: const TextStyle(fontSize: 12, color: AppColors.muted),
                           ),
                         ],
