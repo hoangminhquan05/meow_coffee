@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:latlong2/latlong.dart';
 
+import '../services/assistant_location_store.dart';
 import '../services/assistant_service.dart';
 import '../services/place_search_service.dart';
 import '../widgets/map_location_picker.dart' show LocationError, getCurrentPosition;
@@ -90,13 +91,18 @@ class AssistantController extends ChangeNotifier {
   /// (backend cũng chỉ giữ thời tiết 10 phút).
   static const weatherMaxAge = Duration(minutes: 10);
 
-  AssistantController(this.api, {required this.uid, Locate? locate, Describe? describe})
+  AssistantController(this.api,
+      {required this.uid, Locate? locate, Describe? describe, AssistantLocationStore? store})
       : locate = locate ?? _gps,
-        describe = describe ?? _vietmapName;
+        describe = describe ?? _vietmapName,
+        store = store ?? AssistantLocationStore.instance;
 
-  /// Vị trí / lựa chọn "Bỏ qua" chỉ nhớ trong phiên chat này (controller tạo mới khi vào lại màn
-  /// hoặc đổi tài khoản → quên). Đã có thì gửi kèm mọi câu → không bao giờ bị hỏi vị trí lần 2.
-  /// Vị trí giữ nguyên tới khi khách tự đổi (kể cả vị trí GPS); nhiệt độ thì đọc lại (16/12/2026).
+  /// Nơi nhớ vị trí đã chọn theo tài khoản (thoát màn / tắt app vẫn còn, đăng xuất thì xóa).
+  final AssistantLocationStore store;
+
+  /// Vị trí giữ nguyên tới khi khách tự đổi (kể cả vị trí GPS), nhớ cả khi thoát màn / tắt app
+  /// ([restoreLocation]); nhiệt độ thì đọc lại (16/12/2026). Đã có thì gửi kèm mọi câu → không bị
+  /// hỏi vị trí lần 2. Lựa chọn "Bỏ qua" chỉ nhớ trong lần mở màn này.
   AssistantLocation? location;
   bool locationSkipped = false;
   bool locating = false; // đang lấy GPS
@@ -285,8 +291,28 @@ class AssistantController extends ChangeNotifier {
     weather = null;
     weatherFailed = false;
     _weatherAt = null;
+    store.save(uid, value);
     refreshWeather(force: true);
     if (value.label == null) _describe(value);
+  }
+
+  /// Mở màn: lấy lại vị trí đã chọn lần trước (kể cả từ lần mở app trước). Nhiệt độ đọc trong
+  /// 10 phút gần đây cho đúng chỗ đó thì dùng luôn, không thì đọc lại.
+  Future<void> restoreLocation() async {
+    if (location != null) return;
+    final saved = await store.load(uid);
+    if (_disposed || saved == null || location != null) return;
+    location = saved;
+    final memo = store.weatherFor(uid, saved);
+    if (memo != null && DateTime.now().difference(memo.readAt) < weatherMaxAge) {
+      weather = memo.weather;
+      _weatherAt = memo.readAt;
+      _notify();
+    } else {
+      _notify();
+      refreshWeather(force: true);
+    }
+    if (saved.label == null) _describe(saved);
   }
 
   /// Chưa có tên chỗ (GPS / kéo bản đồ) → hỏi tên; vị trí đã đổi trong lúc chờ thì bỏ.
@@ -297,8 +323,9 @@ class AssistantController extends ChangeNotifier {
     } catch (_) {
       name = null;
     }
-    if (_disposed || name == null || !identical(location, at)) return;
+    if (name == null || !identical(location, at)) return;
     location = at.withLabel(name);
+    store.save(uid, location!); // thoát màn trong lúc chờ tên vẫn lưu
     _notify();
   }
 
@@ -317,6 +344,7 @@ class AssistantController extends ChangeNotifier {
       now = null;
     }
     weatherLoading = false;
+    if (now != null) store.rememberWeather(uid, at, now, DateTime.now()); // vào lại màn khỏi đọc lại
     if (_disposed) return;
     // vị trí đã đổi trong lúc chờ → kết quả này của chỗ cũ (lần đổi đã gọi đọc lại)
     if (location?.lat == at.lat && location?.lng == at.lng) {

@@ -64,6 +64,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     _ctrl = AssistantController(widget.api ?? AssistantService(),
         uid: uid, locate: widget.locate, describe: widget.describe)
       ..addListener(_changed)
+      ..restoreLocation()
       ..loadInitial();
   }
 

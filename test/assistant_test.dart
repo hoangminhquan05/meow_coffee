@@ -13,10 +13,12 @@ import 'package:meow_coffee/providers/assistant_controller.dart';
 import 'package:meow_coffee/providers/session_provider.dart';
 import 'package:meow_coffee/screens/assistant/assistant_screen.dart';
 import 'package:meow_coffee/screens/home/home_screen.dart' show AssistantButton;
+import 'package:meow_coffee/services/assistant_location_store.dart';
 import 'package:meow_coffee/services/assistant_service.dart';
 import 'package:meow_coffee/widgets/assistant_recommend.dart';
 import 'package:meow_coffee/widgets/map_location_picker.dart' show LocationError;
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 AssistantPair _pair(int i, {AssistantStatus status = AssistantStatus.reply}) =>
     AssistantPair(id: 't$i', user: 'hỏi $i', assistant: 'đáp $i', status: status);
@@ -119,6 +121,9 @@ class _Session extends ChangeNotifier implements SessionProvider {
 }
 
 void main() {
+  // Mỗi test một nơi nhớ vị trí riêng (không dính vị trí của test trước).
+  setUp(() => AssistantLocationStore.instance = MemoryLocationStore());
+
   group('Ngày giờ tin nhắn', () {
     final today = DateTime.now();
     DateTime at(int daysAgo, int h, int m) =>
@@ -320,13 +325,39 @@ void main() {
       expect(c.messages.where((m) => m.status == AssistantStatus.askLocation), isEmpty);
     });
 
-    test('phiên mới (vào lại màn / đăng xuất) → quên vị trí', () async {
+    test('vào lại màn / mở lại app → còn vị trí, câu gợi ý không hỏi lại; tài khoản khác thì không', () async {
       final (c, _) = await asked();
       await c.useCurrentLocation(c.messages.last);
-      expect(c.location, isNotNull);
-      final fresh = AssistantController(FakeApi(), uid: 'A');
-      expect(fresh.location, isNull);
-      expect(fresh.locationSkipped, isFalse);
+      c.dispose();
+      final api = FakeApi();
+      final again = AssistantController(api, uid: 'A');
+      await again.restoreLocation();
+      expect(again.location!.lat, here.lat);
+      await again.send('gợi ý món khác đi');
+      expect(api.calls.single.location!.lat, here.lat);
+      expect(again.messages.last.status, AssistantStatus.recommend);
+      final other = AssistantController(FakeApi(), uid: 'B');
+      await other.restoreLocation();
+      expect(other.location, isNull);
+    });
+
+    test('Bỏ qua chỉ nhớ trong lần mở màn này', () async {
+      final (c, _) = await asked();
+      await c.answerLocation(c.messages.last);
+      expect(c.locationSkipped, isTrue);
+      final again = AssistantController(FakeApi(), uid: 'A');
+      await again.restoreLocation();
+      expect(again.location, isNull);
+      expect(again.locationSkipped, isFalse);
+    });
+
+    test('đăng xuất → quên vị trí', () async {
+      final (c, _) = await asked();
+      await c.useCurrentLocation(c.messages.last);
+      await AssistantLocationStore.instance.clearAll();
+      final again = AssistantController(FakeApi(), uid: 'A');
+      await again.restoreLocation();
+      expect(again.location, isNull);
     });
 
     test('lịch sử có lượt gợi ý → vẽ lại thẻ món', () async {
@@ -520,6 +551,44 @@ void main() {
       expect(t.getSize(pill).width, lessThan(screen - 40));
     });
 
+    testWidgets('thoát màn rồi vào lại → viên vẫn ghi tên chỗ + nhiệt độ, không đọc lại trong 10 phút',
+        (t) async {
+      final api = FakeApi();
+      Widget screen() => ChangeNotifierProvider<SessionProvider>.value(
+            value: _Session(),
+            child: MaterialApp(
+              home: AssistantScreen(
+                api: api,
+                locate: () async => here,
+                describe: (_) async => 'Cầu Rồng, Phường An Hải',
+              ),
+            ),
+          );
+      await t.pumpWidget(screen());
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('assistant-location')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('location-gps')));
+      await t.pumpAndSettle();
+      await t.pumpWidget(const SizedBox()); // thoát màn trợ lý
+      await t.pumpAndSettle();
+      await t.pumpWidget(screen()); // vào lại
+      await t.pumpAndSettle();
+      expect(find.text('Cầu Rồng, Phường An Hải · 31°C, nắng nhẹ'), findsOneWidget);
+      expect(api.weatherAsked.length, 1);
+    });
+
+    test('mở lại app (nhiệt độ chưa nhớ) → đọc nhiệt độ mới cho chỗ đã lưu', () async {
+      await AssistantLocationStore.instance.save('A', friend);
+      final api = FakeApi();
+      final c = AssistantController(api, uid: 'A', describe: (_) async => 'không được gọi');
+      await c.restoreLocation();
+      await pumpEventQueue();
+      expect(c.location!.label, 'Chợ Hàn, Phường Hải Châu');
+      expect(api.weatherAsked.single.lat, friend.lat);
+      expect(c.weather!.text, '31°C, nắng nhẹ');
+    });
+
     testWidgets('không đọc được thời tiết → ghi rõ; mở bảng chọn thì đọc lại', (t) async {
       final api = FakeApi()..weatherNow = null;
       await t.pumpWidget(ChangeNotifierProvider<SessionProvider>.value(
@@ -538,6 +607,25 @@ void main() {
       await t.tap(find.byKey(const Key('assistant-location')));
       await t.pumpAndSettle();
       expect(find.text('Cầu Rồng · 29°C, mây rải rác'), findsNWidgets(2)); // viên + dòng đầu bảng chọn
+    });
+  });
+
+  group('Lưu vị trí trên máy (shared_preferences)', () {
+    test('lưu / đọc theo tài khoản; đăng xuất xóa hết; dữ liệu hỏng → coi như chưa chọn', () async {
+      SharedPreferences.setMockInitialValues({'khac': 'giu nguyen'});
+      final store = PrefsLocationStore();
+      await store.save('A', const AssistantLocation(16.06, 108.22, label: 'Cầu Rồng', fromGps: true));
+      await store.save('B', const AssistantLocation(10.77, 106.7));
+      final a = (await store.load('A'))!;
+      expect([a.lat, a.lng, a.label, a.fromGps], [16.06, 108.22, 'Cầu Rồng', true]);
+      expect((await store.load('B'))!.label, isNull);
+      expect(await store.load('C'), isNull);
+      await store.clearAll();
+      expect(await store.load('A'), isNull);
+      expect(await store.load('B'), isNull);
+      expect((await SharedPreferences.getInstance()).getString('khac'), 'giu nguyen');
+      SharedPreferences.setMockInitialValues({'assistant_location_v1_A': '{"lat": "x"}'});
+      expect(await PrefsLocationStore().load('A'), isNull);
     });
   });
 

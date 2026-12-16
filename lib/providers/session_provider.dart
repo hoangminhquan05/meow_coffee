@@ -9,6 +9,7 @@ import '../core/route_guard.dart' as route_guard;
 import '../core/firestore_paths.dart';
 import '../models/order.dart';
 import '../models/user_model.dart';
+import '../services/assistant_location_store.dart';
 
 enum SessionEndReason { signedOut, locked, noProfile }
 
@@ -108,6 +109,7 @@ class SessionProvider extends ChangeNotifier {
     lastEndReason = reason;
     _user = null;
     _isLoading = false;
+    await AssistantLocationStore.instance.clearAll();
     await FirebaseAuth.instance.signOut();
     notifyListeners();
     onForcedSignOut?.call();
@@ -115,6 +117,8 @@ class SessionProvider extends ChangeNotifier {
 
   Future<void> signOut() async {
     lastEndReason = SessionEndReason.signedOut;
+    // Vị trí xem thời tiết của màn trợ lý chỉ nhớ tới khi đăng xuất.
+    await AssistantLocationStore.instance.clearAll();
     await FirebaseAuth.instance.signOut();
   }
 
