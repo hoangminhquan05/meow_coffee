@@ -117,9 +117,38 @@ class AssistantLocation {
   final double lat;
   final double lng;
 
-  const AssistantLocation(this.lat, this.lng);
+  /// Tên chỗ cho thanh vị trí ("Cầu Rồng, Phường Hải Châu"); không gửi lên backend.
+  final String? label;
+
+  /// true = lấy từ GPS ("Dùng vị trí hiện tại"), false = khách tự ghim / tìm trên bản đồ.
+  final bool fromGps;
+
+  const AssistantLocation(this.lat, this.lng, {this.label, this.fromGps = false});
+
+  AssistantLocation withLabel(String? label) =>
+      AssistantLocation(lat, lng, label: label, fromGps: fromGps);
 
   Map<String, dynamic> toJson() => {'lat': lat, 'lng': lng};
+}
+
+/// Thời tiết chỗ khách đang chọn (POST /assistant/weather), hiện trên thanh vị trí.
+class AssistantWeather {
+  final double tempC;
+  final bool rainy;
+  final String? description;
+
+  const AssistantWeather({required this.tempC, this.rainy = false, this.description});
+
+  factory AssistantWeather.fromJson(Map<String, dynamic> j) => AssistantWeather(
+        tempC: (j['temp_c'] as num).toDouble(),
+        rainy: j['rainy'] == true,
+        description: (j['description'] as String?)?.trim().isEmpty == true
+            ? null
+            : (j['description'] as String?)?.trim(),
+      );
+
+  /// "24°C, mưa nhẹ"
+  String get text => description == null ? '${tempC.round()}°C' : '${tempC.round()}°C, $description';
 }
 
 /// Một cặp hỏi–đáp đã lưu trong lịch sử.
@@ -221,6 +250,9 @@ abstract class AssistantApi {
   });
   Future<AssistantPage> history({String? cursor});
   Future<void> clear();
+
+  /// Thời tiết tại [at]; thời tiết tắt / lỗi → null (thanh vị trí chỉ không ghi nhiệt độ).
+  Future<AssistantWeather?> weather(AssistantLocation at);
 }
 
 /// Gọi FastAPI trợ lý AI kèm Firebase ID token (uid lấy từ token, không gửi uid).
@@ -317,5 +349,19 @@ class AssistantService implements AssistantApi {
   Future<void> clear() async {
     await _call((h) => _client.delete(Uri.parse('$baseUrl/assistant/history'), headers: h),
         readTimeout);
+  }
+
+  @override
+  Future<AssistantWeather?> weather(AssistantLocation at) async {
+    try {
+      final res = await _call(
+        (h) => _client.post(Uri.parse('$baseUrl/assistant/weather'),
+            headers: h, body: jsonEncode(at.toJson())),
+        readTimeout,
+      );
+      return AssistantWeather.fromJson(_json(res));
+    } catch (_) {
+      return null; // 404 thời tiết tắt / 503 chưa đọc được / mạng lỗi
+    }
   }
 }

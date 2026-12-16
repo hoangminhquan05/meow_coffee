@@ -48,6 +48,14 @@ class FakeApi implements AssistantApi {
   bool weatherUsed = true; // thẻ gợi ý có dùng thời tiết không
 
   FakeApi([List<AssistantPair>? items]) : store = items ?? [];
+  AssistantWeather? weatherNow = const AssistantWeather(tempC: 31, description: 'nắng nhẹ');
+  final weatherAsked = <AssistantLocation>[];
+
+  @override
+  Future<AssistantWeather?> weather(AssistantLocation at) async {
+    weatherAsked.add(at);
+    return weatherNow;
+  }
 
   @override
   Future<AssistantPage> history({String? cursor}) async {
@@ -410,6 +418,126 @@ void main() {
       await t.pumpWidget(buttons(true));
       await t.tap(find.byKey(const Key('location-skip')));
       expect(taps.length, 3);
+    });
+  });
+
+  group('Thanh vị trí + nhiệt độ (16/12/2026)', () {
+    const here = AssistantLocation(16.0611, 108.2272, fromGps: true);
+    const friend = AssistantLocation(16.0471, 108.2068, label: 'Chợ Hàn, Phường Hải Châu');
+
+    test('chọn vị trí → đọc nhiệt độ + tên chỗ; câu sau trong 10 phút không đọc lại', () async {
+      final api = FakeApi();
+      final c = AssistantController(api, uid: 'A', describe: (at) async => 'Cầu Rồng, Phường An Hải');
+      await c.setLocation(here);
+      await pumpEventQueue();
+      expect(c.location!.label, 'Cầu Rồng, Phường An Hải');
+      expect(c.location!.fromGps, isTrue);
+      expect(c.weather!.text, '31°C, nắng nhẹ');
+      expect(api.weatherAsked.single.lat, here.lat);
+      await c.send('bạc xỉu bao nhiêu');
+      await pumpEventQueue();
+      expect(api.calls.last.location!.lat, here.lat); // vị trí GPS giữ nguyên, gửi kèm câu sau
+      expect(api.weatherAsked.length, 1);
+    });
+
+    test('đổi sang chỗ khác (đặt hộ bạn bè) → đọc nhiệt độ chỗ mới, câu gợi ý sau dùng chỗ mới', () async {
+      final api = FakeApi();
+      var described = 0;
+      final c = AssistantController(api, uid: 'A', describe: (at) async {
+        described++;
+        return 'chỗ GPS';
+      });
+      await c.setLocation(here);
+      await pumpEventQueue();
+      api.weatherNow = const AssistantWeather(tempC: 19.6, rainy: true, description: 'mưa vừa');
+      await c.setLocation(friend);
+      await pumpEventQueue();
+      expect(c.location!.label, 'Chợ Hàn, Phường Hải Châu');
+      expect(described, 1); // đã có tên từ ô tìm kiếm → không hỏi tên lại
+      expect(c.weather!.text, '20°C, mưa vừa');
+      expect(api.weatherAsked.last.lat, friend.lat);
+      await c.send('gợi ý món cho mình');
+      expect(api.calls.last.location, same(friend));
+      expect(c.messages.last.status, AssistantStatus.recommend);
+    });
+
+    test('đang có câu hỏi vị trí → chọn ở thanh vị trí là trả lời luôn', () async {
+      final api = FakeApi();
+      final c = AssistantController(api, uid: 'A', describe: (_) async => null);
+      await c.send('gợi ý món cho mình');
+      expect(c.messages.last.status, AssistantStatus.askLocation);
+      await c.setLocation(friend);
+      expect(api.calls.length, 2);
+      expect(api.calls.last.pendingId, 'pend-1');
+      expect(api.calls.last.location, same(friend));
+      expect(c.messages.last.status, AssistantStatus.recommend);
+      expect(c.messages.where((m) => m.status == AssistantStatus.askLocation), isEmpty);
+    });
+
+    test('thời tiết tắt / lỗi → không ghi nhiệt độ, không treo', () async {
+      final api = FakeApi()..weatherNow = null;
+      final c = AssistantController(api, uid: 'A', describe: (_) async => null);
+      await c.setLocation(here);
+      await pumpEventQueue();
+      expect(c.weather, isNull);
+      expect(c.weatherLoading, isFalse);
+      expect(c.weatherFailed, isTrue);
+      expect(c.location!.label, isNull);
+      api.weatherNow = const AssistantWeather(tempC: 30);
+      await c.refreshWeather(); // lần trước lỗi → đọc lại ngay, không đợi 10 phút
+      expect(c.weather!.text, '30°C');
+      expect(c.weatherFailed, isFalse);
+    });
+
+    testWidgets('viên vị trí luôn có dưới tiêu đề; Dùng vị trí hiện tại → ghi tên chỗ + nhiệt độ', (t) async {
+      final api = FakeApi();
+      await t.pumpWidget(ChangeNotifierProvider<SessionProvider>.value(
+        value: _Session(),
+        child: MaterialApp(
+          home: AssistantScreen(
+            api: api,
+            locate: () async => here,
+            describe: (_) async => 'Cầu Rồng, Phường An Hải',
+          ),
+        ),
+      ));
+      await t.pumpAndSettle();
+      final pill = find.byKey(const Key('assistant-location'));
+      expect(pill, findsOneWidget); // chưa có tin nhắn vẫn có
+      expect(find.descendant(of: pill, matching: find.text('Chọn vị trí xem thời tiết')), findsOneWidget);
+      await t.tap(pill);
+      await t.pumpAndSettle();
+      expect(find.text('Chưa chọn vị trí: gợi ý món chưa tính thời tiết'), findsOneWidget);
+      await t.tap(find.byKey(const Key('location-gps')));
+      await t.pumpAndSettle();
+      expect(find.descendant(of: pill, matching: find.text('Cầu Rồng, Phường An Hải · 31°C, nắng nhẹ')),
+          findsOneWidget);
+      expect(find.descendant(of: pill, matching: find.byIcon(Icons.location_on_rounded)), findsOneWidget);
+      // viên nằm dưới thanh tiêu đề, dồn sang phải, rộng vừa chữ (không kéo hết chiều ngang)
+      final screen = t.getSize(find.byType(Scaffold)).width;
+      expect(t.getTopLeft(pill).dy, greaterThan(t.getBottomLeft(find.text('Hỏi trợ lý AI')).dy));
+      expect(t.getTopRight(pill).dx, closeTo(screen - 16, 0.5));
+      expect(t.getSize(pill).width, lessThan(screen - 40));
+    });
+
+    testWidgets('không đọc được thời tiết → ghi rõ; mở bảng chọn thì đọc lại', (t) async {
+      final api = FakeApi()..weatherNow = null;
+      await t.pumpWidget(ChangeNotifierProvider<SessionProvider>.value(
+        value: _Session(),
+        child: MaterialApp(
+          home: AssistantScreen(api: api, locate: () async => here, describe: (_) async => 'Cầu Rồng'),
+        ),
+      ));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('assistant-location')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('location-gps')));
+      await t.pumpAndSettle();
+      expect(find.text('Cầu Rồng · chưa xem được thời tiết'), findsOneWidget);
+      api.weatherNow = const AssistantWeather(tempC: 28.6, description: 'mây rải rác');
+      await t.tap(find.byKey(const Key('assistant-location')));
+      await t.pumpAndSettle();
+      expect(find.text('Cầu Rồng · 29°C, mây rải rác'), findsNWidgets(2)); // viên + dòng đầu bảng chọn
     });
   });
 

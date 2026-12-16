@@ -1,14 +1,26 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:latlong2/latlong.dart';
+
 import '../services/assistant_service.dart';
+import '../services/place_search_service.dart';
 import '../widgets/map_location_picker.dart' show LocationError, getCurrentPosition;
 
 /// Lấy vị trí hiện tại (GPS); lỗi / từ chối quyền → ném [LocationError]. Test thay bằng bản giả.
 typedef Locate = Future<AssistantLocation> Function();
 
+/// Tên chỗ của một vị trí cho thanh vị trí; không biết → null. Test thay bằng bản giả.
+typedef Describe = Future<String?> Function(AssistantLocation at);
+
 Future<AssistantLocation> _gps() async {
   final pos = await getCurrentPosition();
-  return AssistantLocation(pos.latitude, pos.longitude);
+  return AssistantLocation(pos.latitude, pos.longitude, fromGps: true);
+}
+
+Future<String?> _vietmapName(AssistantLocation at) async {
+  final search = PlaceSearchService.instance;
+  if (!search.enabled) return null;
+  return search.reverse(LatLng(at.lat, at.lng));
 }
 
 /// Một bong bóng trong màn trợ lý.
@@ -72,14 +84,30 @@ class AssistantController extends ChangeNotifier {
   final AssistantApi api;
   final String uid;
   final Locate locate;
+  final Describe describe;
 
-  AssistantController(this.api, {required this.uid, Locate? locate}) : locate = locate ?? _gps;
+  /// Nhiệt độ trên thanh vị trí cũ hơn chừng này thì đọc lại sau câu trả lời kế tiếp
+  /// (backend cũng chỉ giữ thời tiết 10 phút).
+  static const weatherMaxAge = Duration(minutes: 10);
+
+  AssistantController(this.api, {required this.uid, Locate? locate, Describe? describe})
+      : locate = locate ?? _gps,
+        describe = describe ?? _vietmapName;
 
   /// Vị trí / lựa chọn "Bỏ qua" chỉ nhớ trong phiên chat này (controller tạo mới khi vào lại màn
   /// hoặc đổi tài khoản → quên). Đã có thì gửi kèm mọi câu → không bao giờ bị hỏi vị trí lần 2.
+  /// Vị trí giữ nguyên tới khi khách tự đổi (kể cả vị trí GPS); nhiệt độ thì đọc lại (16/12/2026).
   AssistantLocation? location;
   bool locationSkipped = false;
   bool locating = false; // đang lấy GPS
+
+  /// Thời tiết chỗ [location] cho thanh vị trí; null = chưa đọc / thời tiết tắt / lỗi.
+  AssistantWeather? weather;
+  bool weatherLoading = false;
+
+  /// Lần đọc gần nhất không được (mất mạng, backend tắt thời tiết…): thanh ghi "chưa xem được thời tiết".
+  bool weatherFailed = false;
+  DateTime? _weatherAt;
   bool _noteShown = false;
 
   /// Cũ → mới (tin đầu danh sách là tin cũ nhất).
@@ -184,8 +212,7 @@ class AssistantController extends ChangeNotifier {
     final question = _questionOf(ask);
     if (question == null || sending) return;
     if (location != null) {
-      this.location = location;
-      locationSkipped = false;
+      _setLocation(location);
     } else {
       locationSkipped = true;
     }
@@ -218,10 +245,87 @@ class AssistantController extends ChangeNotifier {
     return null;
   }
 
-  /// Nút "Cập nhật vị trí" trên thanh tiêu đề: đổi vị trí cho các câu gợi ý sau.
-  void setLocation(AssistantLocation value) {
+  /// Thanh vị trí: khách chọn / đổi vị trí. Dùng cho các câu gợi ý sau; đang có câu hỏi vị trí
+  /// chưa trả lời thì trả lời luôn bằng vị trí này.
+  Future<void> setLocation(AssistantLocation value) async {
+    final asks = messages.where((m) => m.status == AssistantStatus.askLocation);
+    final ask = asks.isEmpty ? null : asks.last;
+    if (ask != null && !sending && _questionOf(ask) != null) {
+      await answerLocation(ask, location: value);
+      return;
+    }
+    _setLocation(value);
+    _notify();
+  }
+
+  /// Thanh vị trí: "Dùng vị trí hiện tại". Trả về lỗi tiếng Việt; null = đã đặt.
+  Future<String?> locateHere() async {
+    if (locating) return null;
+    locating = true;
+    _notify();
+    final AssistantLocation here;
+    try {
+      here = await locate();
+    } on LocationError catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Không lấy được vị trí hiện tại';
+    } finally {
+      locating = false;
+      _notify();
+    }
+    if (_disposed) return null;
+    await setLocation(here);
+    return null;
+  }
+
+  void _setLocation(AssistantLocation value) {
     location = value;
     locationSkipped = false;
+    weather = null;
+    weatherFailed = false;
+    _weatherAt = null;
+    refreshWeather(force: true);
+    if (value.label == null) _describe(value);
+  }
+
+  /// Chưa có tên chỗ (GPS / kéo bản đồ) → hỏi tên; vị trí đã đổi trong lúc chờ thì bỏ.
+  Future<void> _describe(AssistantLocation at) async {
+    String? name;
+    try {
+      name = await describe(at);
+    } catch (_) {
+      name = null;
+    }
+    if (_disposed || name == null || !identical(location, at)) return;
+    location = at.withLabel(name);
+    _notify();
+  }
+
+  /// Đọc nhiệt độ cho thanh vị trí. Không ép ([force] = false): chỉ đọc khi số cũ hơn [weatherMaxAge].
+  Future<void> refreshWeather({bool force = false}) async {
+    final at = location;
+    if (at == null || weatherLoading) return;
+    final last = _weatherAt;
+    if (!force && last != null && DateTime.now().difference(last) < weatherMaxAge) return;
+    weatherLoading = true;
+    _notify();
+    AssistantWeather? now;
+    try {
+      now = await api.weather(at);
+    } catch (_) {
+      now = null;
+    }
+    weatherLoading = false;
+    if (_disposed) return;
+    // vị trí đã đổi trong lúc chờ → kết quả này của chỗ cũ (lần đổi đã gọi đọc lại)
+    if (location?.lat == at.lat && location?.lng == at.lng) {
+      weather = now;
+      weatherFailed = now == null;
+      _weatherAt = now == null ? null : DateTime.now();
+    } else {
+      refreshWeather(force: true);
+    }
     _notify();
   }
 
@@ -258,6 +362,8 @@ class AssistantController extends ChangeNotifier {
         showNote: note,
         at: turn.createdAt?.toLocal() ?? DateTime.now(),
       ));
+      // Nhiệt độ trên thanh vị trí đã cũ (đổi buổi, để màn mở lâu) → đọc lại.
+      if (location != null) refreshWeather();
     } catch (e) {
       if (gen != _generation || _disposed) return;
       final i = messages.indexOf(mine);

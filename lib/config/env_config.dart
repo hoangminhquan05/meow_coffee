@@ -106,6 +106,13 @@ class EnvConfig {
     return Duration(seconds: seconds);
   }
 
+  /// Khóa Vietmap Maps API: ô tìm địa điểm trên màn chọn bản đồ + tên chỗ trên thanh vị trí
+  /// của trợ lý. Trống → ẩn ô tìm kiếm, thanh vị trí chỉ ghi "Vị trí hiện tại / đã ghim".
+  static String get vietmapApiKey => _get(
+        'VIETMAP_API_KEY',
+        fallback: const String.fromEnvironment('VIETMAP_API_KEY'),
+      );
+
   /// Bản demo chatbot: chỉ hiện nút "Trợ lý AI" ở Trang chủ khi đã cấu hình ASSISTANT_API.
   static bool get chatbotDemo => assistantApi.isNotEmpty;
 

@@ -20,7 +20,11 @@ class AssistantScreen extends StatefulWidget {
   /// Thay backend thật bằng bản giả khi test.
   final AssistantApi? api;
 
-  const AssistantScreen({super.key, this.api});
+  /// Thay GPS / tên chỗ (Vietmap) bằng bản giả khi test.
+  final Locate? locate;
+  final Describe? describe;
+
+  const AssistantScreen({super.key, this.api, this.locate, this.describe});
 
   @override
   State<AssistantScreen> createState() => _AssistantScreenState();
@@ -57,7 +61,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
     _ctrl?.dispose();
     _ctrl = null;
     if (uid.isEmpty) return;
-    _ctrl = AssistantController(widget.api ?? AssistantService(), uid: uid)
+    _ctrl = AssistantController(widget.api ?? AssistantService(),
+        uid: uid, locate: widget.locate, describe: widget.describe)
       ..addListener(_changed)
       ..loadInitial();
   }
@@ -122,12 +127,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   Future<AssistantLocation?> _mapLocation() async {
     final old = _ctrl?.location;
-    final picked = await pickLocationOnMap(
+    final picked = await pickPlaceOnMap(
       context,
       initial: old == null ? null : LatLng(old.lat, old.lng),
       title: 'Chọn vị trí xem thời tiết',
     );
-    return picked == null ? null : AssistantLocation(picked.latitude, picked.longitude);
+    return picked == null
+        ? null
+        : AssistantLocation(picked.point.latitude, picked.point.longitude, label: picked.label);
   }
 
   Future<void> _pickOnMap(AssistantMessage ask) async {
@@ -136,14 +143,69 @@ class _AssistantScreenState extends State<AssistantScreen> {
     await _ctrl?.answerLocation(ask, location: loc);
   }
 
-  /// Nút "Cập nhật vị trí" trên thanh tiêu đề (khi đã có vị trí trong phiên).
-  Future<void> _updateLocation() async {
+  /// Thanh vị trí (luôn hiện ở đầu màn): chọn / đổi vị trí xem thời tiết.
+  Future<void> _changeLocation() async {
+    final c = _ctrl;
+    if (c == null || c.locating) return;
+    c.refreshWeather(); // lần trước chưa xem được / đã cũ hơn 10 phút → đọc lại
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Text('Vị trí xem thời tiết', style: meowSectionStyle),
+              ),
+              // Chỗ đang dùng + nhiệt độ (cập nhật ngay nếu thời tiết về trong lúc mở)
+              ListenableBuilder(
+                listenable: c,
+                builder: (_, _) => Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(
+                    _locationText(c) ?? 'Chưa chọn vị trí: gợi ý món chưa tính thời tiết',
+                    key: const Key('location-current'),
+                    style: const TextStyle(fontSize: 13.5, color: AppColors.muted),
+                  ),
+                ),
+              ),
+              ListTile(
+                key: const Key('location-gps'),
+                leading: const Icon(Icons.my_location_rounded, color: AppColors.brand),
+                title: const Text('Dùng vị trí hiện tại'),
+                onTap: () => Navigator.pop(ctx, 'gps'),
+              ),
+              ListTile(
+                key: const Key('location-map'),
+                leading: const Icon(Icons.map_outlined, color: AppColors.brand),
+                title: const Text('Chọn trên bản đồ'),
+                subtitle: const Text('Ví dụ đặt hộ bạn bè ở chỗ khác'),
+                onTap: () => Navigator.pop(ctx, 'map'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'gps') {
+      final error = await c.locateHere();
+      if (error == null || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$error. Bạn chọn vị trí trên bản đồ nhé.')),
+      );
+    }
     final loc = await _mapLocation();
     if (loc == null || !mounted) return;
-    _ctrl?.setLocation(loc);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đã cập nhật vị trí cho các gợi ý sau')),
-    );
+    await c.setLocation(loc);
   }
 
   Future<void> _clear() async {
@@ -170,31 +232,25 @@ class _AssistantScreenState extends State<AssistantScreen> {
     return Scaffold(
       appBar: MeowHeader(
         title: 'Hỏi trợ lý AI',
-        trailing: c == null || (c.messages.isEmpty && c.location == null)
+        trailing: c == null || c.messages.isEmpty
             ? null
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (c.location != null)
-                    MeowCircleIconButton(
-                      key: const Key('assistant-location'),
-                      icon: Icons.edit_location_alt_outlined,
-                      onTap: _updateLocation,
-                    ),
-                  if (c.location != null && c.messages.isNotEmpty) const SizedBox(width: 8),
-                  if (c.messages.isNotEmpty)
-                    MeowCircleIconButton(
-                      key: const Key('assistant-clear'),
-                      icon: Icons.delete_outline_rounded,
-                      onTap: c.clearing ? null : _clear,
-                    ),
-                ],
+            : MeowCircleIconButton(
+                key: const Key('assistant-clear'),
+                icon: Icons.delete_outline_rounded,
+                onTap: c.clearing ? null : _clear,
               ),
       ),
       body: c == null
           ? const Center(child: CircularProgressIndicator(color: AppColors.brand))
           : Column(
               children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+                    child: _LocationPill(controller: c, onTap: _changeLocation),
+                  ),
+                ),
                 Expanded(child: _body(c)),
                 _Composer(
                   controller: _input,
@@ -482,4 +538,86 @@ class _Composer extends StatelessWidget {
           ),
         ),
       );
+}
+
+
+/// "Cầu Rồng, Phường An Hải · 31°C, nắng nhẹ"; chưa có vị trí → null.
+String? _locationText(AssistantController c) {
+  final loc = c.location;
+  if (loc == null) return null;
+  final place = loc.label ?? (loc.fromGps ? 'Vị trí hiện tại' : 'Vị trí đã ghim');
+  final detail = c.weather?.text ??
+      (c.weatherLoading
+          ? 'đang xem thời tiết…'
+          : c.weatherFailed
+              ? 'chưa xem được thời tiết'
+              : null);
+  return detail == null ? place : '$place · $detail';
+}
+
+/// Viên nhỏ ngay dưới tiêu đề màn trợ lý, dồn sang phải (luôn có): ghim + chỗ đang dùng + thời
+/// tiết, rộng vừa đủ chữ. Bấm để xem và đổi vị trí (GPS hoặc ghim trên bản đồ, ví dụ đặt hộ bạn bè).
+class _LocationPill extends StatelessWidget {
+  final AssistantController controller;
+  final VoidCallback onTap;
+
+  const _LocationPill({required this.controller, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final set = c.location != null;
+    final text = c.locating
+        ? 'Đang lấy vị trí hiện tại…'
+        : _locationText(c) ?? 'Chọn vị trí xem thời tiết';
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width - 32),
+      child: Tooltip(
+        message: text,
+        child: Material(
+          color: AppColors.surface,
+          shape: const StadiumBorder(side: BorderSide(color: AppColors.borderSubtle)),
+          child: InkWell(
+            key: const Key('assistant-location'),
+            customBorder: const StadiumBorder(),
+            onTap: c.locating ? null : onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (c.locating)
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  else
+                    Icon(
+                      set ? Icons.location_on_rounded : Icons.add_location_alt_outlined,
+                      size: 18,
+                      color: set ? AppColors.danger : AppColors.brand,
+                    ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: set ? FontWeight.w600 : FontWeight.w500,
+                        color: set ? AppColors.ink : AppColors.brand,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.muted),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
