@@ -1,6 +1,7 @@
 """FastAPI: chat với trợ lý AI + lịch sử chat theo tài khoản.
 
     POST   /assistant/chat                       hỏi 1 câu (chống trùng theo request_id)
+    POST   /assistant/weather                    nhiệt độ chỗ khách chọn (thanh vị trí của app)
     GET    /assistant/history?limit=&cursor=     xem lịch sử, mới → cũ
     DELETE /assistant/history                    xóa toàn bộ lịch sử của chính mình
 
@@ -37,7 +38,7 @@ from . import answers, catalog, compare, delivery, handoff_echo, history, ordina
 from .llm import Decision
 from .menu import Menu
 from .pending import PendingIntents
-from .schemas import ChatRequest, HistoryPage, Turn
+from .schemas import ChatRequest, HistoryPage, Location, Turn, WeatherNow
 
 log = logging.getLogger("chatbot")
 READY_TIMEOUT = 20  # giây chờ listener nạp menu khi khởi động
@@ -395,17 +396,21 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         return delivery.by_place(shop) if args.noi else delivery.general(shop)
 
     def needs_location(body: ChatRequest, ask, constraints, previous) -> bool:
-        """Chỉ hỏi vị trí khi thời tiết thật sự đổi được gợi ý: đã bật thời tiết, app chưa gửi
-        vị trí / chưa bỏ qua, câu này ra tab "Dành cho bạn" (hỏi chung chung / món bán chạy → chỉ tab
-        Bán chạy, thời tiết không dùng; "rẻ hơn" giữ tab lượt trước) và khách CHƯA tự nói nóng/đá (nói rồi thì thời tiết không đổi
-        thứ tự)."""
+        """Lần gợi ý đầu trong phiên hỏi vị trí (16/12/2026), kể cả câu chung chung "nên uống gì":
+        đã bật thời tiết, app chưa gửi vị trí / chưa bỏ qua (app nhớ cả phiên → các lần sau không hỏi lại),
+        và thời tiết đổi được gợi ý câu này (recommend.weather_may_apply: không hỏi khi khách đã tự nói
+        nóng/đá, hỏi đích danh món bán chạy, hay "rẻ hơn" sau tab Bán chạy)."""
         return (deps.weather is not None and body.location is None and not body.location_skipped
-                and recommend.is_personal(ask, constraints, previous) and not constraints.temp)
+                and recommend.weather_may_apply(ask, constraints, previous))
 
     def suggest(uid: str, ask, body: ChatRequest, previous, personal: bool) -> recommend.Result:
         """Thời tiết, đơn của khách, món bán chạy đọc SONG SONG (≈ chậm nhất trong ba, tối đa SOURCE_TIMEOUT).
-        Tab "Bán chạy" (personal=False) không dùng thời tiết / đơn của khách → không đọc hai thứ đó."""
+        Tab "Bán chạy" (personal=False) không dùng thời tiết / đơn của khách → không đọc hai thứ đó,
+        trừ câu chung chung đã có vị trí: trời rõ nóng / lạnh thì câu đó ra "Dành cho bạn" (cần cả hai)."""
         loc = body.location
+        if not personal and loc is not None and deps.weather is not None:
+            constraints, _ = recommend.constraints_from(ask, previous)
+            personal = constraints is not None and recommend.weather_may_apply(ask, constraints, previous)
         times: dict[str, float] = {}
         deadline = time.perf_counter() + SOURCE_TIMEOUT
         f_weather = (_read(times, "thời tiết", deps.weather.get, loc.lat, loc.lng)
@@ -418,6 +423,24 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         log.info("gợi ý đọc: %s", ", ".join(f"{n} {s:.2f}s" for n, s in list(times.items())) or "-")
         return recommend.recommend(deps.menu.products(), ask, weather=weather, purchases=bought, popular=sold,
                                    previous=previous, thresholds=deps.thresholds)
+
+    @app.post("/assistant/weather", response_model=WeatherNow)
+    def get_weather(body: Location, authorization: str | None = Header(None)):
+        """Thanh vị trí của màn trợ lý (16/12/2026): nhiệt độ chỗ khách đang chọn. Dùng chung bộ nhớ đệm
+        (~1 km, 10 phút) với gợi ý món nên gọi lại thường xuyên cũng không tốn lượt OpenWeatherMap.
+        POST (tọa độ trong body) để log truy cập của uvicorn không ghi tọa độ; code cũng không log.
+        Thời tiết tắt (chưa có OWM_API_KEY) → 404; không đọc được lúc này → 503."""
+        uid_from(authorization)
+        if deps.weather is None:
+            raise HTTPException(404, "Chưa bật thời tiết")
+        try:
+            weather = deps.weather.get(body.lat, body.lng)
+        except Exception as e:  # WeatherClient tự bắt lỗi mạng; phòng lỗi lạ
+            log.warning("thời tiết lỗi: %s", type(e).__name__)
+            weather = None
+        if weather is None:
+            raise HTTPException(503, "Chưa đọc được thời tiết")
+        return WeatherNow(temp_c=round(weather.temp_c, 1), rainy=weather.rainy, description=weather.description)
 
     @app.get("/assistant/history", response_model=HistoryPage, response_model_exclude_unset=True)
     def get_history(authorization: str | None = Header(None),

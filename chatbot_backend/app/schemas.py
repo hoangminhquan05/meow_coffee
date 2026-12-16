@@ -121,6 +121,13 @@ class Turn(BaseModel):
     pending_id: Optional[str] = None
 
 
+class WeatherNow(BaseModel):
+    """POST /assistant/weather: thời tiết chỗ khách đang chọn, cho thanh vị trí của màn trợ lý."""
+    temp_c: float
+    rainy: bool
+    description: Optional[str] = None  # "mưa nhẹ" (OpenWeatherMap lang=vi)
+
+
 class HistoryItem(BaseModel):
     id: str
     user: str

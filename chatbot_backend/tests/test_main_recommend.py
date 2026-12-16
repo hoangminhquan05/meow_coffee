@@ -30,7 +30,7 @@ A = {"Authorization": "Bearer token-A"}
 B = {"Authorization": "Bearer token-B"}
 LOC = {"lat": 21.028511, "lng": 105.804817}
 ASK = "gợi ý món trà cho mình với"  # có điều kiện (loại thích) → tab Dành cho bạn → hỏi vị trí
-GENERAL = "gợi ý món cho mình với"  # hỏi chung chung → chỉ tab Bán chạy, không hỏi vị trí
+GENERAL = "gợi ý món cho mình với"  # hỏi chung chung: cũng hỏi vị trí (16/12); trời rõ nóng/lạnh → Dành cho bạn
 
 
 class CountingLLM(FakeLLM):
@@ -190,10 +190,35 @@ def test_bad_pending_id_or_location_rejected(setup):
 
 # ---- khi nào KHÔNG hỏi vị trí ---------------------------------------------------------
 
-def test_general_question_popular_tab_without_location(setup):
+def test_general_question_asks_location_then_follows_weather(setup):
+    """16/12/2026: lần gợi ý đầu trong phiên hỏi vị trí cả với câu chung chung; trời 33 °C → Dành cho bạn."""
     client, deps = setup()
     with client:
-        r = send(client, GENERAL)
+        ask = send(client, GENERAL)
+        assert ask["status"] == "ask_location" and ask["text"] == ASK_LOCATION
+        r = send(client, GENERAL, pending_id=ask["pending_id"], location=LOC)
+        assert r["status"] == "recommend" and r["default_tab"] == "personal" and r["tabs"]["popular"] == []
+        assert r["text"] == "Dạ, trời đang 33°C, mình gợi ý theo thời tiết chỗ bạn nhé:"
+        assert names(r["tabs"]["personal"])[0] == "Trà mãng cầu"  # món đá + A hay mua
+        assert len(deps.weather.calls) == 1 and deps.purchases.calls == ["uid-A"]
+        assert deps.llm.calls == 1  # gửi lại sau câu hỏi vị trí: không gọi model lần 2
+        # các câu gợi ý sau trong phiên: app gửi kèm vị trí → không hỏi lại
+        again = send(client, ASK, location=LOC)
+        assert again["status"] == "recommend"
+
+
+def test_general_question_mild_weather_stays_popular(setup):
+    client, deps = setup(weather=FakeWeather(Weather(26)))
+    with client:
+        r = send(client, GENERAL, location=LOC)
+        assert r["status"] == "recommend" and r["default_tab"] == "popular"
+        assert r["text"] == "Dạ, món bán chạy của quán:" and len(deps.weather.calls) == 1
+
+
+def test_general_question_skipped_location_popular_tab(setup):
+    client, deps = setup()
+    with client:
+        r = send(client, GENERAL, location_skipped=True)
         assert r["status"] == "recommend" and r["tabs"]["personal"] == []
         assert r["default_tab"] == "popular" and len(r["tabs"]["popular"]) == 5
         assert r["text"] == "Dạ, món bán chạy của quán:"
@@ -209,6 +234,13 @@ def test_skipped_new_customer_still_gets_personal_tab(setup):
         assert len(r["tabs"]["personal"]) == 5 and r["tabs"]["popular"] == []
         assert "đặt thử đơn" not in r["text"] and "thời tiết" not in r["text"]
         assert deps.weather.calls == [] and deps.purchases.calls == ["uid-B"]
+
+
+def test_popular_question_never_asks_location(setup):
+    client, deps = setup()
+    with client:
+        r = send(client, "món nào bán chạy nhất")
+        assert r["status"] == "recommend" and r["default_tab"] == "popular" and deps.weather.calls == []
 
 
 def test_popular_question_opens_popular_tab(setup):
@@ -268,7 +300,7 @@ def test_cheaper_follow_up_uses_saved_constraints(setup):
 def test_cheaper_after_popular_tab_stays_popular_no_location(setup):
     client, deps = setup()
     with client:
-        first = send(client, GENERAL)
+        first = send(client, GENERAL, location_skipped=True)
         cheapest = min(i["price"] for i in first["tabs"]["popular"])
         again = send(client, "rẻ hơn chút")  # không gửi vị trí: tab Bán chạy không cần
         assert again["status"] == "recommend" and again["default_tab"] == "popular"
@@ -376,3 +408,33 @@ def test_phase1_responses_unchanged(setup):
         r = send(client, "bạc xỉu giá bao nhiêu")
         assert set(r) == {"status", "text", "created_at", "id"}
         assert set(items(client)[0]) == {"id", "user", "assistant", "status", "created_at"}
+
+
+# ---- POST /assistant/weather: thanh vị trí của app (16/12/2026) -----------------------------
+
+def test_weather_bar_reads_weather_for_any_point(setup, caplog):
+    client, deps = setup(weather=FakeWeather(Weather(24.36, rainy=True, description="mưa nhẹ")))
+    with client, caplog.at_level(logging.DEBUG):
+        r = client.post("/assistant/weather", json=LOC, headers=A)
+        assert r.status_code == 200
+        assert r.json() == {"temp_c": 24.4, "rainy": True, "description": "mưa nhẹ"}
+        assert deps.weather.calls == [(LOC["lat"], LOC["lng"])]
+    assert "21.02" not in caplog.text and "105.80" not in caplog.text  # không log tọa độ
+
+
+def test_weather_bar_needs_login_and_valid_point(setup):
+    client, deps = setup()
+    with client:
+        assert client.post("/assistant/weather", json=LOC).status_code == 401
+        assert client.post("/assistant/weather", json={"lat": 91, "lng": 0}, headers=A).status_code == 422
+        assert client.post("/assistant/weather", json={**LOC, "uid": "x"}, headers=A).status_code == 422
+        assert deps.weather.calls == []
+
+
+def test_weather_bar_off_or_failing(setup):
+    client, _ = setup(weather=None)
+    with client:
+        assert client.post("/assistant/weather", json=LOC, headers=A).status_code == 404
+    client, _ = setup(weather=FakeWeather(None))
+    with client:
+        assert client.post("/assistant/weather", json=LOC, headers=A).status_code == 503

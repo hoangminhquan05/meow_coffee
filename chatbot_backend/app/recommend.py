@@ -480,6 +480,27 @@ def is_personal(ask: Ask, c: Constraints, previous: dict | None = None) -> bool:
     return c != Constraints(exclude=c.exclude)
 
 
+def weather_may_apply(ask: Ask, c: Constraints, previous: dict | None = None) -> bool:
+    """Thời tiết có thể đổi gợi ý của câu này không (16/12/2026: lần gợi ý đầu trong phiên hỏi vị trí):
+    - khách đã tự nói nóng/đá, hoặc hỏi đích danh món bán chạy → không;
+    - "rẻ hơn" / "đắt hơn" → giữ tab lượt trước: chỉ khi lượt trước là "Dành cho bạn";
+    - còn lại (kể cả hỏi chung chung "nên uống gì") → có: trời rõ nóng / lạnh thì câu chung chung
+      cũng ra tab "Dành cho bạn" xếp theo thời tiết (xem recommend()).
+    """
+    if c.temp or ask.popular:
+        return False
+    if ask.compare and previous:
+        return is_personal(ask, c, previous)
+    return True
+
+
+def _weather_text(weather: Weather, th: Thresholds) -> str:
+    """Câu mở đầu khi câu chung chung đổi sang tab "Dành cho bạn" nhờ thời tiết. Không ghi "đá" / "nóng"
+    để model đọc lịch sử không chép thành điều kiện của khách ở câu sau."""
+    now = "trời đang mưa" if weather.rainy and weather.temp_c > th.hot_max else f"trời đang {round(weather.temp_c)}°C"
+    return f"Dạ, {now}, mình gợi ý theo thời tiết chỗ bạn nhé:"
+
+
 def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
               purchases: dict[str, int] | None = None, popular: dict[str, int] | None = None,
               previous: dict | None = None, thresholds: Thresholds = Thresholds()) -> Result:
@@ -502,7 +523,11 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
     def name_key(p):
         return normalize(p.get("name", ""))
 
-    if is_personal(ask, c, previous):
+    personal = is_personal(ask, c, previous)
+    # Hỏi chung chung + trời rõ nóng / lạnh → tab "Dành cho bạn" theo thời tiết; trời dễ chịu → "Bán chạy" như cũ.
+    by_weather = (not personal and weather_may_apply(ask, c, previous)
+                  and weather_pref(weather, thresholds) is not None)
+    if personal or by_weather:
         # Khách đã nói rõ nóng/đá thì thời tiết không đổi thứ tự (đã lọc đúng ý khách).
         pref = None if c.temp else weather_pref(weather, thresholds)
 
@@ -532,7 +557,7 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
                 reasons.append("bạn hay gọi món này" if n >= 2 else "bạn từng gọi món này")
             items.append(_item(p, fp, reasons + _extra_reasons(p, c)))
         personal, best, tab, sold = items, [], "personal", False
-        text = f"Dạ, {describe(c)} cho bạn:"
+        text = f"Dạ, {describe(c)} cho bạn:" if not by_weather else _weather_text(weather, thresholds)
     else:
         ranked = sorted(cands, key=lambda x: (x[1][1] if c.cheap else 0, -popular.get(x[0].get("id"), 0), name_key(x[0])))
         if ask.popular:  # hỏi đích danh món bán chạy → không chèn món chưa bán ly nào cho đủ thẻ

@@ -209,10 +209,10 @@ ANY = "100k"  # ngân sách bao hết menu: một điều kiện "không lọc g
 
 
 def test_one_tab_per_answer(products, ids):
-    kw = dict(weather=Weather(33), purchases={ids["Trà mãng cầu"]: 3},
+    kw = dict(weather=Weather(26), purchases={ids["Trà mãng cầu"]: 3},
               counts={ids["Trà mãng cầu"]: 60, ids["Cà phê sữa"]: 120, ids["Bạc Xỉu"]: 50,
                       ids["Trà sữa hạt dẻ"]: 40})
-    # hỏi chung chung → chỉ tab Bán chạy, đúng thứ tự số ly; thời tiết / lịch sử mua không dùng
+    # hỏi chung chung, trời dễ chịu (26 °C) → chỉ tab Bán chạy, đúng thứ tự số ly; lịch sử mua không dùng
     general = rec(products, **kw)
     assert general.personal == [] and general.default_tab == "popular"
     assert names(general.popular)[:4] == ["Cà phê sữa", "Trà mãng cầu", "Bạc Xỉu", "Trà sữa hạt dẻ"]
@@ -225,6 +225,45 @@ def test_one_tab_per_answer(products, ids):
     assert personal.personal[0]["name"] == "Trà mãng cầu"
     assert personal.text == "Dạ, món dưới 100.000đ cho bạn:"
     assert general.constraints["tab"] == "popular" and personal.constraints["tab"] == "personal"
+
+
+def test_general_question_follows_clear_weather(products, ids):
+    """16/12/2026: hỏi chung chung mà trời rõ nóng / lạnh → tab Dành cho bạn xếp theo thời tiết."""
+    counts = {ids["Cà phê sữa"]: 120, ids["Bạc Xỉu"]: 50}
+    hot_day = rec(products, weather=Weather(33), purchases={ids["Trà mãng cầu"]: 3}, counts=counts)
+    assert hot_day.default_tab == "personal" and hot_day.popular == [] and len(hot_day.personal) == 5
+    assert hot_day.text == "Dạ, trời đang 33°C, mình gợi ý theo thời tiết chỗ bạn nhé:"
+    assert hot_day.personal[0]["name"] == "Trà mãng cầu"  # món đá + khách hay mua
+    assert hot_day.personal[0]["reason"].startswith("trời đang 33°C, món đá cho mát")
+    assert "weather" in hot_day.based_on and hot_day.constraints["tab"] == "personal"
+    assert "đá" not in hot_day.text and "nóng" not in hot_day.text  # model không chép thành điều kiện
+
+    cold_day = rec(products, weather=Weather(18))
+    assert cold_day.default_tab == "personal" and cold_day.personal[0]["name"] == "Trà gừng mật ong"
+    assert cold_day.text == "Dạ, trời đang 18°C, mình gợi ý theo thời tiết chỗ bạn nhé:"
+    rain = rec(products, weather=Weather(25, rainy=True))
+    assert rain.default_tab == "personal" and rain.text == "Dạ, trời đang mưa, mình gợi ý theo thời tiết chỗ bạn nhé:"
+
+    # trời dễ chịu / không đọc được thời tiết / hỏi đích danh món bán chạy → Bán chạy như cũ
+    for r in (rec(products, weather=Weather(26), counts=counts), rec(products, counts=counts),
+              rec(products, popular=True, weather=Weather(33), counts=counts)):
+        assert r.default_tab == "popular" and r.personal == [] and r.text == "Dạ, món bán chạy của quán:"
+
+    # "rẻ hơn" sau lượt theo thời tiết → giữ tab Dành cho bạn, vẫn xếp theo thời tiết
+    cheaper = rec(products, cheaper=True, previous=hot_day.constraints, weather=Weather(33))
+    assert cheaper.default_tab == "personal"
+    assert all(i["price"] < hot_day.constraints["min_price"] for i in cheaper.personal)
+
+
+def test_weather_may_apply():
+    from app.recommend import Constraints, weather_may_apply
+    none = Constraints()
+    assert weather_may_apply(ask_from(), none)  # hỏi chung chung
+    assert weather_may_apply(ask_from(budget_text="40k"), none)
+    assert not weather_may_apply(ask_from(temp="cold"), Constraints(temp="cold"))  # khách đã nói đá
+    assert not weather_may_apply(ask_from(popular=True), none)
+    assert not weather_may_apply(ask_from(cheaper=True), none, {"tab": "popular", "min_price": 30000})
+    assert weather_may_apply(ask_from(cheaper=True), none, {"tab": "personal", "min_price": 30000})
 
 
 def test_weather_first_then_purchases(products, ids):
