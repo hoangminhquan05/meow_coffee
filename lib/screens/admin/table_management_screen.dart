@@ -138,7 +138,8 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
                                 child: MeowEditorialHero(
                                   title: 'Sơ đồ bàn phục vụ',
                                   subtitle:
-                                      'Chạm vào bàn để đổi trạng thái Trống / Bận.',
+                                      'Bán đơn tại quán thì bàn tự chuyển Bận. '
+                                      'Khách về thì chạm vào bàn để đổi lại Trống.',
                                 ),
                               ),
                               const SizedBox(height: 12),

@@ -181,6 +181,23 @@ describe('orders – tại quầy', () => {
       setDoc(doc(as(env, 'customer'), 'orders/s4'), inStore({ seller: { id: 'customer', name: 'A' } })),
     );
   });
+
+  test('NV tạo đơn tại bàn và đánh bàn Bận trong cùng một lần ghi; chỉ đổi được trạng thái bàn', async () => {
+    await seed(env, {
+      'tables/t5': { table_number: 5, seats: 4, status: 'available' },
+      'counters/orders_20261217': { seq: 2 },
+    });
+    const db = as(env, 'staff');
+    // OrderService tìm id bàn theo số bàn trước khi chạy transaction.
+    await assertSucceeds(getDocs(query(collection(db, 'tables'), where('table_number', '==', 5))));
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'counters/orders_20261217'), { seq: 3 });
+    batch.update(doc(db, 'tables/t5'), { status: 'occupied', updated_at: serverTimestamp() });
+    batch.set(doc(db, 'orders/s5'), inStore({ fulfillment: 'dine_in', table_number: 5 }));
+    await assertSucceeds(batch.commit());
+    await assertFails(updateDoc(doc(db, 'tables/t5'), { table_number: 6 }));
+    await assertFails(updateDoc(doc(as(env, 'customer'), 'tables/t5'), { status: 'available' }));
+  });
 });
 
 describe('orders – online', () => {

@@ -8,6 +8,16 @@ import '../models/user_model.dart';
 import '../providers/cart_provider.dart';
 import 'report_snapshot.dart';
 
+/// Bàn đã có khách mà đơn không phải "gọi thêm" đã được xác nhận.
+class TableBusyException implements Exception {
+  final int tableNumber;
+  const TableBusyException(this.tableNumber);
+
+  @override
+  String toString() =>
+      'Bàn $tableNumber vừa có khách. Chọn bàn khác hoặc gọi thêm cho bàn này.';
+}
+
 /// Tạo / hủy / truy vấn đơn hàng (L6, L9, L12).
 class OrderService {
   OrderService._();
@@ -16,14 +26,30 @@ class OrderService {
   static CollectionReference<Map<String, dynamic>> get _orders =>
       _db.collection(FsCollections.orders);
 
+  /// Bàn trống → true: đánh Bận cùng lúc tạo đơn. Bàn bận chỉ nhận đơn gọi
+  /// thêm đã xác nhận → false: giữ nguyên Bận; chưa xác nhận → [TableBusyException].
+  static bool claimTable(
+    TableStatus status, {
+    required int tableNumber,
+    required bool addToBusyTable,
+  }) {
+    if (status == TableStatus.available) return true;
+    if (addToBusyTable) return false;
+    throw TableBusyException(tableNumber);
+  }
+
   /// Tạo đơn bán tại quán. Chạy trong một transaction:
-  /// tăng `counters/orders_{yyyyMMdd}` → sinh `order_code` → ghi đơn.
-  /// 2 máy bán cùng lúc không trùng mã; ghi lỗi thì counter không tăng.
+  /// tăng `counters/orders_{yyyyMMdd}` → sinh `order_code` → ghi đơn,
+  /// và đơn tại quán thì đánh bàn sang Bận ([claimTable]).
+  /// 2 máy bán cùng lúc không trùng mã, không cùng lấy một bàn trống;
+  /// ghi lỗi thì counter không tăng, bàn không đổi.
+  /// [addToBusyTable]: nhân viên đã xác nhận gọi thêm cho bàn đang có khách.
   static Future<Order> createInStoreOrder({
     required CartProvider cart,
     required PaymentMethod method,
     required PersonRef seller,
     String? paymentRef,
+    bool addToBusyTable = false,
   }) async {
     if (cart.isEmpty) throw StateError('Giỏ hàng trống');
     if (cart.fulfillment == Fulfillment.dineIn && cart.tableNumber == null) {
@@ -46,15 +72,33 @@ class OrderService {
         .collection(FsCollections.counters)
         .doc('orders_${DateFormat('yyyyMMdd').format(now)}');
     final orderRef = _orders.doc();
+    final tableRef = tableNumber == null ? null : await _tableRef(tableNumber);
 
     final orderCode = await _db.runTransaction<String>((tx) async {
       final counterSnap = await tx.get(counterRef);
+      final tableSnap = tableRef == null ? null : await tx.get(tableRef);
+      if (tableSnap != null && !tableSnap.exists) {
+        throw StateError('Không tìm thấy Bàn $tableNumber');
+      }
+      final markBusy =
+          tableSnap != null &&
+          claimTable(
+            TableStatus.fromValue(tableSnap.data()?['status'] as String?),
+            tableNumber: tableNumber!,
+            addToBusyTable: addToBusyTable,
+          );
       final current = (counterSnap.data()?['seq'] as num?)?.toInt() ?? 0;
       final seq = current + 1;
       final code =
           '${DateFormat('ddMMyy').format(now)}-${seq.toString().padLeft(3, '0')}';
 
       tx.set(counterRef, {'seq': seq});
+      if (markBusy) {
+        tx.update(tableRef!, {
+          'status': TableStatus.occupied.value,
+          'updated_at': FieldValue.serverTimestamp(),
+        });
+      }
       tx.set(orderRef, {
         'order_code': code,
         'channel': OrderChannel.inStore.value,
@@ -93,6 +137,19 @@ class OrderService {
       note: note,
       createdAt: now,
     );
+  }
+
+  /// Transaction chỉ đọc được theo id → tìm id bàn theo số bàn trước.
+  static Future<DocumentReference<Map<String, dynamic>>> _tableRef(
+    int tableNumber,
+  ) async {
+    final found = await _db
+        .collection(FsCollections.tables)
+        .where('table_number', isEqualTo: tableNumber)
+        .limit(1)
+        .get();
+    if (found.docs.isEmpty) throw StateError('Không tìm thấy Bàn $tableNumber');
+    return found.docs.first.reference;
   }
 
   /// Q7: admin hủy mọi đơn mọi lúc; nhân viên chỉ đơn của mình trong 30 phút.

@@ -2,7 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../core/enums.dart';
 
-/// Bàn trong `tables/{id}`. Trạng thái do nhân viên bấm thủ công.
+/// Bàn trong `tables/{id}`. Bán đơn tại quán thì tự chuyển Bận
+/// (`OrderService.createInStoreOrder`); nhân viên bấm Trống khi khách về.
 class TableModel {
   final String id;
   final int tableNumber;

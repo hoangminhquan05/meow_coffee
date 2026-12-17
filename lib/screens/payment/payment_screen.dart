@@ -30,6 +30,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
   late final TextEditingController _noteController =
       TextEditingController(text: context.read<CartProvider>().orderNote);
   late final Stream<List<TableModel>> _tablesStream = TableService.watchAll();
+  // Bản bàn mới nhất từ stream, để kiểm lại bàn trước khi thu tiền.
+  List<TableModel> _tables = const [];
+  // Bàn đang có khách mà nhân viên đã xác nhận "gọi thêm".
+  int? _addOnTable;
   PaymentMethod _method = PaymentMethod.cash;
   bool _isSubmitting = false;
 
@@ -48,11 +52,51 @@ class _PaymentScreenState extends State<PaymentScreen> {
   String _buildVietQrUrl(int amount, String ref) =>
       buildVietQrUrl(amount: amount, content: ref);
 
+  // ---------------------------------------------------------------- Bàn
+
+  bool _isBusy(int tableNumber) => _tables.any(
+    (t) =>
+        t.tableNumber == tableNumber && t.status == TableStatus.occupied,
+  );
+
+  Future<bool> _confirmAddOn(int tableNumber) => showMeowConfirmDialog(
+    context,
+    title: 'Bàn $tableNumber đang có khách',
+    message: 'Gọi thêm món cho Bàn $tableNumber? Bàn vẫn giữ trạng thái Bận.',
+    confirmLabel: 'Gọi thêm',
+    cancelLabel: 'Chọn bàn khác',
+    isDanger: false,
+    icon: Icons.table_restaurant_rounded,
+  );
+
+  /// Bàn trống: chọn luôn. Bàn bận: chỉ chọn khi xác nhận gọi thêm.
+  Future<void> _pickTable(TableModel table) async {
+    final cart = context.read<CartProvider>();
+    if (cart.tableNumber == table.tableNumber) return;
+    final busy = table.status == TableStatus.occupied;
+    if (busy && !await _confirmAddOn(table.tableNumber)) return;
+    if (!mounted) return;
+    setState(() => _addOnTable = busy ? table.tableNumber : null);
+    cart.setTableNumber(table.tableNumber);
+  }
+
   // ---------------------------------------------------------------- Flow
 
   Future<void> _onConfirmPressed() async {
     final cart = context.read<CartProvider>();
     if (!cart.isReadyToPay || _isSubmitting) return;
+    // Bàn đã chọn vừa có khách (máy khác vừa bán) → hỏi lại trước khi thu tiền.
+    final table = cart.fulfillment == Fulfillment.dineIn
+        ? cart.tableNumber
+        : null;
+    if (table != null && table != _addOnTable && _isBusy(table)) {
+      if (!await _confirmAddOn(table)) {
+        cart.setTableNumber(null);
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _addOnTable = table);
+    }
     final total = cart.total;
 
     if (_method == PaymentMethod.cash) {
@@ -76,11 +120,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
         method: method,
         seller: session.personRef,
         paymentRef: ref,
+        addToBusyTable:
+            cart.tableNumber != null && cart.tableNumber == _addOnTable,
       );
       if (!mounted) return;
       // Đơn đã lưu → mới xóa giỏ (L6).
       cart.clear();
-      setState(() => _isSubmitting = false);
+      setState(() {
+        _isSubmitting = false;
+        _addOnTable = null;
+      });
       await _showInvoiceDialog(order);
     } catch (e) {
       if (!mounted) return;
@@ -330,15 +379,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     style: TextStyle(color: AppColors.danger),
                   );
                 }
+                _tables = tables;
                 return Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
                     for (final t in tables)
-                      MeowChoiceChip(
-                        label: 'Bàn ${t.tableNumber}',
+                      _TableChip(
+                        table: t,
                         selected: cart.tableNumber == t.tableNumber,
-                        onSelected: (_) => cart.setTableNumber(t.tableNumber),
+                        onTap: () => _pickTable(t),
                       ),
                   ],
                 );
@@ -349,6 +399,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
               const Text(
                 'Vui lòng chọn bàn',
                 style: TextStyle(fontSize: 12, color: AppColors.danger),
+              ),
+            ] else if (cart.tableNumber == _addOnTable) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Gọi thêm cho Bàn ${cart.tableNumber} (bàn đang có khách)',
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             ],
           ],
@@ -551,6 +607,34 @@ class _VietQrDialogState extends State<_VietQrDialog> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Nút chọn bàn: bàn bận mờ đi, ghi "Bận" (vẫn bấm được để gọi thêm).
+class _TableChip extends StatelessWidget {
+  final TableModel table;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _TableChip({
+    required this.table,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final busy = table.status == TableStatus.occupied;
+    return Opacity(
+      opacity: busy && !selected ? 0.5 : 1,
+      child: MeowChoiceChip(
+        label: busy
+            ? '${table.displayName} · ${TableStatus.occupied.label}'
+            : table.displayName,
+        selected: selected,
+        onSelected: (_) => onTap(),
       ),
     );
   }
