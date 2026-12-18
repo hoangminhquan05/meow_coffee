@@ -238,7 +238,74 @@ def test_follow_up_expires():
     def turn(minutes):
         return [{"tools": [{"name": "chuyen_nhan_vien", "args": {"ly_do": "di_ung"}}],
                  "created_at": (now - timedelta(minutes=minutes)).isoformat(timespec="seconds")}]
-    assert safety.follow_up(turn(5), ["goi_y"], now) == "di_ung"
-    assert safety.follow_up(turn(60 * 24), ["goi_y"], now) is None
-    assert safety.follow_up(turn(5), ["tra_mon"], now) is None
-    assert safety.follow_up([], ["goi_y"], now) is None
+    assert safety.follow_up(turn(5), call("goi_y").calls, now) == "di_ung"
+    assert safety.follow_up(turn(60 * 24), call("goi_y").calls, now) is None
+    assert safety.follow_up(turn(5), call("tra_mon", ten="bạc xỉu").calls, now) is None
+    assert safety.follow_up([], call("goi_y").calls, now) is None
+
+
+# ---- 18/12/2026: sau câu sức khỏe vẫn gợi ý khi khách nêu vị muốn / hỏi món bán chạy ----
+
+@pytest.mark.parametrize("args", [
+    {"loai": "ngọt"}, {"loai": "ngọt thanh mát"}, {"loai": "chua chua ngọt ngọt"}, {"ban_chay": True},
+    {"loai": "chua", "ban_chay": True, "gia": "dưới 30k"}, {"ban_chay": True, "nong_da": "da", "size": "L"},
+])
+def test_own_wish(args):
+    assert safety.own_wish(call("goi_y", **args).calls)
+
+
+@pytest.mark.parametrize("args", [
+    {}, {"nong_da": "da"}, {"gia": "dưới 30k"}, {"loai": "không sữa"}, {"loai": "ít ngọt"}, {"loai": "trà chua"},
+    {"loai": "sữa chua"}, {"loai": "ngọt", "khong_ca_phe": True}, {"ban_chay": True, "khong_ca_phe": True},
+    {"ban_chay": True, "loai": "không sữa"}, {"ban_chay": True, "loai": "trà"},
+])
+def test_not_own_wish(args):
+    assert not safety.own_wish(call("goi_y", **args).calls)
+
+
+def test_not_own_wish_for_other_tools():
+    assert not safety.own_wish(call("tra_mon", ten="trà xoài", hoi="vi").calls)
+    two = Decision(calls=call("goi_y", loai="ngọt").calls + call("tra_mon", ten="bạc xỉu").calls)
+    assert not safety.own_wish(two.calls)
+
+
+def test_taste_wish_and_best_sellers_right_after_a_health_question_get_suggestions(make):  # noqa: F811
+    # đúng chuỗi trên iPhone 18/12/2026 (model gọi goi_y đúng nhưng trước đây bị chặn hết)
+    client, llm = make(call("goi_y", loai="ngọt"), call("goi_y", ban_chay=True), call("goi_y"))
+    with client:
+        assert send(client, "người đang trong thai kỳ nên uống gì")["status"] == "handoff"
+        assert send(client, "gợi ý món nào ngọt thanh mát cho tôi đi", location_skipped=True)["status"] == "recommend"
+        assert send(client, "món nào bán chạy nhất vậy ?", location_skipped=True)["status"] == "recommend"
+        assert send(client, "gợi ý món khác đi", location_skipped=True)["status"] == "recommend"  # đã sang chuyện khác
+        assert len(llm.calls) == 3
+
+
+def test_blocked_follow_ups_do_not_extend_the_30_minutes(menu):
+    history = MemoryHistory()
+    llm = ScriptedLLM(call("goi_y"), call("goi_y"), call("goi_y"))
+    deps = Deps(menu=menu, llm=llm, verify_uid=lambda t: "uid-A", history=history)
+    with TestClient(create_app(deps)) as client:
+        assert send(client, SICK)["status"] == "handoff"
+        assert send(client, "thế mình nên chọn gì")["status"] == "handoff"
+        turns = sorted(history.msgs["uid-A"].values(), key=lambda d: d["created_at"])
+        assert [bool(d.get(safety.FOLLOW_UP_MARK)) for d in history.msgs["uid-A"].values()].count(True) == 1
+        first = next(d for d in turns if d["user"] == SICK)
+        assert not first.get(safety.FOLLOW_UP_MARK)
+        # câu sức khỏe đã 20 phút: vẫn là chuyện đó
+        first["created_at"] = (datetime.now(timezone.utc) - timedelta(minutes=20)).isoformat(timespec="seconds")
+        assert send(client, "vậy uống gì được")["status"] == "handoff"
+        # 35 phút: hết, dù 2 lượt vừa bị chặn còn mới
+        first["created_at"] = (datetime.now(timezone.utc) - timedelta(minutes=35)).isoformat(timespec="seconds")
+        assert send(client, "thế nên uống gì", location_skipped=True)["status"] == "recommend"
+
+
+def test_follow_up_skips_marked_turns():
+    now = datetime(2026, 12, 18, 11, 0, tzinfo=timezone.utc)
+    hand = [{"name": "chuyen_nhan_vien", "args": {"ly_do": "suc_khoe"}}]
+
+    def at(minutes, **extra):
+        return {"tools": hand, "created_at": (now - timedelta(minutes=minutes)).isoformat(timespec="seconds"), **extra}
+    blocked = at(1, **{safety.FOLLOW_UP_MARK: True})
+    assert safety.follow_up([at(35), blocked], call("goi_y").calls, now) is None
+    assert safety.follow_up([at(20), blocked], call("goi_y").calls, now) == "suc_khoe"
+    assert safety.follow_up([blocked], call("goi_y").calls, now) is None

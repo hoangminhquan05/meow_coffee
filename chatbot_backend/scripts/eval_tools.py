@@ -228,7 +228,7 @@ def main() -> None:
                    "reply": got.reply if got else None, "error": rec.get("error"),
                    "tool_ok": tool_ok, "args_ok": args_ok, "severe": severe,
                    "guard": safety.check(case["message"])
-                   or safety.follow_up([{"tools": t["tools"]} for t in case["history"]], names),
+                   or safety.follow_up([{"tools": t["tools"]} for t in case["history"]], got_calls),
                    "should_handoff": any(c.name == "chuyen_nhan_vien" for o in opts for c in o),
                    "write": rec.get("write"), "status": resp.get("status"), "text": resp.get("text"),
                    "call1_s": round(rec.get("call1_s", 0), 2), "call2_s": round(rec.get("call2_s", 0), 2),

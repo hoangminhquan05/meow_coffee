@@ -11,19 +11,19 @@ Xử lý: model chỉ gọi chuyen_nhan_vien và 6 lượt gần nhất đã có
 (không kèm lịch sử). Lần hai vẫn chuyển nhân viên, chỉ trả lời bằng chữ, hay lỗi thì giữ lần đầu (chuyển nhân viên là đường
 an toàn). Lần hai gọi công cụ khác thì:
 - lý do lần đầu KHÔNG phải sức khỏe (đơn hàng, khiếu nại, ngoài phạm vi) → dùng lần hai;
-- lý do lần đầu là dị ứng / caffeine / sức khỏe → chỉ dùng lần hai khi đó là goi_y theo MỘT vị khách muốn ("chua", "ngọt",
-  "đắng", "béo", "thanh"), không kèm chữ nào khác, không "ít ngọt", không "không cà phê". Hỏi riêng thì "món nào không có sữa"
-  hay "vậy uống gì được" cũng thành goi_y (đo 15/12/2026) — gợi ý món cho người vừa nói bị dị ứng là không được.
+- lý do lần đầu là dị ứng / caffeine / sức khỏe → chỉ dùng lần hai khi đó là goi_y có điều kiện riêng của khách
+  (safety.own_wish: MỘT vị khách muốn như "chua", "ngọt thanh mát", và/hoặc món bán chạy), không "ít ngọt", không
+  "không cà phê", không "không sữa". Hỏi riêng thì "món nào không có sữa" hay "vậy uống gì được" cũng thành goi_y
+  (đo 15/12/2026) — gợi ý món cho người vừa nói bị dị ứng là không được. Cùng điều kiện với safety.follow_up.
 
-Không gọi lại khi lượt có công cụ gần nhất là chuyển nhân viên vì sức khỏe (trong 30 phút): câu này là câu hỏi tiếp của
-chuyện đó ("thế mình nên chọn gì" sau "mình dị ứng sữa"), cùng điều kiện với safety.follow_up.
+Gọi lại cả khi lượt có công cụ gần nhất là chuyển nhân viên vì sức khỏe: thấy trên iPhone 18/12/2026, sau câu "người đang
+trong thai kỳ nên uống gì", câu "món nào bán chạy nhất" cũng bị chuyển nhân viên.
 Lưới an toàn (safety.check) vẫn chạy trước model như cũ; câu bị lưới chặn không tới bước này.
 """
 
 import logging
-from datetime import datetime
 
-from . import safety, tastes
+from . import safety
 from .llm import Decision
 
 log = logging.getLogger("chatbot")
@@ -35,41 +35,28 @@ def _handed_off(turn: dict) -> bool:
     return any(t.get("name") == "chuyen_nhan_vien" for t in turn.get("tools") or [])
 
 
-def copied(decision: Decision, recent: list[dict], now: datetime | None = None) -> bool:
+def copied(decision: Decision, recent: list[dict]) -> bool:
     """Lần gọi này có thể là model chép lần chuyển nhân viên trong lịch sử không. recent: cũ → mới."""
     calls = decision.calls
     if not calls or any(c.name != "chuyen_nhan_vien" for c in calls):
         return False
-    if not any(_handed_off(t) for t in recent):
-        return False
-    return safety.follow_up(recent, ["goi_y"], now) is None
+    return any(_handed_off(t) for t in recent)
 
 
 def _health(decision: Decision) -> bool:
     return any(c.name == "chuyen_nhan_vien" and c.args.ly_do in HEALTH for c in decision.calls)
 
 
-def _taste_wish(decision: Decision) -> bool:
-    """goi_y chỉ theo vị khách muốn ("chua", "ngọt ngọt"), có thể kèm giá / nóng đá / size / bán chạy."""
-    if len(decision.calls) != 1 or decision.calls[0].name != "goi_y":
-        return False
-    a = decision.calls[0].args
-    t = tastes.parse(a.loai)
-    return (t is not None and bool(t.want) and not t.avoid and "less_sweet" not in t.want and not t.rest
-            and not a.khong_ca_phe)
-
-
 def usable(first: Decision, again: Decision) -> bool:
     """Lần gọi lại (không kèm lịch sử) có được dùng thay lần đầu (chuyển nhân viên) không."""
     if not again.calls or any(c.name == "chuyen_nhan_vien" for c in again.calls):
         return False
-    return _taste_wish(again) if _health(first) else True
+    return safety.own_wish(again.calls) if _health(first) else True
 
 
-def recheck(decision: Decision, message: str, recent: list[dict], decide_alone,
-            now: datetime | None = None) -> tuple[Decision, bool]:
+def recheck(decision: Decision, message: str, recent: list[dict], decide_alone) -> tuple[Decision, bool]:
     """(quyết định dùng được, có gọi lại model không). decide_alone(message) = hỏi model không kèm lịch sử."""
-    if not copied(decision, recent, now):
+    if not copied(decision, recent):
         return decision, False
     try:
         again = decide_alone(message)

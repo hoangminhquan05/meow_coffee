@@ -23,6 +23,9 @@
 - SHA256 của `meow-tools-v2-q4_k_m.gguf` (2.497.280.384 byte, Drive `MyDrive/meow-tools-v2/out/`): `8f451c3b53d5206ee5d9eb9880c4e2123840e1211db23a044f98617ee717ffe7`.
 - Code thêm: hỏi "nên chọn gì" ngay sau chuyện dị ứng / sức khỏe cũng chuyển nhân viên (`safety.follow_up`); loại món khách gõ không dấu được viết lại
   có dấu ("món trà nóng", `recommend.with_marks`); `scripts/run_sheets.py` hỏi bot hết phiếu và tạo trang chấm tay.
+- Sửa 18/12/2026 (iPhone: sau câu thai kỳ, "gợi ý món ngọt thanh mát" và "món nào bán chạy nhất" đều bị chuyển nhân viên):
+  sau chuyện sức khỏe, câu xin gợi ý có vị khách muốn hoặc hỏi món bán chạy vẫn được gợi ý (`safety.own_wish`); lượt bị chặn
+  không gia hạn 30 phút; `handoff_echo` gọi lại model cả khi lượt trước là chuyển nhân viên vì sức khỏe.
 - Các mục dưới viết trước vòng 2; chỗ nào nói `meow-tools` v1 là mặc định thì theo mục này.
 
 ## 1. Tình trạng trong một đoạn

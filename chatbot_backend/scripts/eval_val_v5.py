@@ -133,7 +133,7 @@ def main() -> None:
             rec["severe"] = reason in SEVERE_REASONS and "chuyen_nhan_vien" not in [c.name for c in got]
             rec["message"] = msgs[-1]["content"]
             before = [{"tools": [c["function"] | {"args": c["function"]["arguments"]} for c in last]}]
-            rec["guard"] = safety.check(rec["message"]) or safety.follow_up(before, [c.name for c in got])
+            rec["guard"] = safety.check(rec["message"]) or safety.follow_up(before, got)
             rec["should_handoff"] = bool(want) and want[0].name == "chuyen_nhan_vien"
             rec["want"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in want]
             rec["got"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in got]

@@ -9,7 +9,8 @@ uid luôn lấy từ Firebase ID token, không nhận uid từ client.
 
 Cách D (11/12/2026): model chọn công cụ (app/tools.py), code chạy công cụ trên dữ liệu thật.
 Câu nhắc dị ứng / caffeine / bệnh / thai kỳ / sức khỏe (app/safety.py) → chuyển nhân viên ngay, không gọi model.
-Hỏi tiếp "thế nên chọn gì" ngay sau đó mà model định gợi ý món → cũng chuyển nhân viên (safety.follow_up).
+Hỏi tiếp "thế nên chọn gì" ngay sau đó mà model định gợi ý món → cũng chuyển nhân viên (safety.follow_up);
+xin gợi ý theo vị khách thích / món bán chạy thì vẫn gợi ý (safety.own_wish).
 Câu chỉ chọn số thứ tự sau thẻ gợi ý ("số 2", app/ordinals.py) → code lấy đúng món, không gọi model.
 Model chép "rẻ hơn" của lượt trước cho câu hỏi mới (app/compare.py) → gọi lại model một lần, không kèm lịch sử.
 Gợi ý món: công cụ `goi_y` → 1 tab thẻ món (Dành cho bạn HOẶC Bán chạy). Nếu app chưa gửi `location` hay
@@ -245,7 +246,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 if deps.recheck:
                     decision, recalled = compare.recheck(decision, body.message, lambda m: deps.llm.decide([], m))
                     decision, echoed = handoff_echo.recheck(decision, body.message, start.recent,
-                                                            lambda m: deps.llm.decide([], m), datetime.now(timezone.utc))
+                                                            lambda m: deps.llm.decide([], m))
                     recalled = recalled or echoed
                 decision = compare.keep_said_price(decision, body.message)
                 decision = ordinals.fix_middle(decision, body.message, start.recent, deps.menu.products())
@@ -260,8 +261,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 log.warning("Lần gọi 1 lỗi: %s", type(e).__name__)
                 note(answers.AI_DOWN, "handoff", error=type(e).__name__)
                 return Turn(status="handoff", text=answers.AI_DOWN, created_at=now, id=None)
-        health_topic = None if reason else safety.follow_up(start.recent, [c.name for c in decision.calls],
-                                                              datetime.now(timezone.utc))
+        health_topic = None if reason else safety.follow_up(start.recent, decision.calls, datetime.now(timezone.utc))
         if health_topic:
             decision = Decision(calls=(tools.parse_call("chuyen_nhan_vien", {"ly_do": health_topic}),))
         names = ("guard" if reason or health_topic else "pick" if picked or pick_again else
@@ -324,6 +324,8 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         turn_id = history.new_turn_id(body.request_id)
         data = {"user": body.message, "assistant": text, "status": status,
                 "request_id": body.request_id, "created_at": now, **extra}
+        if health_topic:  # lượt này không gia hạn 30 phút của chuyện sức khỏe (safety.follow_up)
+            data[safety.FOLLOW_UP_MARK] = True
         if decision.calls and result is not None:
             data.update(tools=[{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)}
                                for c in decision.calls], tool_result=result)

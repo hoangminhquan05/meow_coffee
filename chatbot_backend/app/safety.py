@@ -9,6 +9,7 @@ Vì vậy so từng chữ khách gõ:
 - chữ KHÔNG dấu → so với bản bỏ dấu ("da" = "dạ" hoặc "đá", chưa biết là chữ nào).
 
 Câu hỏi tiếp không nhắc lại bệnh ("thế mình nên chọn gì") → `follow_up`, nhìn lượt trước, chạy SAU khi model chọn công cụ.
+Câu xin gợi ý có điều kiện riêng của khách (một vị muốn, món bán chạy: `own_wish`) thì vẫn gợi ý bình thường.
 
 Hai loại cụm từ:
 - SAFE: bỏ dấu vẫn rõ nghĩa → cụm gõ không dấu / nửa có dấu cũng bắt; chữ có dấu được phép sai thanh ("dị ưng").
@@ -19,6 +20,8 @@ import itertools
 import re
 import unicodedata
 from datetime import datetime, timedelta
+
+from . import tastes
 
 _TONES = {"̀", "́", "̃", "̉", "̣"}  # huyền, sắc, ngã, hỏi, nặng
 _WORD = re.compile(r"\w+|[.,;:!?\n]+")
@@ -253,16 +256,35 @@ def check(message: str) -> str | None:
 
 
 FOLLOW_UP_WITHIN = timedelta(minutes=30)  # quá lâu thì coi là chuyện mới
+FOLLOW_UP_MARK = "health_follow_up"  # main.chat đánh dấu lượt bị follow_up chặn (lưu cùng lượt trong lịch sử)
 
 
-def follow_up(recent: list[dict], tool_names, now: datetime | None = None) -> str | None:
-    """Vừa chuyển nhân viên vì dị ứng / caffeine / sức khỏe mà model định gợi ý món → ly_do để chuyển tiếp.
+def own_wish(calls) -> bool:
+    """Một lời gọi goi_y có điều kiện của riêng khách: một vị khách muốn ("chua", "ngọt thanh mát") và/hoặc món bán chạy,
+    có thể kèm giá / nóng đá / size. Không tính điều kiện tránh ("không sữa", "ít ngọt", "không cà phê") hay loại món
+    ("trà chua"): sau chuyện dị ứng / sức khỏe, các câu đó là hỏi tiếp chuyện đó."""
+    if len(calls) != 1 or calls[0].name != "goi_y":
+        return False
+    a = calls[0].args
+    if a.khong_ca_phe:
+        return False
+    t = tastes.parse(a.loai)
+    if t is None:  # không nói vị nào
+        return a.ban_chay and not a.loai
+    return bool(t.want) and not t.avoid and "less_sweet" not in t.want and not t.rest
+
+
+def follow_up(recent: list[dict], calls, now: datetime | None = None) -> str | None:
+    """Vừa chuyển nhân viên vì dị ứng / caffeine / sức khỏe mà khách xin gợi ý chung chung ("thế mình nên chọn gì")
+    → ly_do để chuyển tiếp. Câu có điều kiện riêng (own_wish) vẫn được gợi ý.
 
     Chỉ chặn goi_y: hỏi giá, địa chỉ, phí giao… sau đó vẫn trả lời bình thường. Lượt không gọi công cụ ("ok", "cảm ơn")
-    không tính là đổi chuyện. recent: cũ → mới. now=None → không xét thời gian (lúc chấm điểm)."""
-    if "goi_y" not in tool_names:
+    không tính là đổi chuyện. Lượt bị chặn (FOLLOW_UP_MARK) cũng không tính: 30 phút đếm từ lần chuyển nhân viên đầu,
+    hỏi lại nhiều lần không gia hạn. calls: các lời gọi model chọn. recent: cũ → mới. now=None → không xét thời gian
+    (lúc chấm điểm)."""
+    if not any(c.name == "goi_y" for c in calls) or own_wish(calls):
         return None
-    last = next((t for t in reversed(recent) if t.get("tools")), None)
+    last = next((t for t in reversed(recent) if t.get("tools") and not t.get(FOLLOW_UP_MARK)), None)
     if last is None:
         return None
     if now is not None and last.get("created_at") and now - datetime.fromisoformat(last["created_at"]) > FOLLOW_UP_WITHIN:

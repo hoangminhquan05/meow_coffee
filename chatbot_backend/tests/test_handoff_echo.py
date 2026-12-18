@@ -1,5 +1,5 @@
 """Model chuyển nhân viên chỉ vì lịch sử vừa có lượt chuyển nhân viên (iPhone thật 15/12/2026) → gọi lại một lần, không kèm
-lịch sử; lý do sức khỏe thì chỉ nhận lần gọi lại khi đó là gợi ý theo một vị khách muốn."""
+lịch sử; lý do sức khỏe thì chỉ nhận lần gọi lại khi đó là gợi ý theo một vị khách muốn / món bán chạy (safety.own_wish)."""
 
 from datetime import datetime, timedelta, timezone
 
@@ -24,27 +24,24 @@ def turn(ly_do=None, *, name="chuyen_nhan_vien", minutes=1):
 # ---- điều kiện ----
 
 def test_copied_after_non_health_handoff():
-    assert copied(call("chuyen_nhan_vien", ly_do="khieu_nai"), [turn("don_hang")], NOW)
-    assert copied(call("chuyen_nhan_vien", ly_do="ngoai_pham_vi"), [turn("khieu_nai"), turn(name="tra_mon")], NOW)
+    assert copied(call("chuyen_nhan_vien", ly_do="khieu_nai"), [turn("don_hang")])
+    assert copied(call("chuyen_nhan_vien", ly_do="ngoai_pham_vi"), [turn("khieu_nai"), turn(name="tra_mon")])
 
 
 def test_copied_after_health_handoff_once_other_tool_came_between():
     # lưới chặn câu dị ứng → khách hỏi giá trà vải → "món chua chua ngọt ngọt" (đúng chuỗi trên iPhone)
-    assert copied(call("chuyen_nhan_vien", ly_do="khieu_nai"), [turn("di_ung"), turn(name="tra_mon")], NOW)
+    assert copied(call("chuyen_nhan_vien", ly_do="khieu_nai"), [turn("di_ung"), turn(name="tra_mon")])
 
 
 @pytest.mark.parametrize("ly_do", ["di_ung", "caffeine", "suc_khoe"])
-def test_not_copied_right_after_health_handoff(ly_do):
-    assert not copied(call("chuyen_nhan_vien", ly_do="khieu_nai"), [turn(ly_do)], NOW)
-
-
-def test_health_handoff_older_than_30_minutes_is_a_new_topic():
-    assert copied(call("chuyen_nhan_vien", ly_do="khieu_nai"), [turn("di_ung", minutes=31)], NOW)
+def test_copied_right_after_health_handoff_too(ly_do):
+    # iPhone 18/12/2026: sau câu thai kỳ, "món nào bán chạy nhất" cũng bị chuyển nhân viên → hỏi lại, usable quyết định
+    assert copied(call("chuyen_nhan_vien", ly_do="suc_khoe"), [turn(ly_do)])
 
 
 @pytest.mark.parametrize("ly_do", ["di_ung", "caffeine", "suc_khoe"])
 def test_copied_health_reason_is_asked_again_too(ly_do):
-    assert copied(call("chuyen_nhan_vien", ly_do=ly_do), [turn("di_ung"), turn(name="tra_mon")], NOW)
+    assert copied(call("chuyen_nhan_vien", ly_do=ly_do), [turn("di_ung"), turn(name="tra_mon")])
 
 
 # ---- dùng lần gọi lại không ----
@@ -60,8 +57,16 @@ def test_health_handoff_takes_a_plain_taste_wish(loai):
     assert usable(call("chuyen_nhan_vien", ly_do="suc_khoe"), call("goi_y", loai=loai, gia="dưới 30k", nong_da="da"))
 
 
+@pytest.mark.parametrize("again", [call("goi_y", ban_chay=True), call("goi_y", ban_chay=True, nong_da="da"),
+                                   call("goi_y", loai="ngọt", ban_chay=True)])
+def test_health_handoff_takes_best_sellers(again):
+    assert usable(call("chuyen_nhan_vien", ly_do="suc_khoe"), again)
+
+
 @pytest.mark.parametrize("again", [
     call("goi_y"),  # "vậy uống gì được", "thế mình nên chọn gì"
+    call("goi_y", ban_chay=True, khong_ca_phe=True), call("goi_y", ban_chay=True, loai="không sữa"),
+    call("goi_y", ban_chay=True, loai="trà"),
     call("goi_y", loai="không có sữa"), call("goi_y", loai="không sữa"), call("goi_y", loai="không đường"),
     call("goi_y", loai="ít ngọt"), call("goi_y", loai="không đắng"), call("goi_y", loai="ngọt không sữa"),
     call("goi_y", loai="trà chua"), call("goi_y", loai="ngọt", khong_ca_phe=True), call("goi_y", loai="sữa chua"),
@@ -73,13 +78,13 @@ def test_health_handoff_keeps_everything_else(again):
 
 
 def test_not_copied_without_handoff_in_history_or_other_tools():
-    assert not copied(call("chuyen_nhan_vien", ly_do="khieu_nai"), [turn(name="tra_mon")], NOW)
-    assert not copied(call("chuyen_nhan_vien", ly_do="khieu_nai"), [], NOW)
-    assert not copied(PRICE, [turn("don_hang")], NOW)
-    assert not copied(Decision(reply="Dạ?"), [turn("don_hang")], NOW)
+    assert not copied(call("chuyen_nhan_vien", ly_do="khieu_nai"), [turn(name="tra_mon")])
+    assert not copied(call("chuyen_nhan_vien", ly_do="khieu_nai"), [])
+    assert not copied(PRICE, [turn("don_hang")])
+    assert not copied(Decision(reply="Dạ?"), [turn("don_hang")])
     mixed = Decision(calls=(parse_call("tra_mon", {"ten": "bạc xỉu", "hoi": "gia"}),
                             parse_call("chuyen_nhan_vien", {"ly_do": "khieu_nai"})))
-    assert not copied(mixed, [turn("don_hang")], NOW)
+    assert not copied(mixed, [turn("don_hang")])
 
 
 # ---- qua API ----
@@ -99,11 +104,20 @@ def test_asks_again_without_history_and_uses_the_lookup(make, caplog):
 
 def test_guarded_health_question_then_follow_up_still_hands_off(make):
     assert safety.check("mình dị ứng sữa")
-    client, llm = make(call("chuyen_nhan_vien", ly_do="khieu_nai"))
+    client, llm = make(call("chuyen_nhan_vien", ly_do="di_ung"), call("goi_y"))
     with client:
         assert send(client, "mình dị ứng sữa")["status"] == "handoff"  # lưới chặn, không gọi model
         r = send(client, "thế mình nên chọn gì")
-        assert r["status"] == "handoff" and len(llm.calls) == 1
+        assert r["status"] == "handoff" and r["text"] == answers.HANDOFF and "tabs" not in r
+        assert len(llm.calls) == 2 and llm.calls[1] == ([], "thế mình nên chọn gì")
+
+
+def test_guarded_health_question_then_copied_handoff_for_best_sellers_gets_suggestions(make):
+    client, llm = make(call("chuyen_nhan_vien", ly_do="suc_khoe"), call("goi_y", ban_chay=True))
+    with client:
+        assert send(client, "người đang trong thai kỳ nên uống gì")["status"] == "handoff"
+        r = send(client, "món nào bán chạy nhất ?", location_skipped=True)
+        assert r["status"] == "recommend" and len(llm.calls) == 2
 
 
 def test_after_allergy_and_another_question_taste_wish_gets_suggestions(make):
