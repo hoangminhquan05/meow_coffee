@@ -730,4 +730,38 @@ describe('giỏ hàng / sổ địa chỉ / giao dịch', () => {
     await assertFails(getDoc(doc(as(env, 'staff'), 'payment_transactions/1')));
     await assertFails(updateDoc(doc(as(env, 'admin'), 'payment_transactions/1'), { status: 'resolved' }));
   });
+
+  test('phiếu QR tại quầy: NV mở phiếu chờ, chỉ hủy được khi còn chờ; tiền về do Worker ghi', async () => {
+    const path = 'in_store_payments/MEOW181226143005';
+    const open = (uid, overrides = {}) => ({
+      amount: 59000,
+      status: 'waiting',
+      seller: { id: uid, name: users[uid].name },
+      created_at: serverTimestamp(),
+      ...overrides,
+    });
+    const staff = as(env, 'staff');
+    await assertFails(setDoc(doc(as(env, 'customer'), path), open('customer')));
+    await assertFails(setDoc(doc(staff, 'in_store_payments/ON181226001'), open('staff')));
+    await assertFails(setDoc(doc(staff, path), open('staff', { status: 'paid' })));
+    await assertFails(setDoc(doc(staff, path), open('staff', { amount: 0 })));
+    await assertFails(setDoc(doc(staff, path), open('staff2')));
+    await assertSucceeds(setDoc(doc(staff, path), open('staff')));
+    // Không mở đè phiếu cũ (2 máy trùng giây).
+    await assertFails(setDoc(doc(as(env, 'staff2'), path), open('staff2')));
+    await assertSucceeds(getDoc(doc(as(env, 'staff2'), path)));
+    await assertFails(getDoc(doc(as(env, 'customer'), path)));
+    await assertFails(updateDoc(doc(staff, path), { status: 'paid' }));
+    await assertFails(updateDoc(doc(staff, path), { status: 'cancelled', cancelled_at: serverTimestamp(), amount: 1 }));
+    await assertSucceeds(updateDoc(doc(staff, path), { status: 'cancelled', cancelled_at: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(staff, path)));
+
+    await seed(env, { 'in_store_payments/MEOW181226143006': { amount: 59000, status: 'paid' } });
+    await assertFails(
+      updateDoc(doc(staff, 'in_store_payments/MEOW181226143006'), {
+        status: 'cancelled',
+        cancelled_at: serverTimestamp(),
+      }),
+    );
+  });
 });

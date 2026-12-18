@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { isPaymentExpired } from '../src/payments/expire';
 import { canAttach } from '../src/payments/resolve';
-import { checkSepayAuth, decideMatch, extractOrderCode, safeEqual } from '../src/payments/sepay';
+import { decodeFields, type Firestore, type FsWrite } from '../src/firebase/firestore';
+import {
+  checkSepayAuth,
+  decideInStore,
+  decideMatch,
+  extractInStoreRef,
+  extractOrderCode,
+  handleSepayWebhook,
+  safeEqual,
+} from '../src/payments/sepay';
 
 describe('SePay auth', () => {
   it('accepts "Apikey <key>" only with the right key', () => {
@@ -67,5 +76,74 @@ describe('canAttach', () => {
     expect(canAttach({ ...order, payment_status: 'paid' })).not.toBeNull();
     expect(canAttach({ ...order, payment_method: 'cash' })).not.toBeNull();
     expect(canAttach(null)).not.toBeNull();
+  });
+});
+
+describe('QR bán tại quầy (MEOW…)', () => {
+  it('finds the in-store payment_ref inside bank transfer text', () => {
+    expect(extractInStoreRef('MEOW181226143005')).toBe('MEOW181226143005');
+    expect(extractInStoreRef(null, 'MBVCB.1.NGUYEN VAN A chuyen tien meow 181226143005 FT24')).toBe('MEOW181226143005');
+    expect(extractInStoreRef('MEOW1812261430051')).toBeNull(); // dư số → không nhận
+    expect(extractInStoreRef('ON231126005')).toBeNull();
+  });
+
+  it('matches only a waiting payment with the exact amount', () => {
+    const waiting = { amount: 59000, status: 'waiting' };
+    expect(decideInStore(waiting, 59000)).toEqual({ ok: true });
+    expect(decideInStore(waiting, 50000)).toEqual({ ok: false, reason: 'amount_mismatch' });
+    expect(decideInStore(null, 59000)).toEqual({ ok: false, reason: 'in_store_not_found' });
+    expect(decideInStore({ ...waiting, status: 'cancelled' }, 59000)).toEqual({ ok: false, reason: 'in_store_cancelled' });
+    expect(decideInStore({ ...waiting, status: 'paid' }, 59000)).toEqual({ ok: false, reason: 'in_store_paid' });
+  });
+
+  /** Firestore giả: đọc từ `docs`, gom các lệnh ghi của transaction. */
+  function fakeDb(docs: Record<string, Record<string, unknown>>) {
+    const writes: FsWrite[] = [];
+    const read = (path: string) =>
+      docs[path] ? { id: path.split('/').pop()!, name: `db/${path}`, data: docs[path], updateTime: 'v1' } : null;
+    const db = {
+      docName: (path: string) => `db/${path}`,
+      get: async (path: string) => read(path),
+      findWhere: async () => [],
+      runTransaction: async <T>(fn: (tx: string) => Promise<{ writes: FsWrite[]; result: T }>) => {
+        const r = await fn('tx');
+        writes.push(...r.writes);
+        return r.result;
+      },
+    } as unknown as Firestore;
+    const fieldsOf = (path: string) => {
+      const w = writes.find((x) => x.update.name === `db/${path}`);
+      return w ? decodeFields(w.update.fields) : null;
+    };
+    return { db, writes, fieldsOf };
+  }
+
+  const payload = { id: 77, transferType: 'in', transferAmount: 59000, content: 'NGUYEN VAN A MEOW181226143005' };
+
+  it('marks the waiting payment paid and keeps the transaction out of review', async () => {
+    const { db, writes, fieldsOf } = fakeDb({
+      'in_store_payments/MEOW181226143005': { amount: 59000, status: 'waiting' },
+    });
+    const r = await handleSepayWebhook(db, payload);
+    expect(r).toEqual({ result: 'matched', order_code: undefined, payment_ref: 'MEOW181226143005' });
+    expect(fieldsOf('payment_transactions/sepay_77')).toMatchObject({ status: 'matched', payment_ref: 'MEOW181226143005' });
+    expect(fieldsOf('in_store_payments/MEOW181226143005')).toEqual({
+      status: 'paid',
+      paid_amount: 59000,
+      tx_id: 'sepay_77',
+    });
+    expect(writes[1].currentDocument).toEqual({ updateTime: 'v1' });
+  });
+
+  it('sends a wrong amount or a cancelled QR to review without touching the payment', async () => {
+    for (const [stored, reason] of [
+      [{ amount: 60000, status: 'waiting' }, 'amount_mismatch'],
+      [{ amount: 59000, status: 'cancelled' }, 'in_store_cancelled'],
+    ] as const) {
+      const { db, writes, fieldsOf } = fakeDb({ 'in_store_payments/MEOW181226143005': stored });
+      expect((await handleSepayWebhook(db, payload)).result).toBe('needs_review');
+      expect(fieldsOf('payment_transactions/sepay_77')).toMatchObject({ status: 'needs_review', reason });
+      expect(writes).toHaveLength(1);
+    }
   });
 });

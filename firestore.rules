@@ -157,6 +157,26 @@ service cloud.firestore {
         && request.resource.data.seq == resource.data.seq + 1;
     }
 
+    // Phiếu chờ chuyển khoản tại quầy (L5), id = payment_ref "MEOW" + ddMMyyHHmmss.
+    // NV/admin mở khi hiện QR, hủy khi bấm Hủy. Worker (service account) đánh
+    // dấu `paid` khi SePay báo tiền về đúng số tiền → hộp QR tự xác nhận.
+    match /in_store_payments/{ref} {
+      allow read: if isSeller();
+      allow create: if isSeller() && ref.matches('MEOW[0-9]{12}')
+        && request.resource.data.keys().hasOnly(['amount', 'status', 'seller', 'created_at'])
+        && request.resource.data.amount is int
+        && request.resource.data.amount > 0
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.seller.id == request.auth.uid
+        && request.resource.data.created_at == request.time;
+      allow update: if isSeller()
+        && resource.data.status == 'waiting'
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.cancelled_at == request.time
+        && onlyChanges(['status', 'cancelled_at']);
+      allow delete: if false;
+    }
+
     // ---- Đơn online: NV/admin xử lý (bước 7, mục 4 kế hoạch online) ----
     // Mỗi lần đổi trạng thái thêm đúng 1 dòng status_history do chính người bấm.
     function historyAppended() {

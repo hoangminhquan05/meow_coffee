@@ -9,6 +9,7 @@ class FsCollections {
   static const tables = 'tables';
   static const orders = 'orders';
   static const counters = 'counters';
+  static const inStorePayments = 'in_store_payments'; // phiếu chờ QR tại quầy (L5)
   static const settings = 'settings';
   static const carts = 'carts';
   static const shipperStatus = 'shipper_status';

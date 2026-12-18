@@ -1,5 +1,7 @@
 // POST /webhooks/sepay – SePay báo có tiền vào tài khoản của quán (bước 6).
 // Khớp đúng mã đơn + đủ tiền + đơn còn "Chờ thanh toán" → đơn sang "Chờ xác nhận".
+// QR bán tại quầy (nội dung "MEOW…"): đúng số tiền + phiếu còn chờ → phiếu sang
+// `paid`, hộp QR trên máy bán tự tạo đơn (L5).
 // Mọi trường hợp khác → payment_transactions.status = needs_review cho admin (O6).
 // https://docs.sepay.vn/tich-hop-webhooks.html
 import { encodeFields, encodeValue, Firestore, Ts, type FsWrite } from '../firebase/firestore';
@@ -47,12 +49,25 @@ export function extractOrderCode(...texts: (string | null | undefined)[]): strin
   return null;
 }
 
+/** payment_ref của QR bán tại quầy: "MEOW" + ddMMyyHHmmss. */
+export function extractInStoreRef(...texts: (string | null | undefined)[]): string | null {
+  for (const t of texts) {
+    if (!t) continue;
+    const m = /MEOW\s?(\d{12})(?!\d)/i.exec(t);
+    if (m) return `MEOW${m[1]}`;
+  }
+  return null;
+}
+
 export type ReviewReason =
   | 'no_code'
   | 'order_not_found'
   | 'not_vietqr'
   | 'not_awaiting'
-  | 'amount_mismatch';
+  | 'amount_mismatch'
+  | 'in_store_not_found'
+  | 'in_store_cancelled'
+  | 'in_store_paid';
 
 export const REVIEW_REASON_TEXT: Record<ReviewReason, string> = {
   no_code: 'Nội dung chuyển khoản không có mã đơn',
@@ -60,6 +75,9 @@ export const REVIEW_REASON_TEXT: Record<ReviewReason, string> = {
   not_vietqr: 'Đơn không chọn thanh toán VietQR',
   not_awaiting: 'Đơn không còn chờ thanh toán (đã hủy / đã trả)',
   amount_mismatch: 'Số tiền chuyển không khớp tổng đơn',
+  in_store_not_found: 'Không tìm thấy mã QR tại quầy theo nội dung',
+  in_store_cancelled: 'Mã QR tại quầy đã bị hủy ở máy bán (khách vẫn chuyển tiền)',
+  in_store_paid: 'Mã QR tại quầy này đã nhận tiền trước đó',
 };
 
 /** Quyết định khớp đơn (thuần, để test). */
@@ -78,9 +96,22 @@ export function decideMatch(
   return { ok: true };
 }
 
+/** Khớp phiếu chờ QR tại quầy `in_store_payments/{ref}` (thuần, để test). */
+export function decideInStore(
+  payment: Record<string, unknown> | null,
+  amount: number,
+): { ok: true } | { ok: false; reason: ReviewReason } {
+  if (!payment) return { ok: false, reason: 'in_store_not_found' };
+  if (payment.status === 'cancelled') return { ok: false, reason: 'in_store_cancelled' };
+  if (payment.status !== 'waiting') return { ok: false, reason: 'in_store_paid' };
+  if (Number(payment.amount) !== amount) return { ok: false, reason: 'amount_mismatch' };
+  return { ok: true };
+}
+
 export interface SepayResult {
   result: 'ignored' | 'duplicate' | 'matched' | 'needs_review';
   order_code?: string;
+  payment_ref?: string;
 }
 
 export async function handleSepayWebhook(
@@ -94,16 +125,25 @@ export async function handleSepayWebhook(
 
   const amount = Math.round(Number(payload.transferAmount ?? 0));
   const code = extractOrderCode(payload.code, payload.content, payload.description);
+  const ref = code ? null : extractInStoreRef(payload.code, payload.content, payload.description);
   const txPath = `payment_transactions/sepay_${payload.id}`;
   const order = code ? (await db.findWhere('orders', 'order_code', code, 1))[0] ?? null : null;
 
   return db.runTransaction<SepayResult>(async (tx) => {
     // Chống xử lý trùng: SePay có thể gửi lại cùng một giao dịch.
     if (await db.get(txPath, tx)) {
-      return { writes: [], result: { result: 'duplicate', order_code: code ?? undefined } };
+      return {
+        writes: [],
+        result: { result: 'duplicate', order_code: code ?? undefined, payment_ref: ref ?? undefined },
+      };
     }
     const fresh = order ? await db.get(`orders/${order.id}`, tx) : null;
-    const decision = code ? decideMatch(fresh?.data ?? null, amount) : { ok: false as const, reason: 'no_code' as const };
+    const payment = ref ? await db.get(`in_store_payments/${ref}`, tx) : null;
+    const decision = code
+      ? decideMatch(fresh?.data ?? null, amount)
+      : ref
+        ? decideInStore(payment?.data ?? null, amount)
+        : { ok: false as const, reason: 'no_code' as const };
 
     const txRecord: Record<string, unknown> = {
       provider: 'sepay',
@@ -116,6 +156,7 @@ export async function handleSepayWebhook(
       transaction_date: payload.transactionDate ?? '',
       order_code: code,
       order_id: fresh?.id ?? null,
+      payment_ref: ref,
       status: decision.ok ? 'matched' : 'needs_review',
       reason: decision.ok ? null : decision.reason,
       reason_text: decision.ok ? null : REVIEW_REASON_TEXT[decision.reason],
@@ -155,11 +196,23 @@ export async function handleSepayWebhook(
         ],
       });
     }
+    if (decision.ok && payment) {
+      writes.push({
+        update: {
+          name: payment.name,
+          fields: encodeFields({ status: 'paid', paid_amount: amount, tx_id: `sepay_${payload.id}` }),
+        },
+        updateMask: { fieldPaths: ['status', 'paid_amount', 'tx_id'] },
+        currentDocument: { updateTime: payment.updateTime },
+        updateTransforms: [{ fieldPath: 'paid_at', setToServerValue: 'REQUEST_TIME' }],
+      });
+    }
     return {
       writes,
       result: {
         result: decision.ok ? ('matched' as const) : ('needs_review' as const),
         order_code: code ?? undefined,
+        payment_ref: ref ?? undefined,
       },
     };
   });

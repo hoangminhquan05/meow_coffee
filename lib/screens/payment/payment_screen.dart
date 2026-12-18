@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +10,7 @@ import '../../models/table_model.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../providers/shop_settings_provider.dart';
+import '../../services/in_store_payment_service.dart';
 import '../../services/invoice_pdf_service.dart';
 import '../../services/order_service.dart';
 import '../../services/table_service.dart';
@@ -204,6 +207,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
       return false;
     }
+    // Phiếu chờ để SePay tự xác nhận; lỗi thì vẫn bấm tay "Đã nhận tiền" được.
+    final seller = context.read<SessionProvider>().personRef;
+    InStorePaymentService.open(ref, total, seller).catchError((Object e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Không bật được tự xác nhận ($e). Kiểm tra app ngân hàng rồi bấm "Đã nhận tiền".',
+          ),
+        ),
+      );
+    });
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -512,6 +527,7 @@ Future<void> exportInvoicePdf(BuildContext context, Order order) async {
 }
 
 /// Dialog VietQR (L5). Ảnh QR lỗi → báo lỗi + "Thử lại", không dùng ảnh tĩnh.
+/// SePay báo tiền về đúng số tiền → tự đóng như bấm "Đã nhận tiền".
 class _VietQrDialog extends StatefulWidget {
   final String qrUrl;
   final int total;
@@ -529,6 +545,48 @@ class _VietQrDialog extends StatefulWidget {
 
 class _VietQrDialogState extends State<_VietQrDialog> {
   bool _qrLoaded = false;
+  bool _cancelling = false;
+  bool _closed = false;
+  StreamSubscription<bool>? _paidSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _paidSub = InStorePaymentService.watchPaid(widget.paymentRef).listen(
+      (paid) {
+        if (paid) _close(true);
+      },
+      onError: (Object _) {}, // mất kết nối → vẫn bấm tay được
+    );
+  }
+
+  @override
+  void dispose() {
+    _paidSub?.cancel();
+    super.dispose();
+  }
+
+  void _close(bool received) {
+    if (_closed || !mounted) return;
+    _closed = true;
+    Navigator.pop(context, received);
+  }
+
+  Future<void> _cancel() async {
+    setState(() => _cancelling = true);
+    var paid = false;
+    try {
+      paid = await InStorePaymentService.cancel(widget.paymentRef);
+    } catch (_) {
+      // Không hủy được phiếu (mất mạng) → vẫn đóng, không tạo đơn.
+    }
+    if (paid && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Khách đã chuyển tiền xong nên đơn vẫn được tạo.')),
+      );
+    }
+    _close(paid);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -586,9 +644,27 @@ class _VietQrDialogState extends State<_VietQrDialog> {
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 13, color: AppColors.muted),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 10),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 12,
+                  height: 12,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Đang chờ tiền về. Đúng số tiền thì máy tự xác nhận.',
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
             const Text(
-              'Kiểm tra app ngân hàng của quán thấy tiền về đúng số tiền rồi mới bấm "Đã nhận tiền".',
+              'Chờ lâu thì kiểm tra app ngân hàng của quán, thấy tiền về đúng số tiền rồi bấm "Đã nhận tiền".',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: AppColors.mutedLight),
             ),
@@ -596,14 +672,13 @@ class _VietQrDialogState extends State<_VietQrDialog> {
             MeowPrimaryButton(
               label: 'Đã nhận tiền',
               height: 48,
-              onPressed:
-                  _qrLoaded ? () => Navigator.pop(context, true) : null,
+              onPressed: _qrLoaded && !_cancelling ? () => _close(true) : null,
             ),
             const SizedBox(height: 10),
             MeowSecondaryButton(
               label: 'Hủy',
               height: 46,
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: _cancelling ? null : _cancel,
             ),
           ],
         ),
