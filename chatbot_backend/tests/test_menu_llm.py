@@ -48,6 +48,17 @@ class FakeFirebase:
         return self.shop_ref
 
 
+def test_watch_groups_fruit_tea_until_the_category_exists():
+    """Firestore chưa tách danh mục → bot tự xếp; tách rồi → theo đúng Firestore."""
+    fb, menu = FakeFirebase(), Menu()
+    watch(menu, fb)
+    peach, artichoke = {"name": "Trà đào", "category": "Trà", "ingredients": ["Đào"]}, {"name": "Trà Atiso", "category": "Trà", "ingredients": ["Hoa Atiso", "chanh"]}
+    fb.products_ref.push([FakeDoc("1", peach), FakeDoc("2", artichoke)])
+    assert [p["category"] for p in menu.products()] == ["Trà trái cây", "Trà"]
+    fb.products_ref.push([FakeDoc("1", peach), FakeDoc("2", {**artichoke, "category": "Trà trái cây"})])
+    assert [p["category"] for p in menu.products()] == ["Trà", "Trà trái cây"]
+
+
 def test_watch_updates_menu():
     fb, menu = FakeFirebase(), Menu()
     watches = watch(menu, fb)

@@ -8,6 +8,7 @@ SIZE_ORDER = ("S", "M", "L", "default")
 MAX_LISTED = 6
 
 HANDOFF = "Câu này nhân viên sẽ hỗ trợ bạn tốt hơn. Bạn bấm \"Chat với nhân viên\" nhé."
+HEALTH_TOO = "Còn uống có hợp với sức khỏe không thì bạn bấm \"Chat với nhân viên\" để hỏi kỹ hơn nhé."  # nối sau phần đã tra được
 CLARIFY = ("Dạ, bạn nói rõ giúp mình món nào và muốn hỏi gì (giá, size, thành phần, "
            "nóng/đá, còn bán không) nhé.")
 GREET = ("Dạ, Meow Coffee rất vui được hỗ trợ bạn! Bạn cần hỏi giá, size, thành phần, "
@@ -116,11 +117,28 @@ def _faq(topic: str, shop: dict) -> tuple[str, str]:
     return "handoff", f"Dạ, quán chưa cập nhật thông tin này. {HANDOFF}"
 
 
+def missing(name: str, products: list[dict]) -> str:
+    """Không có món khách gọi: nói rõ, rồi giới thiệu món có tên gần nhất kèm giá thật."""
+    near = catalog.nearest(name, products)
+    if not near:
+        return f"Dạ, quán không có món \"{name}\". Bạn xem lại tên món giúp mình nhé."
+
+    def priced(p: dict) -> str:
+        price = p.get("price") or {}
+        sizes = _sizes(price)
+        if not sizes:
+            return p["name"]
+        if len(near) > 1 or sizes == ["default"]:
+            return f"{p['name']} ({'từ ' if len(sizes) > 1 else ''}{money(min(price[s] for s in sizes))})"
+        return f"{p['name']} ({', '.join(f'{s} {money(price[s])}' for s in sizes)})"
+    return f"Dạ, quán không có đúng món \"{name}\". Gần nhất trong menu có {', '.join(map(priced, near))}, bạn xem thử nhé."
+
+
 def _find(name: str, menu: Menu) -> tuple[dict | None, tuple[str, str] | None]:
     """(món, None) khi chắc chắn một món; (None, câu trả lời) khi không thấy / mơ hồ."""
     found = catalog.match(name, menu.products())
     if not found:
-        return None, ("reply", f"Dạ, quán không có món \"{name}\". Bạn xem lại tên món giúp mình nhé.")
+        return None, ("reply", missing(name, menu.products()))
     if len(found) > 1:
         return None, ("clarify", f"Bạn muốn hỏi món nào: {_names(found)}?")
     return found[0], None
@@ -136,6 +154,19 @@ def taste(name: str, menu: Menu) -> tuple[str, str]:
         return "handoff", (f"Dạ, quán chưa cập nhật vị của {p['name']}. "
                            "Bạn chat với nhân viên để được hỗ trợ nhé.")
     return "reply", f"Dạ, {p['name']} có vị {', '.join(words)} ạ."
+
+
+def sour_and_stock(name: str, menu: Menu) -> tuple[str, str]:
+    """"tra dao co chua": có vị chua không, và còn bán không."""
+    p, other = _find(name, menu)
+    if p is None:
+        return other
+    words = tastes.labels(p)
+    stock = "Món hiện đang tạm hết ạ." if p.get("is_available") is False else "Món vẫn đang bán ạ."
+    if not words:
+        return "handoff", f"Dạ, quán chưa cập nhật vị của {p['name']}. {stock} Bạn chat với nhân viên để được hỗ trợ nhé."
+    sour = "có vị chua ạ." if "chua" in words else f"không có vị chua, món có vị {', '.join(words)} ạ."
+    return "reply", f"Dạ, {p['name']} {sour} {stock}"
 
 
 def answer(intent: Intent, menu: Menu) -> tuple[str, str]:

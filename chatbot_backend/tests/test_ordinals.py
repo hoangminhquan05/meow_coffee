@@ -8,6 +8,7 @@ from test_main_tools import call, make, send  # noqa: F401 — fixture make
 from app import answers, catalog
 from app.catalog import normalize
 from app.debug_log import DebugLog
+from app.llm import Decision
 from app.ordinals import LAST, parse, pick
 
 
@@ -82,6 +83,17 @@ def test_second_card_end_to_end_without_the_model(make, tmp_path):  # noqa: F811
     rows = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
     assert [r["chon_so"] for r in rows] == [False, True, True, True, True]
     assert rows[1]["giay_goi_1"] is None and rows[1]["cong_cu"][0]["tham_so"]["ten"] == cards[1]["name"]
+
+
+def test_model_keeps_its_own_dishes_after_the_cards(make):  # noqa: F811
+    """28/12/2026: "thứ 2" là ngày hoặc khách hỏi hai món → code không đổi món model đã tra đúng."""
+    client, llm = make(call("goi_y", nong_da="da"))
+    with client:
+        names = [c["name"] for c in send(client, "gợi ý món mát", location_skipped=True)["tabs"]["personal"]]
+        for message, dishes in ((f"Thứ 2 này {names[0]} giá bao nhiêu?", names[:1]), ("ly thứ 2 với ly thứ 3 khác nhau chỗ nào em", names[1:3])):
+            llm.steps[:] = [Decision(calls=tuple(call("tra_mon", ten=n, hoi="gia").calls[0] for n in dishes))]
+            text = send(client, message)["text"]
+            assert [n for n in names if n in text] == dishes, text
 
 
 def test_pick_works_after_cheaper_had_nothing_left(make):  # noqa: F811

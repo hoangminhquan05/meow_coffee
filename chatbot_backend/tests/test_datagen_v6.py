@@ -24,7 +24,8 @@ def final(row):
     return [c["function"] for c in row["messages"][-1].get("tool_calls") or []]
 
 
-def test_committed_dataset_passes_checks(products):
+def test_committed_dataset_passes_checks(products, monkeypatch):
+    monkeypatch.setattr("app.recommend.in_tea", lambda p, words: None)  # lúc sinh dữ liệu "trà" còn tính cả trà sữa (đổi 27/12/2026)
     assert build_v6.check(ROWS, products) == []
     assert json.loads((build_v6.OUT / "tools.json").read_text(encoding="utf-8")) == tools.TOOLS_V2
     count = {g: sum(r["group"] == g for r in ROWS["train"]) for g in build_v6.TARGETS}

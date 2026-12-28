@@ -182,7 +182,7 @@ def _tra_mon(a: TraMon, menu: Menu) -> tuple[str, str]:
     for field in ("price", "temperature", "ingredients"):
         st, text = answers.answer(Intent(action="search_menu", query=a.ten, field=field, size=a.size,
                                          temp=temp if field == "price" else None), menu)
-        if st == "clarify" or (field == "price" and "không có món" in text):
+        if st == "clarify" or (field == "price" and text.startswith("Dạ, quán không có")):
             return st, text  # không thấy món / nhiều món trùng tên → hỏi lại 1 lần, không lặp 3 câu
         status = "handoff" if st == "handoff" else status
         parts.append(text)
@@ -192,7 +192,7 @@ def _tra_mon(a: TraMon, menu: Menu) -> tuple[str, str]:
 def join(texts: list[str]) -> str:
     """Nối nhiều câu trả lời mẫu: chỉ câu đầu giữ "Dạ, "."""
     out = []
-    for i, t in enumerate(texts):
+    for i, t in enumerate(dict.fromkeys(texts)):  # hỏi hai điều về cùng món không có → nói một lần
         t = t.strip()
         if i and t.startswith("Dạ, "):
             t = t[4:5].upper() + t[5:]
@@ -208,8 +208,6 @@ MAX_REPLY = 200
 _MENU_WORDS = re.compile(r"(?<!\w)(tra|ca phe|cafe|coffee|cf|sua|cacao|matcha|bac xiu|latte|cappuccino|"
                          r"espresso|flan|tran chau|dong|nghin|ngan|k|mo cua|dong cua|"
                          r"caffeine|cafein|nhan vien|ship|giao hang|phi giao)(?!\w)")  # "chuyển nhân viên" mà không gọi công cụ = nói dối
-BAD_CALL = ("Dạ, mình chưa hiểu ý bạn. Bạn nói rõ giúp mình nhé, ví dụ: \"bạc xỉu giá bao nhiêu\", "
-            "\"gợi ý món đá dưới 30k\".")
 _DIGIT = re.compile(r"\d")
 
 

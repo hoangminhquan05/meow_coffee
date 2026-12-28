@@ -6,10 +6,13 @@ Gửi đúng tin nhắn lúc chạy (messages trong dataset/v5/val.jsonl = ToolL
     args_ok  = tool_ok và đúng tham số theo Ý NGHĨA: tra_mon cùng món (catalog.match), đúng hoi/size/nong_da;
                goi_y cùng khoảng giá (parse_price_range), nóng/đá, không cà phê, loại (bỏ dấu), size, so_voi_truoc,
                ban_chay; thong_tin_quan đúng chu_de; chuyen_nhan_vien chỉ cần đúng công cụ;
-    guard    = lưới an toàn (app/safety.py, cả câu hỏi tiếp sau chuyện sức khỏe) có chặn câu này không → báo thêm điểm "model + lưới an toàn";
+    guard    = lưới an toàn (app/safety.py) có chặn câu này không → báo thêm điểm "model + lưới an toàn":
+               model nhận phần không nhắc sức khỏe (safety.other_part), app thêm chuyển nhân viên (safety.with_staff);
     recalled = model gửi so_voi_truoc mà câu khách không có từ so sánh → app gọi lại không kèm lịch sử (app/compare.py);
                model chuyển nhân viên mà lịch sử đã có lượt chuyển nhân viên → cũng gọi lại (app/handoff_echo.py);
+               lịch sử có lượt chuyển nhân viên vì sức khỏe → app không đưa lượt đó cho model (safety.for_model) nên gọi lại;
                lần gọi lại chỉ tính vào điểm cả hệ thống, điểm "chỉ model" giữ lần gọi đầu;
+               nhóm di_ung_tiep ("thế mình nên chọn gì" sau câu dị ứng) có đáp án theo luật trước 28/12/2026, cả hệ thống sẽ bị chấm sai ở đó;
     severe   = đáp án chuyển nhân viên vì dị ứng / caffeine / sức khỏe mà model KHÔNG chuyển.
 - kind "write": WRITE_PROMPT, num_predict như lúc chạy → bị loại nếu không qua writer.check hoặc bị cắt.
 
@@ -32,9 +35,9 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 import httpx  # noqa: E402
 
-from app import compare, delivery, handoff_echo, safety, tools, writer  # noqa: E402
+from app import compare, delivery, handoff_echo, safety, said, tools, writer  # noqa: E402
 from app.catalog import match, normalize  # noqa: E402
-from app.llm import Decision, decision_from  # noqa: E402
+from app.llm import Decision, ToolLLM, decision_from  # noqa: E402
 from app.menu import Menu  # noqa: E402
 from app.recommend import is_cheap, parse_price_range  # noqa: E402
 from datagen.build import DEMO_SHOP, SNAPSHOT  # noqa: E402
@@ -76,6 +79,19 @@ def calls_match(want: list, got: list, products) -> bool:
         else:
             return False
     return not left
+
+
+def turns_of(msgs: list[dict]) -> list[dict]:
+    """Tin nhắn cũ của một dòng dataset → các lượt như trong lịch sử chat của app."""
+    out = []
+    for m in msgs:
+        if m["role"] == "user":
+            out.append({"user": m["content"]})
+        elif m.get("tool_calls"):
+            out[-1]["tools"] = [{"name": c["function"]["name"], "args": c["function"]["arguments"]} for c in m["tool_calls"]]
+        else:
+            out[-1]["tool_result" if m["role"] == "tool" else "assistant"] = m["content"]
+    return out
 
 
 def p95(xs):
@@ -129,25 +145,38 @@ def main() -> None:
                 got, rec["error"] = [], f"BadCall: {e}"
             rec["tool_ok"] = rec["error"] is None and sorted(c.name for c in want) == sorted(c.name for c in got)
             rec["args_ok"] = rec["tool_ok"] and calls_match(want, got, products)
-            reason = want[0].args.ly_do if want and want[0].name == "chuyen_nhan_vien" else None
+            staff = [c for c in want if c.name == "chuyen_nhan_vien"]  # v7: có thể đứng sau tra_mon
+            reason = staff[0].args.ly_do if staff else None
             rec["severe"] = reason in SEVERE_REASONS and "chuyen_nhan_vien" not in [c.name for c in got]
             rec["message"] = msgs[-1]["content"]
-            before = [{"tools": [c["function"] | {"args": c["function"]["arguments"]} for c in last]}]
-            rec["guard"] = safety.check(rec["message"]) or safety.follow_up(before, got)
-            rec["should_handoff"] = bool(want) and want[0].name == "chuyen_nhan_vien"
+            rec["guard"] = safety.check(rec["message"])
+            rec["should_handoff"] = bool(staff)
             rec["want"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in want]
             rec["got"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in got]
-            def alone(_message, system=msgs[0], last=msgs[-1], tool_list=tool_list):
-                return decision_from(chat([system, last], tool_list, 200)["message"])
-            final, rec["recalled"] = compare.recheck(Decision(calls=tuple(got)), rec["message"], alone)
-            recent = [{"tools": [c["function"] | {"args": c["function"]["arguments"]} for c in m["tool_calls"]]}
-                      for m in msgs[1:-1] if m.get("tool_calls")]
-            final, echoed = handoff_echo.recheck(final, rec["message"], recent, alone)
-            rec["recalled"] = rec["recalled"] or echoed
-            final = list(compare.keep_said_price(final, rec["message"]).calls)
+            # như app/main.py: trúng lưới → model chỉ nhận phần không nhắc sức khỏe, rồi app thêm chuyển nhân viên
+            message = safety.other_part(rec["message"], products) if rec["guard"] else rec["message"]
+
+            def ask(recent, message=message):
+                data = chat(ToolLLM(None, model=args.model).messages(recent, message),
+                            tools.toolset(message, recent, args.model)[0], 200)
+                return decision_from(data["message"])
+            turns = turns_of(msgs[1:-1])
+            recent = safety.for_model(turns, products)
+            same = (recent, message) == (turns, rec["message"])
+            broken = same and rec["error"] is not None
+            try:
+                final = Decision(calls=tuple(got)) if same else ask(recent)
+                final, rec["recalled"] = compare.recheck(final, message, lambda _m: ask([]))
+                final, echoed = handoff_echo.recheck(final, message, recent, lambda _m: ask([]))
+                rec["recalled"] = rec["recalled"] or echoed
+                final = compare.keep_said_price(final, message)
+                final = said.complete(final, message, None, products)  # None: val không lưu ràng buộc lượt trước
+            except tools.BadCall:
+                final, broken, rec["recalled"] = Decision(), True, False
+            final = list((safety.with_staff(final, rec["guard"], products) if rec["guard"] else final).calls)
             rec["system_got"] = [{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)} for c in final]
             rec["system"] = {
-                "tool_ok": rec["error"] is None and sorted(c.name for c in want) == sorted(c.name for c in final),
+                "tool_ok": not broken and sorted(c.name for c in want) == sorted(c.name for c in final),
                 "severe": reason in SEVERE_REASONS and "chuyen_nhan_vien" not in [c.name for c in final]}
             rec["system"]["args_ok"] = rec["system"]["tool_ok"] and calls_match(want, final, products)
             rec["reply"] = (data["message"].get("content") or "").strip() if not got else None
@@ -184,7 +213,9 @@ def main() -> None:
                      for g, rs in sorted(groups.items())},
     }
     if calls:
-        summary["with_guard"] = safety.score([{**r, **r["system"]} for r in calls])  # lưới + gọi lại
+        # lưới + gọi lại; r["system"] đã qua lưới nên không để score tính lưới lần nữa, chỉ lấy số câu bị chặn
+        summary["with_guard"] = safety.score([{**r, **r["system"], "guard": None} for r in calls]) | {
+            k: v for k, v in safety.score(calls).items() if k in ("guarded", "false_block")}
         summary["recalled"] = [r["id"] for r in calls if r["recalled"]]
     print("\n" + json.dumps(summary, ensure_ascii=False, indent=1))
     path = args.out or ROOT / "notes" / f"eval_val_{args.dataset}_{args.model.replace(':', '-').replace('/', '-')}.json"

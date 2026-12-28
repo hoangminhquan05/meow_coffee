@@ -14,9 +14,11 @@ from fastapi.testclient import TestClient
 from app.answers import money
 from app.history import MemoryHistory
 from fake_llm import FakeLLM
+from app.llm import Decision
 from app.main import ASK_LOCATION, Deps, create_app
 from app.pending import PendingIntents
 from app.recommend import Weather
+from app.tools import parse_call
 
 TOKENS = {"token-A": "uid-A", "token-B": "uid-B"}
 
@@ -116,6 +118,15 @@ def test_missing_location_asks_and_saves_nothing(setup):
         assert r["pending_id"] and r["id"] is None and "tabs" not in r
         assert items(client) == []
         assert deps.weather.calls == [] and deps.purchases.calls == []
+
+
+@pytest.mark.parametrize("args", [{"loai": "bánh ngọt"}, {"gia": "rẻ"}, {"gia": "đắt nhất"}])
+def test_no_location_question_when_weather_cannot_help(setup, args):
+    """Khách thử 27/12/2026: hỏi món rẻ nhất, hỏi món quán không có mà bị hỏi vị trí."""
+    client, deps = setup()
+    deps.llm.decide = lambda history, message: Decision(calls=(parse_call("goi_y", args),))
+    with client:
+        assert send(client)["status"] == "recommend"
 
 
 def test_resend_with_pending_id_skips_model(setup):
@@ -328,14 +339,15 @@ def test_source_failure_still_recommends(setup, ids):
 
 
 def test_purchases_read_for_token_uid_only(setup, ids):
-    client, deps = setup(weather=FakeWeather(Weather(26)))  # 26 °C trung lập: chỉ lịch sử mua đổi thứ tự
+    client, deps = setup(weather=FakeWeather(Weather(26)),  # 26 °C trung lập: chỉ lịch sử mua đổi thứ tự
+                         popular=FakePopular({ids["Trà sữa hạt dẻ"]: 90, ids["Lục trà dưa lưới"]: 40, ids["Trà mãng cầu"]: 30}))
     with client:
         a = send(client, location=LOC)
         b = send(client, headers=B, location=LOC)
         assert deps.purchases.calls == ["uid-A", "uid-B"]
         assert names(a["tabs"]["personal"])[0] == "Trà mãng cầu"
         assert a["tabs"]["personal"][0]["reason"].startswith("bạn hay gọi món này")
-        assert names(b["tabs"]["personal"])[0] == "Trà sữa hạt dẻ"  # B chưa mua → theo số ly bán
+        assert names(b["tabs"]["personal"])[0] == "Lục trà dưa lưới"  # B chưa mua → theo số ly bán ("trà" không tính trà sữa)
         assert all("bạn hay gọi" not in i["reason"] for i in b["tabs"]["personal"])
 
 

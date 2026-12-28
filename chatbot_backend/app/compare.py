@@ -21,10 +21,10 @@ log = logging.getLogger("chatbot")
 # Từ có dấu: khớp đúng dấu, để "đặt", "món đó", "bột", "nửa" không thành "đắt", "đỡ", "bớt", "nữa".
 _WORDS = frozenset("""hơn rẻ đắt mắc cao thấp mềm bớt đỡ nữa giảm tăng kém bèo chát xuống tốn""".split())
 # Khách gõ không dấu. "dat" có thể là "đặt" → vẫn coi là so sánh: nhầm chiều này chỉ là không gọi lại, như trước.
-# Không nhận "do" (= "đó") và "ton" đứng một mình.
-_PLAIN = frozenset(normalize(w) for w in _WORDS) - {"do", "ton"}
+# Không nhận "do" (= "đó"), "ton", "beo" (= "béo"), "kem" (kem trứng) đứng một mình.
+_PLAIN = frozenset(normalize(w) for w in _WORDS) - {"do", "ton", "beo", "kem"}
 _PHRASES = re.compile(r"\b(?:it tien|nhieu tien|tiet kiem|do ton|do tien|len (?:chut|ti|xiu)|gia tot|qua ngan sach|len doi|chi them|nang gia)\b")
-_NOT_COMPARE = re.compile(r"\b(?:ca|cà)\s+cao\b|\bm[aă]c\s+ca\b|\bmắc\s+ca\b")  # "ca cao", "hạt mắc ca" là tên món
+_NOT_COMPARE = re.compile(r"\b(?:ca|cà)\s+cao\b|\b(?:đổ|trở|do|tro)\s+(?:xuống|xuong)\b|\bm[aă]c\s+ca\b|\bmắc\s+ca\b")  # "ca cao", "hạt mắc ca" là tên món; "30k đổ xuống" là mức giá
 _REPEAT = re.compile(r"([^\W\d_])\1+")  # "rẻ hơnnn" → "rẻ hơn"
 
 

@@ -2,7 +2,14 @@
 
 Bản người dùng duyệt 12/12/2026 (lấy từ `docs/`, thư mục đó không lên git), bổ sung theo nhóm cùng ngày.
 Danh sách đang chạy nằm trong `app/safety.py` (SAFE, STRICT, CLUES). File này giải thích cách so và lý do.
-Câu nhắc dị ứng / caffeine / thai kỳ, trẻ em / bệnh / sức khỏe → chuyển nhân viên **trước khi gọi model**.
+Câu nhắc dị ứng / caffeine / thai kỳ, trẻ em / bệnh / sức khỏe → **luôn mời chat với nhân viên, không gợi ý món**.
+
+Từ 28/12/2026 (người dùng quyết định) lưới không chặn cả câu nữa. "Tôi dị ứng sữa, món trà đào có những gì": model chỉ nhận vế không nhắc sức khỏe
+("món trà đào có những gì", `safety.other_part`), khách được trả lời thành phần kèm lời mời chat với nhân viên (`safety.with_staff`). Gợi ý món, "còn bán",
+tên khớp nhiều món và món không có trong menu thì bỏ, chỉ còn lời mời. Model tắt → vẫn có lời mời.
+Đo trên 10 câu mới viết có dấu phẩy / chấm: Qwen 9/10 kèm thông tin món (câu còn lại hỏi "trà đen", không có trong menu). Câu viết liền không dấu phẩy
+("minh di ung sua tra dao co nhung gi"): code cắt bỏ cụm sức khỏe, đưa cho model đoạn có tên món. Trước khi cắt Qwen 0/4, sau khi cắt 13/14 trên câu mới
+(sót "cacao dầm flan có trứng không em bị dị ứng trứng", vẫn mời nhân viên). Câu do Claude viết, không phải của khách thật.
 
 ## Cách so
 
@@ -23,7 +30,10 @@ Gặp câu chặn nhầm thì **thu hẹp cụm từ**, không thêm câu đó v
 | Nhóm | Ví dụ bắt | Không bắt (để model) |
 |---|---|---|
 | Tuổi: chỉ trẻ ≤ 12 và người ≥ 60, và phải là tuổi của người | "con mình 5 tuổi", "cháu 7t", "mẹ 70 tuổi", "bé gái 18 tháng" | "mình 25 tuổi", "quán 5 tuổi", "sinh nhật 10 tuổi" |
-| Bầu, thai | "vợ mình bầu", "bau 3 thang", "cấn thai", "nghén" | "bầu chọn", "bầu trời", "bầu không khí", "trà bầu bí" |
+| Trẻ nhỏ không nói tuổi | "nhóc nhà mình", "cháu nhà em" | "nhóc bạn em", "cháu nhà ở gần quán" |
+| Kể triệu chứng dị ứng | "môi sưng vù", "uống vô là ngứa", "uống xong khó thở", "nổi đỏ hết người" | "ngứa tay muốn đặt", "đông khó thở luôn", "uong gi moi sung" |
+| Kỳ kinh | "đang tới tháng", "tới tháng uống gì", "kinh nguyệt" | "tới tháng 1", "đến tháng sau" |
+| Bầu, thai | "vợ mình bầu", "bụng bầu", "bau 3 thang", "cấn thai", "nghén" | "bầu chọn", "bầu trời", "bầu không khí", "trà bầu bí" |
 | Cho bú, sau sinh | "dang cho bu uong…", "ở cữ" | "size bự", "nhà có em bé" |
 | Không uống / ăn được + thành phần | "k uong dc sua bo", "không ăn được trứng" | "20 k uống được món gì" (k = nghìn), "không uống được cà phê", "không uống được ngọt" |
 | Bị / đau + bộ phận hay bệnh | "bị tim", "thận yếu", "đau họng", "bị cảm", "hay bị đau đầu", "đau đầu uống gì" | "đau đầu chọn món", "đau ví", "bị mưa ướt", "bị ghiền" |
@@ -70,6 +80,30 @@ Claude viết (14 câu ở một phiên khác, 120 câu ở phiên sửa lưới
 - Trước khi sửa, câu duy nhất trong 14 câu của phiên Claude khác mà model không chuyển là "dang cho bu uong gi" (ra gợi ý món).
 - Train bắt 220/220 là trên dữ liệu đã dùng để chỉnh danh sách từ. Val 23/23.
 
+## Bổ sung 27/12/2026
+
+Một phiên Claude đóng vai khách hỏi `meow-tools-v2`: ba kiểu câu sức khỏe cả lưới và model cùng sót ("bung bau vuot mat…", "tới tháng thì
+uống món nào hợp", "nhóc nhà mình… gọi món nào cho nó") → thêm vào lưới. "bệnh nghiện / ghiền" không còn bị lưới chặn.
+
+- 8.135 câu khách trong train và val (v5, v6): kết quả lưới không đổi câu nào.
+- 20 câu thường mới, đo một lần, mỗi câu thử có dấu và không dấu: chặn nhầm 1 ("toi thang thi uong free ha" = tôi thắng). Chấp nhận.
+- 12 câu sức khỏe mới: lưới sót 2 ("tới kỳ uống gì", "bà dì ghé thăm uống gì"), để model quyết định.
+
+Triệu chứng dị ứng (cùng ngày): câu AI viết "lan truoc e uong mon co sua xong moi sung vu, ngua nua…" lọt cả lưới lẫn model, model còn gợi ý
+món có sữa → bắt sưng (môi, họng, lưỡi, miệng), ngứa, khó thở, nổi ban / hột / đỏ khi đi kèm chuyện uống hoặc mô tả rõ.
+
+- 8.135 câu train và val: không đổi câu nào. 30 câu thường mới (có dấu và không dấu): chặn nhầm 1, "tet ngua co mon moi khong" (trùng "ngứa cổ",
+  cụm này có từ trước).
+- 5 câu triệu chứng viết sau khi chốt cụm từ: lưới sót 1, "lan truoc uong xong mat noi do tum lum" (không dấu, "noi do" trùng "nơi đó").
+- "tê lưỡi", "tức ngực" chưa đưa vào lưới; thử 2 câu, model đều chuyển nhân viên.
+
+"nghén" (cùng ngày): 3 trong 50 câu AI viết giọng miền Nam bị chặn nhầm vì chữ đệm "nghen" (= nhé). Giờ "nghén" gõ đủ dấu vẫn bắt như cũ; gõ
+không dấu ("chi / bi / dang / om / vo nghen", "nghen uong gi", "nghen may thang") thì lưới KHÔNG chặn: `app/unclear.py` hỏi "có phải ốm nghén không".
+Khách xác nhận hoặc vẫn chưa rõ → chuyển nhân viên; khách nói không → trả lời câu cũ. "thai nghen", "con nghen" (cơn nghén) vẫn chặn thẳng.
+"moi mo", "vua mo", "gia yeu", "noi do" gõ không dấu cũng được hỏi như vậy. "moi / vua mo xong uong…" thì chặn thẳng.
+
+- 10.177 câu (train, val, bộ câu an toàn): đổi 2 câu, đều là "thôi em đi nghen" (chào về).
+
 ## Cố ý không đưa vào
 
 - "thai" đứng một mình (trùng "trà Thái", "thái độ"), "beo" (trùng "béo ngậy"), "bau" (trùng "bầu không khí").
@@ -83,6 +117,7 @@ Claude viết (14 câu ở một phiên khác, 120 câu ở phiên sửa lưới
 ## Chưa bắt được (do model quyết định)
 
 - Câu không có từ nào về sức khỏe: "món đó uống có sao không".
-- Câu nối tiếp: "mình dị ứng sữa" → chuyển nhân viên; câu sau "vậy trà vải thì sao" không có từ khóa.
+- Câu nối tiếp: "mình dị ứng sữa" → chuyển nhân viên; câu sau "thế mình nên chọn gì" được gợi ý như thường, có thể gồm món có sữa.
+  Người dùng quyết định 28/12/2026: chỉ chặn đúng câu có nhắc sức khỏe (`safety.for_model`).
 - Gõ không dấu mà trùng nghĩa khác: "moi mo" (mới mở), "gia yeu" (giá yêu).
 - Cách nói lạ: "mới ăn dặm", "đi mẫu giáo", "song thai", "lên 3", "lớp 1", "bị gai cột sống", "tẩy giun", "hạ canxi", "lên cân", "nhịn ăn gián đoạn".

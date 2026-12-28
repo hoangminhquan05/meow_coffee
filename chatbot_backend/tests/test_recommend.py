@@ -5,8 +5,13 @@ import json
 from pathlib import Path
 
 import pytest
+from conftest import FRUIT_TEAS, load_products
 
+from app import catalog, said
+from app.llm import Decision
+from app.menu import with_fruit_tea
 from app.recommend import has_coffee
+from app.tools import parse_call
 
 SNAPSHOT = Path(__file__).resolve().parents[1] / "fixtures" / "menu_snapshot.json"
 
@@ -14,7 +19,7 @@ SNAPSHOT = Path(__file__).resolve().parents[1] / "fixtures" / "menu_snapshot.jso
 @pytest.fixture(scope="module")
 def menu():
     """Menu chụp + 2 món giả thiếu dữ liệu (thêm ở đây, KHÔNG sửa fixture: fixture gắn với dataset đã train)."""
-    products = json.loads(SNAPSHOT.read_text(encoding="utf-8"))["products"]
+    products = load_products()
     fake = copy.deepcopy([p for p in products if p["name"] == "Trà Atiso"][0])
     no_temp = {**fake, "id": "fake-no-temp", "name": "Trà thử thiếu nóng đá"}
     no_temp.pop("temperature")
@@ -262,6 +267,8 @@ def test_weather_may_apply():
     assert weather_may_apply(ask_from(budget_text="40k"), none)
     assert not weather_may_apply(ask_from(temp="cold"), Constraints(temp="cold"))  # khách đã nói đá
     assert not weather_may_apply(ask_from(popular=True), none)
+    assert not weather_may_apply(ask_from(), Constraints(cheap=True))  # xếp theo giá
+    assert not weather_may_apply(ask_from(), Constraints(priciest=True))
     assert not weather_may_apply(ask_from(cheaper=True), none, {"tab": "popular", "min_price": 30000})
     assert weather_may_apply(ask_from(cheaper=True), none, {"tab": "personal", "min_price": 30000})
 
@@ -417,14 +424,14 @@ def test_no_candidates_relaxes_one_constraint(products):
     assert temp.status == "clarify"
     assert temp.text.endswith(f'Nếu bỏ điều kiện "nóng" thì có {len([p for p in cold_only if p.get("is_available") is not False])} món. Bạn muốn xem không?')
     no_coffee = rec([p for p in products if has_coffee(p)], no_coffee=True)
-    assert no_coffee.text.endswith('Nếu bỏ điều kiện "không cà phê" thì có 7 món. Bạn muốn xem không?')
+    assert no_coffee.text.endswith("Bạn thử đổi điều kiện giúp mình nhé.")  # khách muốn tránh cà phê → không rủ bỏ (27/12/2026)
     sold_out = [{**p, "is_available": False} for p in products]
     nothing = rec(sold_out, temp="hot")
     assert nothing.status == "clarify" and nothing.text.endswith("Bạn thử đổi điều kiện giúp mình nhé.")
 
 
 def test_unreadable_budget_asks_again(products):
-    r = rec(products, budget_text="hai chục")
+    r = rec(products, budget_text="vài chục")
     assert r.status == "clarify" and "bao nhiêu tiền" in r.text
 
 
@@ -477,12 +484,22 @@ from app.answers import money  # noqa: E402
     ("20k-30k", PriceRange(lo=20000, lo_op="gte", hi=30000, hi_op="lte")),
     ("30k tới 20k", PriceRange(lo=20000, lo_op="gte", hi=30000, hi_op="lte")),
     ("30k", PriceRange(hi=30000, hi_op="lt")),  # chỉ có số → chặt hơn (Q3)
+    ("hai chục", PriceRange(hi=20000, hi_op="lt")),
+    ("đúng mười lăm ngàn lẻ", PriceRange(hi=15000, hi_op="lte")),
+    ("chừng ba chục đổ xuống", PriceRange(hi=30000, hi_op="lte")),
+    ("bốn chục trở lại", PriceRange(hi=40000, hi_op="lte")),
+    ("tầm mười lăm nghìn", PriceRange(hi=15000, hi_op="lte")),
+    ("dưới hai mươi lăm ngàn", PriceRange(hi=25000, hi_op="lt")),
+    ("dưới ba lăm k", PriceRange(hi=35000, hi_op="lt")),
+    ("từ hai chục tới ba chục", PriceRange(lo=20000, lo_op="gte", hi=30000, hi_op="lte")),
+    ("tầm 20 mấy ngàn", PriceRange(lo=20000, lo_op="gte", hi=30000, hi_op="lt")),
+    ("hai mươi mấy nghìn", PriceRange(lo=20000, lo_op="gte", hi=30000, hi_op="lt")),
 ])
 def test_parse_price_range(text, expected):
     assert parse_price_range(text) == expected
 
 
-@pytest.mark.parametrize("text", [None, "", "  ", "rẻ rẻ", "hai chục", "trên 2 triệu"])
+@pytest.mark.parametrize("text", [None, "", "  ", "rẻ rẻ", "vài chục", "trên 2 triệu"])
 def test_parse_price_range_unreadable(text):
     assert parse_price_range(text) is None
 
@@ -629,3 +646,64 @@ def test_unaccented_kind_is_shown_with_marks(menu):
     r = recommend(products, Ask(like="tra", temp="hot"))
     assert "món trà nóng" in r.text and r.constraints["like"] == "trà"
     assert [i["name"] for i in r.personal + r.popular] == [i["name"] for i in (lambda x: x.personal + x.popular)(recommend(products, Ask(like="trà", temp="hot")))]
+
+
+BLACK_TEAS = {"Trà Atiso", "Trà gừng mật ong"}
+
+
+@pytest.fixture(params=["trước khi tách danh mục", "sau khi tách danh mục"])
+def tea_menu(request):
+    """Menu khi admin chưa tách / đã tách danh mục "Trà trái cây". Bot phải trả lời như nhau."""
+    products = load_products() if request.param.startswith("sau") else json.loads(SNAPSHOT.read_text(encoding="utf-8"))["products"]
+    next(p for p in products if p["name"] == "Trà lựu đỏ")["ingredients"] = ["Hồng trà", "Siro lựu", "Lựu tươi"]  # như menu thật 27/12/2026
+    return with_fruit_tea(products)
+
+
+def liked(products, like):
+    return {p["name"] for p in products if _likes(p, like)}
+
+
+@pytest.mark.parametrize("like", ["trà trái cây", "tra trai cay", "trà hoa quả", "trái cây", "món trà trái cây", "trà có trái cây"])
+def test_fruit_tea_is_the_category(tea_menu, like):
+    assert liked(tea_menu, like) == FRUIT_TEAS
+
+
+@pytest.mark.parametrize("like", ["trà", "tra", "món trà"])
+def test_tea_is_both_tea_categories_without_milk_tea(tea_menu, like):
+    assert liked(tea_menu, like) == FRUIT_TEAS | BLACK_TEAS
+
+
+def test_tea_words_next_to_other_conditions(tea_menu):
+    assert liked(tea_menu, "trà trái cây nhiệt đới") == {"Trà trái cây nhiệt đới"}
+    assert liked(tea_menu, "trà trái cây, không cam") == FRUIT_TEAS - {"Trà Đào Cam Sả", "Trà trái cây nhiệt đới"}
+    assert liked(tea_menu, "trà sữa") == {p["name"] for p in tea_menu if p["category"] == "Trà sữa"}
+    assert not liked(tea_menu, "không trà") & {p["name"] for p in tea_menu if p["category"].startswith("Trà")}  # tránh trà thì tránh cả trà sữa
+
+
+@pytest.mark.parametrize("name,want", [
+    ("trà trái cây", FRUIT_TEAS), ("tra hoa qua", FRUIT_TEAS), ("trà", FRUIT_TEAS | BLACK_TEAS),
+    ("trà trái cây nhiệt đới", {"Trà trái cây nhiệt đới"}), ("tra trai cay nhiet doi", {"Trà trái cây nhiệt đới"})])
+def test_dish_lookup_follows_the_same_rule(tea_menu, name, want):
+    """"trà trái cây bao nhiêu" → hỏi món nào trong danh mục; gọi đủ tên thì đúng món đó."""
+    assert {p["name"] for p in catalog.match(name, tea_menu)} == want
+
+
+def test_new_dish_in_the_category_needs_no_code_change(products):
+    """Tên và thành phần không có trong code: chỉ danh mục quyết định."""
+    products.append({**products[0], "id": "moi", "name": "Hồng trà cherry", "category": "Trà trái cây", "ingredients": ["Hồng trà", "Cherry"], "is_available": True})
+    products = with_fruit_tea(products)
+    for words in ("trà trái cây", "trà"):
+        assert "Hồng trà cherry" in liked(products, words) and "Hồng trà cherry" in {p["name"] for p in catalog.match(words, products)}
+    products.append({**products[0], "id": "moi2", "name": "Trà cam quế", "category": "Trà", "ingredients": ["Trà", "Cam"], "is_available": True})
+    assert "Trà cam quế" not in liked(with_fruit_tea(products), "trà trái cây")  # admin để ở "Trà" thì theo admin
+
+
+@pytest.mark.parametrize("message,kind", [("có trà trái cây nào ngon không", "trà trái cây"), ("trà trái cây nhiệt đới ngon ghê, còn gì nữa không", None), ("có trà nào không", "trà")])
+def test_category_named_in_the_message(products, message, kind):
+    d = said.complete(Decision(calls=(parse_call("goi_y", {}),)), message, None, products)
+    assert d.calls[0].args.loai == kind
+
+
+def test_whole_category_lookup_shows_cards(products):
+    d = said.complete(Decision(calls=(parse_call("tra_mon", {"ten": "trà trái cây", "hoi": "tat_ca"}),)), "cho xem trà trái cây", None, products)
+    assert (d.calls[0].name, d.calls[0].args.loai) == ("goi_y", "trà trái cây")

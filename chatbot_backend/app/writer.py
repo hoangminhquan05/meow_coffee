@@ -54,6 +54,11 @@ def short_result(facts: dict) -> str:
     return f"Điều kiện: {facts['dieu_kien']}. Thẻ món: {dishes}."
 
 
+def not_found_facts(name: str, products: list[dict]) -> dict:
+    groups = sorted({p.get("category") for p in products if p.get("category")})
+    return {"khong_co_mon": name, "quan_co_cac_nhom": groups}
+
+
 def product_facts(p: dict) -> dict:
     """Một món trong menu → dữ kiện (giá mọi size, nóng/đá, thành phần, còn bán)."""
     price = p.get("price") or {}
@@ -66,11 +71,6 @@ def product_facts(p: dict) -> dict:
     if ingredients:
         out["thanh_phan"] = ingredients
     return out
-
-
-def not_found_facts(name: str, products: list[dict]) -> dict:
-    groups = sorted({p.get("category") for p in products if p.get("category")})
-    return {"khong_co_mon": name, "quan_co_cac_nhom": groups}
 
 
 # ---- kiểm tra câu model viết ----------------------------------------------------------------

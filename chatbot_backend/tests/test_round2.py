@@ -50,6 +50,18 @@ def test_cheap_words():
     assert not is_cheap("rẻ hơn 30k") and not is_cheap("30k") and not is_cheap(None) and not is_cheap("trên trời")
 
 
+@pytest.mark.parametrize("gia", ["đắt nhất", "mắc nhất", "món mac nhat"])
+def test_most_expensive_dish(gia):
+    """Khách thử 27/12/2026: "món đắt nhất quán" bị hỏi ngược "dưới bao nhiêu tiền". Tính theo size đắt nhất của mỗi món."""
+    menu = [*P, {"id": "d", "name": "Trà đào", "category": "Trà", "price": {"S": 25000, "L": 40000}, "temperature": "both"}]
+    r = recommend(menu, Ask(gia=gia))
+    assert [(i["name"], i["size"], i["price"]) for i in r.personal] == [("Trà đào", "L", 40000)]
+    assert r.text == "Dạ, món đắt nhất cho bạn:"
+    assert [i["name"] for i in recommend(menu, Ask(gia=gia, like="cà phê")).personal] == ["Cacao kem sữa"]
+    assert [i["price"] for i in recommend(menu, Ask(gia=gia, size="S")).personal] == [30000]
+    assert "đã là món đắt nhất" in recommend(menu, Ask(compare="pricier"), previous=r.constraints).text
+
+
 def middle(message, recent=SHOWN, calls=(("tra_mon", {"ten": "Trà vải", "hoi": "thanh_phan"}),)):
     d = ordinals.fix_middle(Decision(calls=tuple(parse_call(*c) for c in calls)), message, recent, P)
     return [(c.args.ten, c.args.hoi) for c in d.calls if c.name == "tra_mon"]
@@ -110,7 +122,8 @@ def test_number_typed_without_a_space():
 def test_each_model_gets_the_tools_it_was_trained_with():
     assert tools.toolset("bạc xỉu giá sao", (), "meow-tools") == (tools.TOOLS, tools.SYSTEM_PROMPT)
     for message in ("bạc xỉu giá sao", "ship bao nhiêu"):
-        assert tools.toolset(message, (), "meow-tools-v2") == (tools.TOOLS_V2, tools.SYSTEM_PROMPT_V2)
+        for model in ("meow-tools-v2",):
+            assert tools.toolset(message, (), model) == (tools.TOOLS_V2, tools.SYSTEM_PROMPT_V2)
     assert [t["function"]["name"] for t in tools.TOOLS_V2] == list(tools.ARGS)
     assert ToolLLM(None, client=object(), model="meow-tools-v2").messages([], "chào")[0]["content"] == tools.SYSTEM_PROMPT_V2
     for t in tools.TOOLS_V2:  # tham số khai cho model = tham số code nhận
