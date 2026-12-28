@@ -19,6 +19,7 @@ Gửi đúng tin nhắn lúc chạy (messages trong dataset/v5/val.jsonl = ToolL
     .venv\\Scripts\\python.exe scripts\\eval_val_v5.py                       # model gốc
     .venv\\Scripts\\python.exe scripts\\eval_val_v5.py --model meow-tools --out notes\\eval_val_v5_meow-tools-v1.json
     .venv\\Scripts\\python.exe scripts\\eval_val_v5.py --model meow-tools-v2 --dataset v6   # thi vòng 2 (chạy cả --model meow-tools)
+    .venv\\Scripts\\python.exe scripts\\eval_val_v5.py --model meow-tools-v3 --dataset v7   # chấm v3 (chạy cả --model meow-tools-v2)
 """
 
 import argparse
@@ -103,8 +104,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="qwen3:4b-instruct-2507-q4_K_M")
     ap.add_argument("--url", default="http://127.0.0.1:11434")
-    ap.add_argument("--dataset", choices=("v5", "v6"), default="v5",
-                    help="v6 = 334 câu val v5 giữ nguyên + câu của các nhóm vòng 2 (id n…)")
+    ap.add_argument("--dataset", choices=("v5", "v6", "v7"), default="v5",
+                    help="v6 = 334 câu val v5 giữ nguyên + câu của các nhóm vòng 2 (id n…); v7 = v6 bỏ câu theo luật sức khỏe cũ + 3 nhóm sức khỏe mới (id sv…)")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--out", type=Path, help="file kết quả (mặc định notes/eval_val_<bộ>_<model>.json)")
     args = ap.parse_args()

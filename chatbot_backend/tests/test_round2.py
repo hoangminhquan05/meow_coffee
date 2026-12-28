@@ -122,7 +122,7 @@ def test_number_typed_without_a_space():
 def test_each_model_gets_the_tools_it_was_trained_with():
     assert tools.toolset("bạc xỉu giá sao", (), "meow-tools") == (tools.TOOLS, tools.SYSTEM_PROMPT)
     for message in ("bạc xỉu giá sao", "ship bao nhiêu"):
-        for model in ("meow-tools-v2",):
+        for model in ("meow-tools-v2", "meow-tools-v3"):
             assert tools.toolset(message, (), model) == (tools.TOOLS_V2, tools.SYSTEM_PROMPT_V2)
     assert [t["function"]["name"] for t in tools.TOOLS_V2] == list(tools.ARGS)
     assert ToolLLM(None, client=object(), model="meow-tools-v2").messages([], "chào")[0]["content"] == tools.SYSTEM_PROMPT_V2

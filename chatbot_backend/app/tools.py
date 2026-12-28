@@ -356,6 +356,6 @@ V2_MODEL = "meow-tools-v2"
 
 def toolset(message: str, history: list = (), model: str | None = None) -> tuple[list[dict], str]:
     """(danh sách công cụ, lời nhắc) gửi model cho câu này: đúng bộ mà model đó được train."""
-    if (model or "").startswith(V2_MODEL):
+    if (model or "").startswith((V2_MODEL, "meow-tools-v3")):  # v3 train cùng công cụ và lời nhắc với v2
         return TOOLS_V2, SYSTEM_PROMPT_V2
     return (DELIVERY_TOOLS, DELIVERY_PROMPT) if about_delivery(message, history) else (TOOLS, SYSTEM_PROMPT)
