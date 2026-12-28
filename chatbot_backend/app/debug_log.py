@@ -83,7 +83,8 @@ class DebugLog:
                 "luoi_chan": guard,  # lý do trúng lưới an toàn; null = không trúng
                 "chon_so": picked,  # câu chỉ chọn số thứ tự: code lấy món, không gọi model
                 # model trả gì TRƯỚC mọi lớp luật, mỗi lần gọi một phần tử (phần tử thứ hai trở đi = gọi lại)
-                "goi_model": [{"luot_cu": n, "cau": text_in, **({"loi": err} if d is None else _decision(d))} for n, text_in, d, err in raw],
+                "goi_model": [{"luot_cu": n, "cau": text_in, **({"loi": err} if d is None else _decision(d)),
+                               **({"api": d.api} if d is not None and d.api else {})} for n, text_in, d, err in raw],  # api: số đo, lời gọi gốc (api_llm.py)
                 "cac_lop": [{"lop": name, **({} if d is None else _decision(d))} for name, d in layers],  # lớp nào có tác dụng, theo thứ tự
                 "cong_cu": _calls(calls),  # lời gọi cuối cùng, app đã chạy
                 "goi_lai": recalled,  # model gửi so_voi_truoc mà câu khách không so sánh → đã gọi lại không kèm lịch sử

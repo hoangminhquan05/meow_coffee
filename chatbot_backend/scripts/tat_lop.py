@@ -88,6 +88,8 @@ def replay(rows: list[dict], menu: Menu) -> tuple[dict, list[dict], int]:
     talks: dict[str, MemoryHistory] = {}
     waiting: dict[str, list] = {}  # lượt hỏi vị trí: lời gọi model nằm ở dòng này, câu trả lời ở dòng sau
     for row in rows:
+        if any("api" in g for g in row["goi_model"]):  # lượt của LLM_MODE=api: khuôn khác, các lớp luật vốn đã tắt
+            continue
         who = row["khach"]
         if row["trang_thai"] == "ask_location":
             waiting[who] = [row["goi_model"], row["cac_lop"]]

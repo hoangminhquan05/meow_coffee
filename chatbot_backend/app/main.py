@@ -19,7 +19,8 @@ request_id MỚI + pending_id → dùng lại lời gọi công cụ đã có, k
 Chạy:
     . .\\scripts\\env.ps1
     .venv\\Scripts\\uvicorn.exe app.main:create_app --factory --host 127.0.0.1 --port 8000
-Luôn gọi model thật; nơi chạy chọn bằng LLM_MODE=kaggle|local trong .env (xem config.py).
+Luôn gọi model thật; nơi chạy chọn bằng LLM_MODE=kaggle|local|api trong .env (xem config.py).
+LLM_MODE=api: khuôn công cụ riêng (api_contract.py), tắt hết LAYERS và ordinals.pick; lưới an toàn vẫn chạy (rules_for).
 Không có model giả khi chạy. Nơi đã chọn không trả lời → báo lỗi AI, không tự chuyển nơi khác.
 """
 
@@ -63,10 +64,15 @@ LAYERS = {
 _POOL = ThreadPoolExecutor(max_workers=16, thread_name_prefix="recommend")
 
 
+def rules_for(mode: str) -> dict:
+    """Phần đọc câu khách theo nơi chạy model. Model qua API đọc thẳng câu khách và lịch sử, không cần luật sửa hộ v2."""
+    return {"off": frozenset(LAYERS), "pick": lambda *_: (None, None)} if mode == "api" else {}
+
+
 @dataclass
 class Deps:
     menu: Menu
-    llm: object  # có .decide(history, message) -> llm.Decision; .write(message, facts) -> str (không bắt buộc)
+    llm: object  # ToolLLM | ApiLLM: có .decide(history, message) -> llm.Decision; .write(message, facts) -> str (không bắt buộc)
     verify_uid: Callable[[str], str]
     history: object  # FirestoreHistory | MemoryHistory
     on_startup: Callable[[], None] = lambda: None
@@ -91,7 +97,7 @@ class Deps:
     # Lần gọi 2: model viết câu từ dữ kiện (writer.py). App chạy thật TẮT (28/12/2026): v2 viết giá trong mọi câu gợi ý, code không
     # bắt hết được giá sai trong câu tự do. Mọi con số giá khách thấy là của backend (câu mẫu + thẻ món). V4 viết không có giá thì bật lại.
     model_writes: bool = True
-    off: frozenset = frozenset()  # tên lớp trong LAYERS đang tắt thử; chỉ để đo, app chạy thật để trống
+    off: frozenset = frozenset()  # tên lớp trong LAYERS đang tắt: để trống với v2 (chỉ tắt khi đo), tắt hết với API (rules_for)
     debug_log: object | None = None  # debug_log.DebugLog khi CHAT_DEBUG_LOG=1; None = không ghi gì
 
     def __post_init__(self):
@@ -101,6 +107,7 @@ class Deps:
 
 def _production_deps() -> Deps:
     from . import config, firebase
+    from .api_llm import ApiLLM
     from .debug_log import DebugLog
     from .llm import ToolLLM
     from .llm_endpoint import describe, source
@@ -115,7 +122,9 @@ def _production_deps() -> Deps:
     cfg = config.load()
     firebase.init(cfg)
     menu = Menu()
-    llm = ToolLLM(source(cfg.llm), timeout=cfg.llm.timeout)
+    m = cfg.llm
+    llm = (ApiLLM(m.api_url, m.api_model, m.api_key_file, menu.products, timeout=m.timeout) if m.mode == "api"
+           else ToolLLM(source(m), timeout=m.timeout))
     watches: list = []
     w = cfg.weather
     weather = WeatherClient(w.api_key, cache_seconds=w.cache_seconds) if w.api_key else None
@@ -141,7 +150,7 @@ def _production_deps() -> Deps:
                 history=history.FirestoreHistory(firebase), on_startup=start, on_shutdown=stop, model_writes=False,
                 weather=weather, purchases=PurchaseHistory(firebase.customer_orders), popular=popular,
                 thresholds=recommend.Thresholds(cold_min=w.cold_min, hot_max=w.hot_max), debug_log=debug,
-                addresses=firebase.customer_addresses, distance=delivery.RoadDistance())
+                addresses=firebase.customer_addresses, distance=delivery.RoadDistance(), **rules_for(m.mode))
 
 
 def _turn(item: dict) -> Turn:
@@ -157,7 +166,7 @@ def _cards(data: dict) -> dict:
 def _previous(recent: list[dict]) -> dict | None:
     """Ràng buộc của lượt gợi ý gần nhất trong ngữ cảnh (cho "rẻ hơn chút")."""
     for turn in reversed(recent):  # recent: cũ → mới
-        if turn.get("status") == "recommend" and isinstance(turn.get("constraints"), dict):
+        if (turn.get("status") == "recommend" or turn.get("tabs")) and isinstance(turn.get("constraints"), dict):  # có thẻ món mà handoff: gợi ý kèm mời nhân viên
             return turn["constraints"]
     return None
 
@@ -247,7 +256,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         def on(layer: str) -> bool:
             return deps.recheck and layer not in deps.off
 
-        reason = deps.guard(body.message)
+        reason = by_guard = deps.guard(body.message)  # reason có thể do model đặt ở dưới; nhật ký chỉ ghi phần lưới bắt
         products = deps.menu.products()
         # Lượt trước vừa hỏi lại → ghép câu này với câu cũ (unclear.py). message: câu đưa cho model, đã rõ nghĩa.
         asked = unclear.asked(start.recent) if on("unclear") else None
@@ -304,7 +313,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             if deps.debug_log is not None:
                 deps.debug_log.write(
                     customer=hashlib.blake2b(uid.encode(), key=log_key, digest_size=4).hexdigest(), turns_before=len(start.recent),
-                    raw=raw, layers=layers, message=body.message, guard=reason, picked=bool(picked or pick_again), recalled=recalled,
+                    raw=raw, layers=layers, message=body.message, guard=by_guard, picked=bool(picked or pick_again), recalled=recalled,
                     calls=decision.calls if decision else (), result=result, text=text, by_model=by_model, status=status, second_call=wrote, reused=reused, error=error,
                     call1_s=call1_s, call2_s=call2_s, total_s=time.perf_counter() - started)
 
@@ -351,9 +360,15 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                     note(answers.AI_DOWN, "handoff", error=type(e).__name__)
                     return Turn(status="handoff", text=answers.AI_DOWN, created_at=now, id=None)
                 decision = Decision()
+        if decision.health and not reason:  # model qua API tự nhận ra, lưới không bắt được → cùng cách trả lời với khi trúng lưới
+            reason = decision.health
+            layers.append(("model_suc_khoe", None))
+        if decision.no_data:  # model qua API báo quán chưa có dữ liệu
+            unknown = list(decision.no_data)
+            decision = decision if decision.calls else no_info.STAFF
         if reason:
             put("with_staff", safety.with_staff(decision, reason, products))
-        if unknown and not joined:  # câu hỏi kèm việc khác: bỏ lời gọi model chọn bừa cho phần chưa có dữ liệu
+        if unknown and on("no_info") and not joined:  # câu hỏi kèm việc khác: bỏ lời gọi model chọn bừa cho phần chưa có dữ liệu
             put("no_info", no_info.keep(decision, message, products))
             bad_call = False
         # Chưa rõ khách cần gì → hỏi lại một lần; vừa hỏi mà vẫn chưa rõ → thôi hỏi (give_up).
@@ -393,9 +408,12 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         elif goi_y is not None:  # gợi ý: chỉ chạy goi_y (bỏ các lời gọi khác cùng lượt)
             ask = goi_y.args.ask()
             if deps.recheck:
-                ask = replace(ask, skip=() if "said" in deps.off else said.seen(message, goi_y.args, _asked(start.recent)))
+                old = _asked(start.recent) or {}
+                skip = (said.seen(message, goi_y.args, old) if "said" not in deps.off else
+                        tuple(old.get("seen") or old.get("shown") or ()) if getattr(goi_y.args, "mon_khac", False) else ())
+                ask = replace(ask, skip=skip)
                 if ask.skip:  # không đổi lời gọi, chỉ bỏ các món đã gợi ý
-                    layers.append(("said", None))
+                    layers.append(("mon_khac" if "said" in deps.off else "said", None))
             previous = _previous(start.recent)
             constraints, ask_again = recommend.constraints_from(ask, previous)
             unknown_kind = None
@@ -412,7 +430,8 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 return Turn(status="ask_location", text=ASK_LOCATION, created_at=now, id=None,
                             pending_id=pending_id)
             else:
-                r = suggest(uid, ask, body, previous, recommend.is_personal(ask, constraints, previous))
+                r = suggest(uid, ask, body, previous, recommend.is_personal(ask, constraints, previous),
+                            no_sugar=getattr(goi_y.args, "khong_duong", False))
                 status, text = r.status, r.text
                 result = r.text
                 extra = {"constraints": r.constraints}
@@ -449,6 +468,10 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         else:  # model tự trả lời (chào hỏi, hỏi lại)
             status, text = tools.safe_reply(decision.reply)
 
+        # Chỉ goi_y chạy, nhưng khách vừa khiếu nại / hỏi đơn / muốn gặp người thật → vẫn mời nhân viên (app hiện cả thẻ món lẫn nút).
+        # Chỉ với API: v2 giữ nguyên cách chạy cũ.
+        if goi_y is not None and decision.api and any(c.name == "chuyen_nhan_vien" for c in decision.calls):
+            status, text = "handoff", tools.join([answers.HANDOFF, text])
         if unknown and decision is not no_info.STAFF:
             text = tools.join([no_info.text(unknown, deps.menu.shop()), text])
 
@@ -539,7 +562,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         return (deps.weather is not None and body.location is None and not body.location_skipped
                 and recommend.weather_may_apply(ask, constraints, previous))
 
-    def suggest(uid: str, ask, body: ChatRequest, previous, personal: bool) -> recommend.Result:
+    def suggest(uid: str, ask, body: ChatRequest, previous, personal: bool, no_sugar: bool = False) -> recommend.Result:
         """Thời tiết, đơn của khách, món bán chạy đọc SONG SONG (≈ chậm nhất trong ba, tối đa SOURCE_TIMEOUT).
         Tab "Bán chạy" (personal=False) không dùng thời tiết / đơn của khách → không đọc hai thứ đó,
         trừ câu chung chung đã có vị trí: trời rõ nóng / lạnh thì câu đó ra "Dành cho bạn" (cần cả hai)."""
@@ -557,7 +580,10 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         bought = _result(f_bought, {}, "lịch sử mua", deadline)
         sold = _result(f_popular, {}, "món bán chạy", deadline)
         log.info("gợi ý đọc: %s", ", ".join(f"{n} {s:.2f}s" for n, s in list(times.items())) or "-")
-        return recommend.recommend(deps.menu.products(), ask, weather=weather, purchases=bought, popular=sold,
+        products = deps.menu.products()
+        if no_sugar:
+            products = [p for p in products if not recommend._may_have(p, "duong")]
+        return recommend.recommend(products, ask, weather=weather, purchases=bought, popular=sold,
                                    previous=previous, thresholds=deps.thresholds)
 
     @app.post("/assistant/weather", response_model=WeatherNow)
