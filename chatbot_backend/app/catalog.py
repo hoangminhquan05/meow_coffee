@@ -83,6 +83,14 @@ def named(message: str, products: list[dict]) -> str | None:
     return None
 
 
+def exact(name: str, products: list[dict]) -> dict | None:
+    """Món duy nhất có đúng tên này (bỏ dấu, bung chữ viết tắt). Hai món trùng tên → None, không chọn theo thứ tự menu.
+    Dùng cho LLM_MODE=api: model đã có menu trong lời dặn nên tên lệch menu là món quán không có; `match` lại đổi "hồng trà" thành "Trà ổi hồng"."""
+    q = expand(normalize(name))
+    found = [p for p in products if normalize(p.get("name", "")) == q]
+    return found[0] if len(found) == 1 else None
+
+
 def match(query: str, products: list[dict]) -> list[dict]:
     """Trả về [] (không thấy), [1 món] (chắc chắn) hoặc nhiều món (cần hỏi lại)."""
     q = expand(normalize(query))

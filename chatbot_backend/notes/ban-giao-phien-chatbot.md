@@ -40,7 +40,9 @@
   vẫn có thẻ món, thêm lời mời và nút nhân viên (chỉ chế độ api); phần tử chỉ có dấu ngăn hay chữ nối → hỏi lại.
   Còn: backend đọc "kem béo" thành vị béo nên khách tránh kem béo sẽ được hỏi lại; "sữa chua" đi kèm một vị cũng vậy. 
   **Giai đoạn 2, dừng ngày 29/12/2026** (người dùng chốt). Bước 1 đã xong và nằm trên nhánh: nêu giá từng size, mức đặt tối thiểu, trả lời cả hai ý khi khách hỏi hai việc. Bước 2 (công cụ tính tiền) thử 7 lần không đạt, chỉ lưu trên máy, không tích hợp; không train V4, không thêm luật regex đọc câu khách. Tổng kết: `docs/tong-ket-chatbot-giai-doan-2.md`.
-  **Thử trên app web 29/12/2026**, 40 câu, Codex chấm độc lập: 33 đúng, 3 chưa trọn ý, 4 sai; 3 câu sai do backend khớp nhầm tên món, sẽ sửa riêng cho chế độ api sau khi thử iPhone. Việc tiếp: `docs/ke-hoach-dua-api-vao-app.md`.
+  **Thử trên app web 29/12/2026**, 40 câu, Codex chấm độc lập: 33 đúng, 3 chưa trọn ý, 4 sai; 3 câu sai do backend khớp nhầm tên món. Thử iPhone qua 4G cùng ngày: 11/11 đúng.
+  **Khớp tên món cho chế độ api, 29/12/2026** (`catalog.exact`, `tests/test_api_names.py`): tên không trùng menu mà chỉ gần giống một món → nói quán không có và nêu món gần nhất; câu có nhắc sức khỏe → chỉ tra món đúng tên, còn lại mời nhân viên. v2 và `catalog.match` giữ nguyên (phát lại 607 lượt v2, 199 câu API: không đổi).
+  **Dừng phát triển chức năng chatbot tại đây.** Việc tiếp: kế hoạch bảo mật toàn dự án, chưa sửa gì khi chưa duyệt.
 - **Dataset v7, 28/12/2026, CHƯA train** (người dùng muốn model tự hiểu chuyện sức khỏe, không thêm từng từ vào lưới; đã duyệt `dataset/mau_suc_khoe_v7.csv`):
   v6 dạy "nhắc sức khỏe kèm hỏi về món → chỉ chuyển nhân viên" nên dặn thêm trong lời nhắc không có tác dụng với Qwen (1/8 câu, Gemini 8/8). `datagen/build_v7.py` giữ nguyên
   từng dòng v6, bỏ 37 dòng train + 3 dòng val dạy luật cũ và nhóm `di_ung_tiep` (45 dòng), thêm 610 dòng train + 58 dòng val. Train 4.808, val 471 dòng.

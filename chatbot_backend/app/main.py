@@ -367,6 +367,8 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             unknown = list(decision.no_data)
             decision = decision if decision.calls else no_info.STAFF
         if reason:
+            if decision.api:  # chỉ tra món đúng tên: không đưa thành phần của món khác cho người đang nói chuyện sức khỏe
+                decision = replace(decision, calls=tuple(c for c in decision.calls if c.name != "tra_mon" or catalog.exact(c.args.ten, products)))
             put("with_staff", safety.with_staff(decision, reason, products))
         if unknown and on("no_info") and not joined:  # câu hỏi kèm việc khác: bỏ lời gọi model chọn bừa cho phần chưa có dữ liệu
             put("no_info", no_info.keep(decision, message, products))
@@ -398,6 +400,8 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         call2_s = None  # giây của lần gọi 2; None = không gọi
 
         def run(c) -> tuple[str, str]:
+            if decision.api and c.name == "tra_mon" and not catalog.exact(c.args.ten, products) and len(catalog.match(c.args.ten, products)) == 1:
+                return "reply", answers.missing(c.args.ten, products)  # chỉ gần giống một món → nói quán không có, không lấy giá của món đó
             return shipping(uid, c.args, message) if c.name == "phi_giao_hang" else tools.run_simple(c, deps.menu)
 
         # 3) chạy công cụ trên dữ liệu thật
