@@ -124,15 +124,19 @@ class ApiLLM:
                 broken.append(str(e) if isinstance(e, tools.BadCall) else "lời gọi công cụ không đọc được")
                 if name == "chuyen_nhan_vien":  # đã muốn mời nhân viên mà lý do hỏng → coi như sức khỏe, an toàn hơn hỏi lại
                     health = health or "suc_khoe"
+        if stats.get("ket_thuc") == "length":  # hết max_tokens giữa chừng: có thể thiếu lời gọi cuối
+            broken.append("trả lời bị cắt giữa chừng")
         if not typed and not broken:
             broken.append("không gọi công cụ nào")
         if broken and not health and not any(c.name == "chuyen_nhan_vien" for c in calls):
             raise tools.BadCall("; ".join(broken))
         if len(calls) > MAX_CALLS:
-            skipped.append(f"{len(calls) - MAX_CALLS} lời gọi cuối")
+            skipped.append(f"{len(calls) - MAX_CALLS} lời gọi")
+            staff = [c for c in calls if c.name == "chuyen_nhan_vien"][:1]  # cắt bớt phần tra cứu, không cắt lời mời nhân viên
+            calls = [c for c in calls if c.name != "chuyen_nhan_vien"][:MAX_CALLS - len(staff)] + staff
         if skipped:
             log.warning("API: chưa làm được %s", ", ".join(skipped))
-        return Decision(calls=tuple(calls[:MAX_CALLS]), reply=None if calls else reply, health=health, no_data=tuple(dict.fromkeys(no_data)),
+        return Decision(calls=tuple(calls), reply=None if calls else reply, health=health, no_data=tuple(dict.fromkeys(no_data)),
                         api=stats | {"goi_goc": typed} | ({"bo_qua": skipped} if skipped else {}) | ({"loi_khuon": broken} if broken else {}))
 
     def _send(self, body: dict, deadline: float) -> tuple[int, bytes]:
@@ -160,7 +164,8 @@ class ApiLLM:
                 if status != 200:
                     raise _error(status, raw)
                 data = json.loads(raw)
-                answer, usage = data["choices"][0]["message"], data.get("usage") or {}
+                choice, usage = data["choices"][0], data.get("usage") or {}
+                answer = choice["message"]
                 tokens_in = usage.get("prompt_tokens") or 0
             except (TimeoutError, httpx.TimeoutException):
                 error, retry = ApiTimeout(f"quá {self.timeout:g}s"), False
@@ -174,7 +179,7 @@ class ApiLLM:
                 now = time.perf_counter()
                 # phần "suy nghĩ" của model tính tiền như chữ trả ra nhưng có nơi chỉ cộng vào total_tokens
                 return answer, {"giay": round(now - called, 2), "giay_tong": round(now - started, 2), "lan_goi": attempt, "token_vao": tokens_in,
-                                "token_ra": max(usage.get("completion_tokens") or 0, (usage.get("total_tokens") or 0) - tokens_in)}
+                                "token_ra": max(usage.get("completion_tokens") or 0, (usage.get("total_tokens") or 0) - tokens_in), "ket_thuc": choice.get("finish_reason")}
             now = time.perf_counter()
             self._count(type(error).__name__, {"giay": round(now - called, 2), "giay_tong": round(now - started, 2), "lan_goi": attempt}, str(error))
             if not retry or attempt == 2 or now + RETRY_AFTER >= deadline:

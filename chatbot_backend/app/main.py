@@ -397,6 +397,9 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         wrote = "-"  # lần gọi 2: - (không cần) | ok | rejected (bộ kiểm tra loại) | error | skip
         call2_s = None  # giây của lần gọi 2; None = không gọi
 
+        def run(c) -> tuple[str, str]:
+            return shipping(uid, c.args, message) if c.name == "phi_giao_hang" else tools.run_simple(c, deps.menu)
+
         # 3) chạy công cụ trên dữ liệu thật
         extra: dict = {}
         result = None  # kết quả công cụ (chữ ngắn) lưu vào lịch sử cho lượt sau
@@ -450,8 +453,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                     elif not unknown_kind:  # model viết lại sẽ gọi các món này là "món ngọt" theo câu khách → giữ câu mẫu
                         text, wrote, call2_s = write(message, facts, text)
         elif decision.calls:  # tra_mon / thong_tin_quan / phi_giao_hang / chuyen_nhan_vien → câu mẫu
-            results = [shipping(uid, c.args, message) if c.name == "phi_giao_hang" else tools.run_simple(c, deps.menu)
-                       for c in decision.calls]
+            results = [run(c) for c in decision.calls]
             if reason and len(results) > 1:
                 results[-1] = ("handoff", answers.HEALTH_TOO)
             statuses = {st for st, _ in results}
@@ -468,18 +470,23 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         else:  # model tự trả lời (chào hỏi, hỏi lại)
             status, text = tools.safe_reply(decision.reply)
 
-        # Chỉ goi_y chạy, nhưng khách vừa khiếu nại / hỏi đơn / muốn gặp người thật → vẫn mời nhân viên (app hiện cả thẻ món lẫn nút).
-        # Chỉ với API: v2 giữ nguyên cách chạy cũ.
-        if goi_y is not None and decision.api and any(c.name == "chuyen_nhan_vien" for c in decision.calls):
-            status, text = "handoff", tools.join([answers.HANDOFF, text])
+        # Xin gợi ý kèm việc khác (giá món, phí giao, khiếu nại…) → trả lời cả hai; phần tra cứu đứng trước để câu gợi ý nằm sát thẻ món.
+        # Có lời mời nhân viên thì trạng thái handoff: app hiện cả thẻ món lẫn nút. Chỉ với API: v2 giữ nguyên cách chạy cũ.
+        if goi_y is not None and decision.api and (others := [run(c) for c in decision.calls if c.name != "goi_y"]):
+            looked = tools.join([t for _, t in others])
+            text, result = tools.join([looked, text]), f"{looked} {result}"
+            status = "handoff" if any(st == "handoff" for st, _ in others) else status
+        asked_back = status == "clarify"
         if unknown and decision is not no_info.STAFF:
             text = tools.join([no_info.text(unknown, deps.menu.shop()), text])
+            if not deps.menu.shop().get("phone"):  # không có số để gọi → câu trên mời bấm nút, app chỉ hiện nút khi handoff
+                status = "handoff"
 
         # 4) lưu bằng transaction: bỏ nếu lịch sử vừa bị xóa trong lúc chờ model
         turn_id = history.new_turn_id(body.request_id)
         data = {"user": body.message, "assistant": text, "status": status,
                 "request_id": body.request_id, "created_at": now, **extra}
-        if status == "clarify" and (question or same_name):  # lượt sau ghép câu trả lời với câu hỏi này
+        if asked_back and (question or same_name):  # lượt sau ghép câu trả lời với câu hỏi này
             data["question"] = (question or same_name).data
         if decision.calls and result is not None:
             data.update(tools=[{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)}

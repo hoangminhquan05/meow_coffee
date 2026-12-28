@@ -26,6 +26,11 @@ def _sizes(price: dict) -> list[str]:
     return [s for s in SIZE_ORDER if s in price]
 
 
+def _listed(price: dict) -> str:
+    """"S 15.000đ, M 20.000đ" """
+    return ", ".join(f"{s} {money(price[s])}" for s in _sizes(price) if s != "default")
+
+
 def _names(products: list[dict]) -> str:
     names = [p.get("name", "") for p in products[:MAX_LISTED]]
     more = len(products) - MAX_LISTED
@@ -46,10 +51,8 @@ def _price(p: dict, size: str | None, name: str) -> tuple[str, str]:
     if size and size != "default":
         if size in price:
             return "reply", f"Dạ, {name} size {size} giá {money(price[size])} ạ."
-        return "reply", (f"Dạ, {name} không có size {size}, quán có các size: "
-                         f"{', '.join(sizes)} ạ.")
-    listed = ", ".join(f"{s} {money(price[s])}" for s in sizes)
-    return "reply", f"Dạ, {name} có giá: {listed} ạ."
+        return "reply", f"Dạ, {name} không có size {size}, quán có các size: {_listed(price)} ạ."
+    return "reply", f"Dạ, {name} có giá: {_listed(price)} ạ."
 
 
 def _product(p: dict, intent: Intent) -> tuple[str, str]:
@@ -90,10 +93,8 @@ def _basic(p: dict, intent: Intent, name: str) -> tuple[str, str]:
     if intent.field == "availability":
         return "reply", f"Dạ, {name} vẫn đang bán ạ."
     if intent.field == "sizes":
-        sizes = [s for s in _sizes(p.get("price") or {}) if s != "default"]
-        if not sizes:
-            return "reply", f"Dạ, {name} chỉ có một cỡ ạ."
-        return "reply", f"Dạ, {name} có các size: {', '.join(sizes)} ạ."
+        listed = _listed(p.get("price") or {})
+        return "reply", f"Dạ, {name} có các size: {listed} ạ." if listed else f"Dạ, {name} chỉ có một cỡ ạ."
     return _price(p, intent.size, name)
 
 

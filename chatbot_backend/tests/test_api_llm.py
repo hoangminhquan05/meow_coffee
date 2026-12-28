@@ -20,17 +20,18 @@ from app.debug_log import DebugLog
 from app.history import MemoryHistory
 from app.llm import ToolLLM
 from app.main import LAYERS, Deps, create_app, rules_for
+from app.schemas import Intent
 
 KEY = "khoa-bi-mat-1234567890"
 URL = "https://ai.test/v1"
 
 
-def reply(*calls, content=None, usage=None):
+def reply(*calls, content=None, usage=None, finish="tool_calls"):
     """Trả lời chuẩn OpenAI: mỗi lời gọi là (tên, tham số)."""
     return httpx.Response(200, json={
         "choices": [{"message": {"content": content, "tool_calls": [
             {"id": str(i), "type": "function", "function": {"name": n, "arguments": a if isinstance(a, str) else json.dumps(a, ensure_ascii=False)}}
-            for i, (n, a) in enumerate(calls)]}}],
+            for i, (n, a) in enumerate(calls)]}, "finish_reason": finish}],
         "usage": usage or {"prompt_tokens": 2700, "completion_tokens": 30, "total_tokens": 2730}})
 
 
@@ -313,6 +314,51 @@ def test_staff_and_suggestion_in_one_turn_give_both(api):
     assert all(c["price"] < top for tab in (cheaper.get("tabs") or {}).values() for c in tab or [])
 
 
+def test_suggestion_with_other_questions_answers_all(api, menu):
+    """T02.1, T01.2: trước đây chỉ gợi ý, mất phần phí giao và vị món. Lượt sau model cũng đọc lại được phần đã tra."""
+    calls = [("goi_y", {"loai_mon": ["trà"]}), ("phi_giao_hang", {}), ("tra_mon", {"ten": "Trà ổi hồng", "hoi": "gia"})]
+    client, sent = api(reply(*calls), reply(*calls, ("chuyen_nhan_vien", {"ly_do": "khieu_nai"})))
+    turn = send(client, "gợi ý trà đi, ổi hồng nhiêu, có ship hông")
+    price = answers.answer(Intent(action="search_menu", query="Trà ổi hồng", field="price"), menu)[1]
+    text = turn["text"]
+    assert turn["status"] == "recommend" and cards(turn) and price.removeprefix("Dạ, ") in text and text.count("Dạ, ") == 1
+    assert text.index("quán có giao hàng") < text.index("Trà ổi hồng") < text.index("cho bạn:")  # câu gợi ý đứng sát thẻ món
+    again = send(client, "vậy á")
+    assert again["status"] == "handoff" and answers.HANDOFF in again["text"] and cards(again)
+    seen = next(m["content"] for m in sent[1].body["messages"] if m["role"] == "tool")
+    assert "quán có giao hàng" in seen and "Thẻ món: [1] " in seen
+
+
+def test_answer_cut_short_is_not_used(api, tmp_path):
+    """finish_reason = length: có thể thiếu lời gọi cuối → hỏi lại. Lời gọi chuyển nhân viên đã nhận thì vẫn giữ."""
+    price = ("tra_mon", {"ten": "Trà ổi hồng", "hoi": "gia"})
+    client, _ = api(reply(price, finish="length"), reply(price, ("chuyen_nhan_vien", {"ly_do": "suc_khoe"}), finish="length"))
+    turn = send(client, "ổi hồng với trà vải nhiêu")
+    assert turn["text"] == answers.CLARIFY and "đ ạ" not in turn["text"]
+    assert send(client, "câu lưới không bắt được")["status"] == "handoff"
+    assert [(u["ket_qua"], u["ket_thuc"]) for u in rows(tmp_path / "usage.jsonl")] == [("loi_khuon", "length")] * 2
+
+
+@pytest.mark.parametrize("before", [5, 7])
+def test_too_many_calls_never_drop_the_staff_call(api, before):
+    """Codex 28/12/2026: năm tra_mon rồi mới tới chuyen_nhan_vien thì lời mời nhân viên bị cắt mất."""
+    names = ["Trà ổi hồng", "Trà vải", "Trà Atiso", "Bạc Xỉu", "Cà phê đen", "Cà phê sữa", "Cà phê muối"][:before]
+    client, _ = api(reply(*(("tra_mon", {"ten": n, "hoi": "gia"}) for n in names), ("chuyen_nhan_vien", {"ly_do": "don_hang"})))
+    turn = send(client, "giá mấy món này, mà đơn hôm qua của mình đâu")
+    assert turn["status"] == "handoff" and answers.HANDOFF in turn["text"] and turn["text"].count("đ ạ") >= 3
+
+
+def test_no_phone_number_shows_the_staff_button(api, menu, monkeypatch):
+    """Câu trả lời mời bấm "Chat với nhân viên" thì app phải có nút (chỉ hiện khi handoff)."""
+    calls = [("goi_y", {"loai_mon": ["trà"]}), ("chua_co_thong_tin", {"chu_de": "wifi"})]
+    client, _ = api(reply(*calls), reply(*calls))
+    assert send(client, "gợi ý trà đi, có wifi hông")["status"] == "recommend"
+    shop = {k: v for k, v in menu.shop().items() if k != "phone"}
+    monkeypatch.setattr(menu, "shop", lambda: shop)
+    turn = send(client, "gợi ý trà đi, có wifi hông")
+    assert turn["status"] == "handoff" and answers.HANDOFF in turn["text"] and cards(turn)
+
+
 def test_free_text_without_a_tool_is_never_shown(api, tmp_path):
     client, _ = api(reply(content="Dạ Trà vải chỉ 5.000đ thôi ạ"))
     assert send(client, "trà vải giá sao")["text"] == answers.CLARIFY
@@ -436,7 +482,7 @@ def test_each_call_is_counted_without_customer_words(api, tmp_path):
     client, sent = api(reply(("tra_mon", {"ten": "Trà ổi hồng", "hoi": "gia"}), usage={"prompt_tokens": 2700, "completion_tokens": 30, "total_tokens": 2790}))
     send(client, "ổi hồng nhiêu tiền vậy shop")
     [use] = rows(tmp_path / "usage.jsonl")
-    assert set(use) == {"gio", "model", "ket_qua", "giay", "giay_tong", "lan_goi", "token_vao", "token_ra"}
+    assert set(use) == {"gio", "model", "ket_qua", "giay", "giay_tong", "lan_goi", "token_vao", "token_ra", "ket_thuc"}
     assert (use["model"], use["ket_qua"], use["token_vao"], use["token_ra"]) == ("model-thu", "ok", 2700, 90)  # gồm phần "suy nghĩ"
     [chat] = rows(tmp_path / "chat.jsonl")
     assert chat["goi_model"][0]["api"]["goi_goc"] == [{"ten": "tra_mon", "tham_so": {"ten": "Trà ổi hồng", "hoi": "gia"}}]

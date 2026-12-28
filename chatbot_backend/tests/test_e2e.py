@@ -99,8 +99,8 @@ def serious_errors(text: str, status: str, menu, messages: list[str]) -> list[st
         for s, v in re.findall(r"size ([SML]) giá (\d{1,3}(?:\.\d{3})+)đ", text):
             if (p.get("price") or {}).get(s) != int(v.replace(".", "")):
                 errs.append(f"{name} size {s} sai giá {v}đ")
-        m = re.search(r"có các size: ([SML, ]+) ạ", text)
-        if m and [x.strip() for x in m.group(1).split(",")] != sizes:
+        m = re.search(r"có các size: ([^ạ]+) ạ", text)
+        if m and m.group(1) != ", ".join(f"{s} {answers.money(p['price'][s])}" for s in sizes):
             errs.append(f"{name} sai danh sách size {m.group(1)}")
         m = re.search(r"gồm: (.+) ạ\.", text)
         if m and m.group(1) != ", ".join(str(i).strip() for i in p.get("ingredients") or []):
