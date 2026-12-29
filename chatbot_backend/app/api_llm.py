@@ -70,6 +70,7 @@ class ApiLLM:
     def __init__(self, url: str, model: str, key_file: Path, products: Callable[[], list[dict]], timeout: float = 15,
                  client: httpx.Client | None = None, usage_path: Path | None = USAGE_PATH):
         self.url, self.model, self.products, self.timeout, self.usage_path = f"{url}/chat/completions", model, products, timeout, usage_path
+        self.gemini = model.rsplit("/", 1)[-1].lower().startswith("gemini-")
         self._headers = {"Authorization": f"Bearer {Path(key_file).read_text(encoding='utf-8-sig').strip()}"}
         self.client = client or httpx.Client()
         self._lock = threading.Lock()  # nhiều lượt chat song song: mỗi lần gọi đúng một dòng
@@ -82,7 +83,8 @@ class ApiLLM:
             if calls := turn.get("tools"):
                 out.append({"role": "assistant", "content": None, "tool_calls": [
                     {"id": f"c{n}_{i}", "type": "function", "function": {
-                        "name": c["name"], "arguments": json.dumps(api_contract.from_history(c["name"], c.get("args") or {}, products), ensure_ascii=False)}}
+                        "name": c["name"], "arguments": json.dumps(api_contract.from_history(
+                            c["name"], c.get("args") or {}, products, gemini=self.gemini), ensure_ascii=False)}}
                     for i, c in enumerate(calls)]})
                 result = _numbered(turn.get("tool_result") or "")
                 out += [{"role": "tool", "tool_call_id": f"c{n}_{i}", "content": "(như trên)" if i else result} for i in range(len(calls))]
@@ -90,7 +92,8 @@ class ApiLLM:
         return out + [{"role": "user", "content": message}]
 
     def decide(self, history: list, message: str) -> Decision:
-        answer, stats = self._post({"model": self.model, "messages": self.messages(history, message), "tools": api_contract.TOOLS,
+        schema = api_contract.GEMINI_TOOLS if self.gemini else api_contract.TOOLS
+        answer, stats = self._post({"model": self.model, "messages": self.messages(history, message), "tools": schema,
                                     "tool_choice": "required", "temperature": 0, "max_tokens": 3000})
         try:
             decision = self._read(answer, stats)
@@ -109,7 +112,7 @@ class ApiLLM:
                 name = c["function"]["name"]
                 args = json.loads(c["function"]["arguments"] or "{}")
                 typed.append({"ten": name, "tham_so": args})
-                args = api_contract.check(name, args)
+                args = api_contract.check(name, args, gemini=self.gemini)
                 skipped += api_contract.ignored(name, args)
                 if name in api_contract.SMALL_TALK:
                     reply = reply or args["cau"]

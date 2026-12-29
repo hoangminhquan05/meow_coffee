@@ -570,14 +570,21 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         đã bật thời tiết, app chưa gửi vị trí / chưa bỏ qua (app nhớ cả phiên → các lần sau không hỏi lại),
         và thời tiết đổi được gợi ý câu này (recommend.weather_may_apply: không hỏi khi khách đã tự nói
         nóng/đá, hỏi đích danh món bán chạy, hay "rẻ hơn" sau tab Bán chạy)."""
-        return (deps.weather is not None and body.location is None and not body.location_skipped
-                and recommend.weather_may_apply(ask, constraints, previous))
+        if deps.weather is None or body.location is not None:
+            return False
+        # Flutter nhớ "Bỏ qua" cả phiên. Chỉ hỏi lại nếu khách chủ động yêu cầu
+        # thời tiết ở câu mới, không hỏi lặp khi họ vừa bấm bỏ qua câu này.
+        if body.location_skipped and (not ask.weather_requested or body.pending_id):
+            return False
+        return recommend.weather_may_apply(ask, constraints, previous)
 
     def suggest(uid: str, ask, body: ChatRequest, previous, personal: bool, no_sugar: bool = False) -> recommend.Result:
         """Thời tiết, đơn của khách, món bán chạy đọc SONG SONG (≈ chậm nhất trong ba, tối đa SOURCE_TIMEOUT).
         Tab "Bán chạy" (personal=False) không dùng thời tiết / đơn của khách → không đọc hai thứ đó,
         trừ câu chung chung đã có vị trí: trời rõ nóng / lạnh thì câu đó ra "Dành cho bạn" (cần cả hai)."""
         loc = body.location
+        if ask.weather_requested and deps.weather is not None and loc is None:
+            return recommend.Result("clarify", "Dạ, mình chưa có vị trí để xem thời tiết. Bạn có thể chọn vị trí ở đầu màn hình hoặc cho mình biết trời đang nóng, lạnh hay mưa nhé.")
         if not personal and loc is not None and deps.weather is not None:
             constraints, _ = recommend.constraints_from(ask, previous)
             personal = constraints is not None and recommend.weather_may_apply(ask, constraints, previous)

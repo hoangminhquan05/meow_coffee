@@ -108,6 +108,7 @@ class Ask:
     compare: str | None = None
     popular: bool = False
     skip: tuple[str, ...] = ()  # "còn món nào khác không" → món đã gợi ý, không đưa lại (said.seen)
+    weather_requested: bool = False  # Chỉ Gemini đặt khi khách yêu cầu xem thời tiết.
 
 
 def ask_from_intent(intent) -> Ask:
@@ -622,6 +623,8 @@ def is_personal(ask: Ask, c: Constraints, previous: dict | None = None) -> bool:
     - hỏi chung chung ("nên uống gì") hoặc hỏi món bán chạy → chỉ "Bán chạy" (có điều kiện thì vẫn lọc);
     - "rẻ hơn" / "đắt hơn" → GIỮ tab của lượt gợi ý trước (lượt trước là Bán chạy thì vẫn Bán chạy).
     """
+    if ask.weather_requested:
+        return True
     if ask.popular:
         return False
     if ask.compare and previous:
@@ -638,6 +641,8 @@ def weather_may_apply(ask: Ask, c: Constraints, previous: dict | None = None) ->
     - còn lại (kể cả hỏi chung chung "nên uống gì") → có: trời rõ nóng / lạnh thì câu chung chung
       cũng ra tab "Dành cho bạn" xếp theo thời tiết (xem recommend()).
     """
+    if ask.weather_requested:
+        return True
     if c.temp or c.cheap or c.priciest or ask.popular:
         return False
     if ask.compare and previous:
@@ -663,6 +668,8 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
     c, ask_again = constraints_from(ask, previous)
     if c is None:
         return Result("clarify", ask_again)
+    if ask.weather_requested and weather is None:
+        return Result("clarify", "Dạ, mình chưa xem được thời tiết chỗ bạn. Bạn thử lại sau hoặc cho mình biết trời đang nóng, lạnh hay mưa nhé.")
     purchases, popular = purchases or {}, popular or {}
     menu = products
     c, unknown_kind = drop_unknown_kind(products, c)
@@ -690,6 +697,10 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
     if personal or by_weather:
         # Khách đã nói rõ nóng/đá thì thời tiết không đổi thứ tự (đã lọc đúng ý khách).
         pref = None if c.temp else weather_pref(weather, thresholds)
+        if ask.weather_requested and ask.popular:
+            cands = [x for x in cands if popular.get(x[0].get("id"), 0) > 0] or cands
+        if ask.weather_requested and not c.temp and pref is None:
+            pref = "both"  # Trời ôn hòa: ưu tiên món có thể chọn cả nóng và đá.
 
         def w_score(p):
             kind = p.get("temperature")
@@ -706,7 +717,9 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
         for p, fp in ranked[:PER_TAB]:
             reasons = []
             if pref and w_score(p) > 0:
-                if pref == "cold":
+                if pref == "both":
+                    reasons.append("có thể chọn nóng hoặc đá")
+                elif pref == "cold":
                     reasons.append(f"trời đang {round(weather.temp_c)}°C, món đá cho mát")
                 elif weather.rainy and weather.temp_c > thresholds.hot_max:
                     reasons.append("trời đang mưa, uống nóng cho ấm")
@@ -718,6 +731,9 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
             items.append(_item(p, fp, reasons + _extra_reasons(p, c)))
         personal, best, tab, sold = items, [], "personal", False
         text = f"Dạ, {describe(c)} cho bạn:" if not by_weather else _weather_text(weather, thresholds)
+        if ask.weather_requested and weather is not None:
+            rain = ", có mưa" if weather.rainy else ""
+            text = f"Dạ, chỗ bạn đang {round(weather.temp_c)}°C{rain}. Bạn thử các {describe(c)} này nhé:"
     else:
         ranked = sorted(cands, key=lambda x: (x[1][1] if c.cheap else 0, -popular.get(x[0].get("id"), 0), name_key(x[0])))
         if ask.popular:  # hỏi đích danh món bán chạy → không chèn món chưa bán ly nào cho đủ thẻ

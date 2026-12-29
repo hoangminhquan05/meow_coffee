@@ -3,11 +3,13 @@
 Model qua API điền từng ô có kiểu (loại món, thứ cần tránh, vị, bốn mức giá); `to_call` đổi về lời gọi cũ nên phần tra menu,
 lọc món, tính phí giao không phải sửa. File này KHÔNG đọc câu khách. v2 không dùng gì ở đây: khuôn, lời dặn của v2 nằm ở tools.py.
 
-Khuôn + lời dặn này đã khóa ngày 28/12/2026 trước khi chấm (74/98 câu phần khóa, v2 61/98). Đổi một chữ là phải chấm lại
-bằng bộ câu mới; tests/test_api_llm.py giữ dấu vân tay để không ai đổi nhầm.
+TOOLS + PROMPT là mốc đã chấm ngày 28/12/2026. GEMINI_TOOLS bổ sung yêu cầu theo thời tiết.
+Điểm của mốc cũ không áp dụng cho khuôn Gemini mới.
 """
 
 import re
+from copy import deepcopy
+from dataclasses import replace
 from typing import Optional
 
 from pydantic import Field, ValidationError
@@ -77,6 +79,14 @@ TOOLS = [
     tools._fn("hoi_lai", "Thật sự không đoán được khách cần gì.", {"cau": _s("Một câu hỏi ngắn. Không nhắc tên món, giá, con số.")}, ["cau"]),
 ]
 
+GEMINI_TOOLS = deepcopy(TOOLS)
+_suggest = next(t["function"] for t in GEMINI_TOOLS if t["function"]["name"] == "goi_y")
+_suggest["parameters"]["properties"]["theo_thoi_tiet"] = {
+    "type": "boolean",
+    "description": "true khi khách muốn gợi ý theo thời tiết hiện tại nơi họ ở. Quán tự hỏi vị trí và xem thời tiết. "
+                   "Không tự đoán nóng/đá hay điền ban_chay nếu khách không yêu cầu.",
+}
+
 PROMPT = """Bạn là trợ lý nhắn tin của quán cà phê Meow Coffee. Việc của bạn là hiểu khách rồi gọi đúng công cụ; quán sẽ tự viết câu trả lời từ dữ liệu thật.
 
 Menu hiện có (chỉ tên món, theo nhóm):
@@ -100,11 +110,15 @@ def prompt(products: list[dict]) -> str:
 
 
 class GoiYApi(tools.GoiY):
-    """goi_y của khuôn cũ + `mon_khac`, `khong_duong`; `loai`, `gia` ghép từ nhiều ô nên được dài hơn."""
+    """Các cờ riêng của API và điều kiện ghép từ nhiều ô."""
     gia: Optional[str] = Field(None, max_length=80)
     loai: Optional[str] = Field(None, max_length=200)
     mon_khac: bool = False
+    theo_thoi_tiet: bool = False
     khong_duong: bool = False  # main.suggest bỏ món có ghi đường trong nguyên liệu
+
+    def ask(self) -> recommend.Ask:
+        return replace(super().ask(), weather_requested=self.theo_thoi_tiet)
 
 
 # ---- kiểm tra lời gọi: sai khuôn thì báo, không âm thầm bỏ ô sai rồi trả lời như thường ----------
@@ -114,10 +128,10 @@ _TYPES = {"string": str, "integer": int, "boolean": bool, "array": list}
 _SAME_SIDE = (("gia_duoi", "gia_toi_da"), ("gia_tren", "gia_toi_thieu"))
 
 
-def check(name: str, args) -> dict:
+def check(name: str, args, *, gemini: bool = False) -> dict:
     """Tham số đã kiểm tra (bỏ ô null). Công cụ / ô / giá trị lạ, sai kiểu, ô trống, thiếu ô bắt buộc, hai ô nói ngược nhau → BadCall.
     Lỗi chỉ nêu tên ô, không chép giá trị: giá trị có thể là chữ của khách."""
-    spec = _PARAMS.get(name)
+    spec = _suggest["parameters"] if gemini and name == "goi_y" else _PARAMS.get(name)
     if spec is None:
         raise tools.BadCall("công cụ lạ")
     if not isinstance(args, dict):
@@ -196,6 +210,8 @@ def _suggest_args(a: dict) -> dict:
     either = f"{_AND}|{_OR}"  # tránh A hoặc B = tránh cả hai; loai_mon vốn là "một trong các loại"
     kinds, needs, avoid = words("loai_mon", either), words("co_nguyen_lieu", _AND), words("tranh", either)
     out = {k: a[k] for k in _SAME if a.get(k)}
+    if a.get("theo_thoi_tiet"):
+        out["theo_thoi_tiet"] = True
     if any(normalize(x) in recommend.COFFEE_WORDS for x in avoid):
         out["khong_ca_phe"], avoid = True, [x for x in avoid if normalize(x) not in recommend.COFFEE_WORDS]
     tastes_wanted = set(a.get("vi_muon") or ())
@@ -251,10 +267,12 @@ def to_call(name: str, args: dict) -> tools.Call:
 _DEFAULTS = {"tra_mon": {"hoi": "tat_ca"}, "chuyen_nhan_vien": {"ly_do": "ngoai_pham_vi"}}  # lịch sử không lưu ô trùng giá trị mặc định
 
 
-def from_history(name: str, args: dict, products: list[dict]) -> dict:
+def from_history(name: str, args: dict, products: list[dict], *, gemini: bool = False) -> dict:
     if name != "goi_y":
         return {**_DEFAULTS.get(name, {}), **args}
     out = {k: args[k] for k in _SAME if args.get(k)}
+    if gemini and args.get("theo_thoi_tiet"):
+        out["theo_thoi_tiet"] = True
     want_t, avoid_t, want, avoid = recommend.like_parts(args.get("loai"))
     if args.get("khong_duong"):  # trả đúng điều khách nói; "ít ngọt" là phần _suggest_args tự thêm
         want_t, avoid = want_t - {"less_sweet"}, ["duong", *avoid]

@@ -40,7 +40,7 @@ def api(menu, tmp_path, monkeypatch):
     """(app chạy đúng cấu hình LLM_MODE=api, các nội dung đã gửi). steps: Response hoặc lỗi cần ném."""
     monkeypatch.setattr(api_llm, "RETRY_AFTER", 0)
 
-    def _make(*steps, **deps):
+    def _make(*steps, model="model-thu", **deps):
         sent, left = [], list(steps)
 
         def server(request):
@@ -52,7 +52,7 @@ def api(menu, tmp_path, monkeypatch):
 
         key = tmp_path / "key.txt"
         key.write_text(KEY + "\n", encoding="utf-8-sig")
-        llm = ApiLLM(URL, "model-thu", key, menu.products, client=httpx.Client(transport=httpx.MockTransport(server)), usage_path=tmp_path / "usage.jsonl")
+        llm = ApiLLM(URL, model, key, menu.products, client=httpx.Client(transport=httpx.MockTransport(server)), usage_path=tmp_path / "usage.jsonl")
         app = create_app(Deps(menu=menu, llm=llm, verify_uid=lambda t: "uid-A", history=MemoryHistory(), model_writes=False,
                               debug_log=DebugLog(tmp_path / "chat.jsonl"), **rules_for("api"), **deps))
         return TestClient(app), sent
