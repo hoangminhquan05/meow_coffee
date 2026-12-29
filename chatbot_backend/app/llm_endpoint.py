@@ -103,7 +103,9 @@ class LocalEndpoint:
 
 
 def source(llm) -> "EndpointFile | LocalEndpoint":
-    """Nơi lấy địa chỉ model theo config.LLMConfig."""
+    """Nơi lấy địa chỉ Ollama theo config.LLMConfig."""
+    if llm.mode == "api":  # script chấm model Ollama: báo rõ, không lặng lẽ sang Kaggle
+        raise EndpointError("LLM_MODE=api không có địa chỉ Ollama — phần này chỉ chạy với LLM_MODE=local hoặc kaggle")
     if llm.mode == "local":
         return LocalEndpoint(llm.local_url, llm.local_model)
     return EndpointFile(llm.file)
@@ -113,4 +115,6 @@ def describe(llm) -> str:
     """Một dòng cho log khởi động (không có token)."""
     if llm.mode == "local":
         return f"LOCAL Ollama {llm.local_url} ({llm.local_model}), timeout {llm.timeout:g}s"
+    if llm.mode == "api":
+        return f"API {llm.api_url} ({llm.api_model}), timeout {llm.timeout:g}s"
     return f"KAGGLE (URL + token trong {llm.file}), timeout {llm.timeout:g}s"

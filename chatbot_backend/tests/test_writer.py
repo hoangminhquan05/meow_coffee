@@ -63,7 +63,7 @@ def test_product_and_not_found_facts(products):
     assert writer.check(ok, f)
     assert not writer.check("Dạ, Cacao dầm flan có thêm trân châu ạ.", f)  # thành phần không có
     nf = writer.not_found_facts("sinh tố bơ", products)
-    assert nf["khong_co_mon"] == "sinh tố bơ" and set(nf["quan_co_cac_nhom"]) == {"Cà phê", "Trà", "Trà sữa"}
+    assert nf["khong_co_mon"] == "sinh tố bơ" and set(nf["quan_co_cac_nhom"]) == {"Cà phê", "Trà", "Trà trái cây", "Trà sữa"}
     assert writer.check("Dạ, quán chưa có sinh tố bơ ạ, quán có cà phê, trà và trà sữa, bạn xem thử nhé.", nf)
     assert not writer.check("Dạ, quán chưa có sinh tố bơ nhưng có nước ép cam ạ.", nf)
 

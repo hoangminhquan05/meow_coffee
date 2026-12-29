@@ -29,6 +29,7 @@ def test_compare_words(text):
     "gợi ý món mát dưới 30k", "goi y mon mat duoi 30k", "cho mình món trà đá size M", "món đó còn không", "mon do con khong",
     "mình muốn đặt nước", "trà sữa đậu đỏ", "bột matcha", "nửa đường", "cho mình ca cao đá", "cà cao nóng", "cacao",
     "sữa hạt mắc ca", "trên 30k", "từ 30k trở lên", "món nóng không cà phê", "uống gì cho ấm",
+    "ca phe nao vua dang vua beo", "mon cacao nao khong kem banh flan", "chừng ba chục đổ xuống", "30k tro xuong",
 ])
 def test_not_compare_words(text):
     assert not has_compare_word(text)

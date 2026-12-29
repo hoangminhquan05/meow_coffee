@@ -13,10 +13,10 @@ from app.catalog import normalize
 WORDS = {"chua": "sour", "ngot": "sweet", "dang": "bitter", "beo": "creamy", "thanh": "light"}
 # Có chữ giống vị nhưng là tên món / nguyên liệu → không hiểu là vị
 NOT_TASTE = re.compile(r"(?<!\w)(sua chua|thanh long|nuoc ngot|banh ngot)(?!\w)")
-# Viết có dấu thì rõ ràng không phải vị, nhưng bỏ dấu sẽ trùng ("đang bán chạy" ≠ "đắng", "chưa" ≠ "chua")
-_LOOKALIKE = re.compile(r"(?<!\w)(đang|dạng|dáng|chưa|thành|thánh|bèo)(?!\w)", re.I)
+# Viết có dấu thì rõ ràng không phải vị, nhưng bỏ dấu sẽ trùng ("đang bán chạy" ≠ "đắng", "chưa"/"chứa" ≠ "chua")
+_LOOKALIKE = re.compile(r"(?<!\w)(đang|dạng|dáng|chưa|chứa|thành|thánh|bèo)(?!\w)", re.I)
 _TASTE = "|".join(WORDS)
-_LESS_SWEET = re.compile(r"(?<!\w)((it|bot|giam|khong qua|khong|dung qua)\s+(ngot|duong)|ngot it)(?!\w)")
+_LESS_SWEET = re.compile(r"(?<!\w)((it|bot|giam|khong qua|dung qua)\s+(ngot|duong)|khong\s+duong|ngot it)(?!\w)")
 _AVOID = re.compile(rf"(?<!\w)(khong qua|khong|it|bot|dung qua)\s+({_TASTE})(?!\w)")
 _WANT = re.compile(rf"(?<!\w)({_TASTE})(?!\w)")
 # Chữ đi kèm vị, không mang nghĩa lọc

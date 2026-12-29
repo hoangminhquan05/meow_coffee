@@ -49,9 +49,9 @@ def main() -> None:
     ap.add_argument("--model", default="qwen3:4b-instruct-2507-q4_K_M")
     ap.add_argument("--url", default="http://127.0.0.1:11434")
     ap.add_argument("--per-group", type=int, default=3, help="số mẫu mỗi nhóm, mỗi tập (train, val)")
-    ap.add_argument("--dataset", choices=("v5", "v6"), help="mặc định: v6 nếu tên model bắt đầu bằng meow-tools-v2, còn lại v5")
+    ap.add_argument("--dataset", choices=("v5", "v6", "v7"), help="mặc định: v7 cho meow-tools-v3, v6 cho meow-tools-v2, còn lại v5")
     args = ap.parse_args()
-    data = ROOT / "dataset" / (args.dataset or ("v6" if args.model.startswith("meow-tools-v2") else "v5"))
+    data = ROOT / "dataset" / (args.dataset or {"meow-tools-v2": "v6", "meow-tools-v3": "v7"}.get(args.model.split(":")[0], "v5"))
 
     tools = json.loads((data / "tools.json").read_text(encoding="utf-8"))
     rng = random.Random(0)

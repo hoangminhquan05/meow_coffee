@@ -28,7 +28,7 @@ def test_price_all_sizes_in_order(menu):
 
 def test_missing_size(menu):
     _, text = ask(menu, action="search_menu", query="trà gừng mật ong", field="price", size="L")
-    assert text == "Dạ, Trà gừng mật ong không có size L, quán có các size: S, M ạ."
+    assert text == "Dạ, Trà gừng mật ong không có size L, quán có các size: S 15.000đ, M 20.000đ ạ."
 
 
 def test_single_price_default(menu, products):
@@ -71,7 +71,7 @@ def test_temperature(menu, query, expected):
 
 def test_sizes(menu):
     assert ask(menu, action="search_menu", query="olong", field="sizes")[1] == (
-        "Dạ, Trà sữa olong kem nhãn có các size: M, L ạ.")
+        "Dạ, Trà sữa olong kem nhãn có các size: M 30.000đ, L 35.000đ ạ.")
 
 
 def test_ambiguous_clarify(menu):
@@ -130,7 +130,7 @@ def test_greet(menu):
          "Dạ, Trà mãng cầu chỉ có đá (lạnh), không có nóng ạ. Trà mãng cầu có giá:"),
         ("trà gừng mật ong", "cold", "availability",
          "Dạ, Trà gừng mật ong chỉ có nóng, không có đá ạ. Trà gừng mật ong vẫn đang bán ạ."),
-        ("trà mãng cầu", "cold", "sizes", "Dạ, Trà mãng cầu (đá) có các size: S, M, L ạ."),
+        ("trà mãng cầu", "cold", "sizes", "Dạ, Trà mãng cầu (đá) có các size: S 17.000đ, M 22.000đ, L 27.000đ ạ."),
         ("trà vải", "hot", "price", "Dạ, Trà vải hiện đang tạm hết ạ."),  # tạm hết báo trước
     ],
 )

@@ -8,7 +8,7 @@ from app import config
 
 WEATHER_VARS = ("OWM_API_KEY", "WEATHER_COLD_MIN", "WEATHER_HOT_MAX", "WEATHER_CACHE_SECONDS",
                 "POPULAR_CACHE_SECONDS")
-LLM_VARS = ("LLM_MODE", "LOCAL_LLM_URL", "LOCAL_LLM_MODEL", "LLM_TIMEOUT", "CHAT_DEBUG_LOG")
+LLM_VARS = ("LLM_MODE", "LOCAL_LLM_URL", "LOCAL_LLM_MODEL", "LLM_TIMEOUT", "CHAT_DEBUG_LOG", "API_LLM_URL", "API_LLM_MODEL", "API_LLM_KEY_FILE")
 
 
 def _key(path, project="meowcoffee-cb07b", kind="service_account"):
@@ -86,6 +86,59 @@ def test_llm_timeout_invalid(env, value):
     env[0].setenv("LLM_TIMEOUT", value)
     with pytest.raises(config.ConfigError, match="LLM_TIMEOUT"):
         config.load()
+
+
+# ---- LLM_MODE=api -----------------------------------------------------------------------
+
+@pytest.fixture
+def api_env(env):
+    key = env[1] / "api_key.txt"
+    key.write_text("khoa-bi-mat-123\n", encoding="utf-8")
+    env[0].setenv("LLM_MODE", "api")
+    env[0].setenv("API_LLM_KEY_FILE", str(key))
+    return env
+
+
+def test_llm_mode_api(api_env):
+    llm = config.load().llm
+    assert (llm.mode, llm.api_url, llm.api_model) == ("api", config.DEFAULT_API_URL, "gemini-3.5-flash-lite")
+    assert "khoa-bi-mat" not in repr(llm)  # config chỉ giữ đường dẫn, không giữ khóa
+
+
+def test_api_provider_and_model_come_from_env(api_env):
+    api_env[0].setenv("API_LLM_URL", "https://ai.example/v1/")
+    api_env[0].setenv("API_LLM_MODEL", "model-khac")
+    llm = config.load().llm
+    assert (llm.api_url, llm.api_model) == ("https://ai.example/v1", "model-khac")
+
+
+def test_api_url_must_be_https(api_env):
+    api_env[0].setenv("API_LLM_URL", "http://ai.example/v1")
+    with pytest.raises(config.ConfigError, match="https"):
+        config.load()
+
+
+def test_api_key_missing_or_empty_stops(api_env):
+    monkeypatch, tmp = api_env
+    (tmp / "api_key.txt").write_text(" \n", encoding="utf-8")
+    with pytest.raises(config.ConfigError, match="khóa API"):
+        config.load()
+    monkeypatch.setenv("API_LLM_KEY_FILE", str(tmp / "khong-co.txt"))
+    with pytest.raises(config.ConfigError, match="khóa API"):
+        config.load()
+
+
+def test_api_key_inside_repo_rejected(api_env):
+    api_env[0].setenv("API_LLM_KEY_FILE", str(config.REPO_ROOT / "README.md"))
+    with pytest.raises(config.ConfigError, match="thư mục dự án"):
+        config.load()
+
+
+@pytest.mark.parametrize("mode", ["local", "kaggle"])
+def test_other_modes_do_not_need_an_api_key(env, mode):
+    env[0].setenv("LLM_MODE", mode)
+    env[0].setenv("API_LLM_KEY_FILE", str(env[1] / "khong-co.txt"))
+    assert config.load().llm.mode == mode
 
 
 def test_llm_mode_from_env_file(env):

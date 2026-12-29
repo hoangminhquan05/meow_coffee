@@ -5,11 +5,12 @@ Backend dùng khóa service account (Admin SDK bỏ qua firestore.rules), nên m
 - đúng project `meowcoffee-cb07b`;
 - file khóa tồn tại, đúng project và nằm NGOÀI thư mục dự án (không lọt vào git);
 - không có biến *_EMULATOR_HOST (tránh nửa thật nửa giả);
-- file URL+token của model trên Kaggle (KAGGLE_LLM_FILE) cũng phải nằm ngoài repo.
+- file URL+token của model trên Kaggle (KAGGLE_LLM_FILE) và file khóa API (API_LLM_KEY_FILE) cũng phải nằm ngoài repo.
 
-Nơi chạy model: LLM_MODE=kaggle (mặc định) | local trong `.env`; đổi xong khởi động lại backend.
+Nơi chạy model: LLM_MODE=kaggle (mặc định) | local | api trong `.env`; đổi xong khởi động lại backend.
 local = Ollama trên chính máy này (LOCAL_LLM_URL chỉ nhận localhost, LOCAL_LLM_MODEL). LLM_TIMEOUT
-(giây, mặc định 5) dùng cho cả hai. Ghi sai LLM_MODE → dừng ngay, không lặng lẽ chạy nhầm model.
+(giây, mặc định 5) dùng cho cả ba. api = dịch vụ chuẩn OpenAI qua mạng (api_llm.py): API_LLM_URL, API_LLM_MODEL,
+API_LLM_KEY_FILE; chỉ kiểm tra file khóa khi chọn api, nên local chạy được mà không cần khóa. Ghi sai LLM_MODE → dừng ngay, không lặng lẽ chạy nhầm model.
 Phạm vi đọc/ghi Firestore được giới hạn riêng trong `firebase.py`.
 
 Giai đoạn 2: key OpenWeatherMap, ngưỡng thời tiết, thời hạn cache món bán chạy đọc từ `chatbot_backend/.env` (đã gitignore;
@@ -35,19 +36,25 @@ class ConfigError(RuntimeError):
 
 
 DEFAULT_LLM_FILE = r"D:\mq\DACN2\secrets\kaggle_llm.json"
-LLM_MODES = ("kaggle", "local")
+LLM_MODES = ("kaggle", "local", "api")
 DEFAULT_LOCAL_URL = "http://127.0.0.1:11434"
 DEFAULT_LOCAL_MODEL = "meow-tools-v2"
+DEFAULT_API_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+DEFAULT_API_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_API_KEY_FILE = r"D:\mq\DACN2\secrets\gemini_key.txt"
 DEFAULT_LLM_TIMEOUT = 5.0
 
 
 @dataclass(frozen=True)
 class LLMConfig:
-    mode: str = "kaggle"  # LLM_MODE: kaggle | local
+    mode: str = "kaggle"  # LLM_MODE: kaggle | local | api
     file: Path = Path(DEFAULT_LLM_FILE)  # KAGGLE_LLM_FILE — chỉ dùng khi mode=kaggle
     local_url: str = DEFAULT_LOCAL_URL  # LOCAL_LLM_URL — chỉ dùng khi mode=local
     local_model: str = DEFAULT_LOCAL_MODEL  # LOCAL_LLM_MODEL
     timeout: float = DEFAULT_LLM_TIMEOUT  # LLM_TIMEOUT (giây) — quá hạn → báo lỗi AI
+    api_url: str = DEFAULT_API_URL  # API_LLM_URL — chỉ dùng khi mode=api
+    api_model: str = DEFAULT_API_MODEL  # API_LLM_MODEL
+    api_key_file: Path = Path(DEFAULT_API_KEY_FILE)  # API_LLM_KEY_FILE: file chỉ chứa khóa, nội dung không vào config hay log
 
 
 @dataclass(frozen=True)
@@ -109,6 +116,16 @@ def _llm_file() -> Path:
     return path
 
 
+def _check_api(cfg: LLMConfig) -> None:
+    if not cfg.api_url.startswith("https://"):
+        raise ConfigError("API_LLM_URL phải là https:// (khóa API đi trong mỗi lần gọi)")
+    path = cfg.api_key_file
+    if path.is_relative_to(REPO_ROOT):
+        raise ConfigError(f"File khóa API đang nằm trong thư mục dự án ({path}) — chuyển ra ngoài")
+    if not path.is_file() or not path.read_text(encoding="utf-8-sig").strip():
+        raise ConfigError(f"LLM_MODE=api cần khóa API nhưng file {path} không có hoặc trống")
+
+
 def _llm() -> LLMConfig:
     from .llm_endpoint import EndpointError, local
 
@@ -121,7 +138,12 @@ def _llm() -> LLMConfig:
         local_url=os.environ.get("LOCAL_LLM_URL", "").strip() or DEFAULT_LOCAL_URL,
         local_model=os.environ.get("LOCAL_LLM_MODEL", "").strip() or DEFAULT_LOCAL_MODEL,
         timeout=_number("LLM_TIMEOUT", DEFAULT_LLM_TIMEOUT, 1, 120),
+        api_url=(os.environ.get("API_LLM_URL", "").strip() or DEFAULT_API_URL).rstrip("/"),
+        api_model=os.environ.get("API_LLM_MODEL", "").strip() or DEFAULT_API_MODEL,
+        api_key_file=Path(os.environ.get("API_LLM_KEY_FILE", "").strip() or DEFAULT_API_KEY_FILE).expanduser().resolve(),
     )
+    if mode == "api":
+        _check_api(cfg)
     if mode == "local":
         try:
             local(cfg.local_url, cfg.local_model)

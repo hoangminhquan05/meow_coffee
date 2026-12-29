@@ -128,7 +128,7 @@ def _rates_text(r: Rates) -> str:
         fee = f"phí {money(r.base_fee)}"
     else:
         fee = f"phí {money(r.base_fee)} cho {km_text(r.base_km)} km đầu, mỗi km thêm {money(r.per_km)}"
-    order = f", nhận đơn từ {money(r.min_order)}" if r.min_order > 0 else ""
+    order = f", nhận đơn từ {money(r.min_order)} tiền món" if r.min_order > 0 else ""
     return f"quán có giao hàng trong {km_text(r.max_km)} km, {fee}{order} ạ."
 
 
@@ -167,6 +167,10 @@ def _up(text: str) -> str:
     return text[0].upper() + text[1:]
 
 
+def _min_order(r: Rates) -> str:
+    return f" Đơn giao cần từ {money(r.min_order)} tiền món." if r.min_order > 0 else ""
+
+
 def _end(text: str, r: Rates) -> tuple[str, str]:
     return "reply", text + (PAUSED if r.paused else "")
 
@@ -189,8 +193,8 @@ def by_km(km: float, shop: dict) -> tuple[str, str]:
         return _end(f"Dạ, quán chỉ giao trong {km_text(r.max_km)} km nên chưa giao tới chỗ cách quán "
                     f"{km_text(km)} km được ạ.", r)
     if not r.enabled:
-        return _end(f"Dạ, chỗ cách quán {km_text(km)} km quán giao được và đang miễn phí giao hàng ạ.", r)
-    return _end(f"Dạ, cách quán {km_text(km)} km thì phí giao hàng là {money(r.fee(km))} ạ. {RECHECK}", r)
+        return _end(f"Dạ, chỗ cách quán {km_text(km)} km quán giao được và đang miễn phí giao hàng ạ.{_min_order(r)}", r)
+    return _end(f"Dạ, cách quán {km_text(km)} km thì phí giao hàng là {money(r.fee(km))} ạ.{_min_order(r)} {RECHECK}", r)
 
 
 def pick_address(addresses: list[dict], want: str) -> tuple[dict | None, bool]:
@@ -222,7 +226,7 @@ def by_saved(want: str, shop: dict, addresses: list[dict] | None, distance) -> t
     if km > r.max_km:
         return _end(f"{intro}{place} {far}, quán chỉ giao trong {km_text(r.max_km)} km nên chưa giao tới được ạ.", r)
     fee = f"phí giao hàng là {money(r.fee(km))}" if r.enabled else "quán đang miễn phí giao hàng"
-    return _end(f"{intro}{place} {far}, {fee} ạ.", r)
+    return _end(f"{intro}{place} {far}, {fee} ạ.{_min_order(r)}", r)
 
 
 # ---- khoảng cách ------------------------------------------------------------------------------

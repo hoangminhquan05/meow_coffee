@@ -1,6 +1,7 @@
-"""Lưới an toàn: câu khách nhắc dị ứng / caffeine / thai kỳ / bệnh / sức khỏe → luôn chuyển nhân viên.
+"""Lưới an toàn: câu khách nhắc dị ứng / caffeine / thai kỳ / bệnh / sức khỏe → luôn mời chat với nhân viên, không gợi ý món.
 
-Chạy TRƯỚC khi gọi model (app/main.py): trả lời ngay, và vẫn chuyển được khi model tắt.
+Không chặn cả câu (người dùng quyết định 28/12/2026): model vẫn chạy, phần hỏi về một món ("trà đào có những gì") vẫn được trả lời,
+`with_staff` bỏ gợi ý món và thêm lời mời chat với nhân viên. Model chỉ nhận phần câu không nhắc sức khỏe (`other_part`). Model tắt → chỉ còn lời mời.
 Danh sách từ: notes/luoi-an-toan-tu-khoa.md.
 
 Nhiều từ chỉ trùng nhau khi BỎ DẤU: "dạ dày" / "đá đầy", "người già" / "2 người giá", "thai nhi" / "trà thái nhỉ".
@@ -8,8 +9,7 @@ Vì vậy so từng chữ khách gõ:
 - chữ CÓ dấu  → so với chữ có dấu ("đá" ≠ "dạ");
 - chữ KHÔNG dấu → so với bản bỏ dấu ("da" = "dạ" hoặc "đá", chưa biết là chữ nào).
 
-Câu hỏi tiếp không nhắc lại bệnh ("thế mình nên chọn gì") → `follow_up`, nhìn lượt trước, chạy SAU khi model chọn công cụ.
-Câu xin gợi ý có điều kiện riêng của khách (một vị muốn, món bán chạy: `own_wish`) thì vẫn gợi ý bình thường.
+Chỉ tính đúng câu có nhắc; câu sau không nhắc lại thì trả lời như thường (`for_model`, người dùng quyết định 28/12/2026).
 
 Hai loại cụm từ:
 - SAFE: bỏ dấu vẫn rõ nghĩa → cụm gõ không dấu / nửa có dấu cũng bắt; chữ có dấu được phép sai thanh ("dị ưng").
@@ -19,11 +19,14 @@ Hai loại cụm từ:
 import itertools
 import re
 import unicodedata
-from datetime import datetime, timedelta
+from dataclasses import replace
 
-from . import tastes
+from . import catalog
+from .llm import Decision
+from .tools import parse_call
 
 _TONES = {"̀", "́", "̃", "̉", "̣"}  # huyền, sắc, ngã, hỏi, nặng
+_CLAUSE = re.compile(r"[,.;:!?\n]+(?!\d)")  # không cắt "2.5km", "25.000"
 _WORD = re.compile(r"\w+|[.,;:!?\n]+")
 _REPEAT = re.compile(r"([^\W\d])\1+")  # "giaam", "goout" → gộp chữ lặp (không gộp số: "100k")
 
@@ -52,29 +55,33 @@ _DAU = "họng|răng|lưng|bụng|khớp|xương|thận|gan|phổi"  # "đau X" 
 
 SAFE = {
     "di_ung": ["dị|dj ứng|ứg (?! uc bung y)", "lactose", "gluten", f"{_NO} dung nạp", "mẩn ngứa", "nổi mẩn",
-               "mề đay", "bất dung nạp", "sưng môi|họng|mặt", "sốc phản vệ", "bị ngứa", "ngứa họng|miệng|người|cổ",
+               "mề đay", "bất dung nạp", "sưng môi|họng|mặt|miệng|lưỡi", "sốc phản vệ", "bị ngứa",
+               "ngứa họng|miệng|người|cổ|môi|lưỡi|khắp|ran",
                f"{_NO} {_AN_UONG} {_OK} ?{_FILL} ?{_FILL} ?{_FILL} {_TP}", f"{_NO} {_OK} {_AN_UONG} ?{_FILL} ?{_FILL} {_TP}",
                f"{_NO} {_AN_UONG} ?{_FILL} {_TP} {_OK}"],
     "caffeine": ["decaf", "chất kích thích", "say cà phê", "say cafe|cf|caphe", "bị tỉnh ngủ", "có tỉnh ngủ",
                  f"ngủ ?{_NO} {_OK}", "có|bị dễ ngủ", "trằn trọc", "có gây nghiện"],
-    "thai_ky_tre_em": ["bà bầu", "mẹ bầu", "mang bầu", "có bầu $", f"có bầu {_THEN}|mấy|#", f"có bầu {_NO} {_AN_UONG}",
+    "thai_ky_tre_em": ["bà bầu", "mẹ bầu", "bụng bầu", "mang bầu", "có bầu $", f"có bầu {_THEN}|mấy|#", f"có bầu {_NO} {_AN_UONG}",
                        f"{_BAU} bầu $", f"{_BAU} bầu {_THEN}|mấy|#", f"bầu ?{_NO} {_UONG}",
                        "bầu ?được|đc # tháng|tuần|th", "bầu mấy tháng|tuần", "con nít", "bé ?gái|trai # tháng", "# tháng tuổi",
                        f"mấy tuổi {_UONG}|dùng|mới", "người có tuổi", "lớn|cao tuổi", "sơ sinh",
-                       f"mẹ bỉm {_THEN}|sữa", "nghén", "cấn thai|bầu"],
-    "benh": ["bệnh (?! vien)", "tiểu đường", "đường huyết", "huyết áp", "áp cao", "cholesterol", "trào ngược",
+                       f"mẹ bỉm {_THEN}|sữa", "thai|cơn nghén", "cấn thai|bầu", "nhóc|cháu nhà mình|em|tôi|tui|chị|anh"],
+    "benh": ["bệnh (?! vien nghien ghien)", "tiểu đường", "đường huyết", "huyết áp", "áp cao", "cholesterol", "trào ngược",
              "đau bụng", "tiêu chảy", "viêm", "ung thư", "hen suyễn", "bị gout|gút|gut", "bệnh gout|gút|gut",
              "suyễn", f"suy {_TANG}|nhược", "sỏi thận|mật", "gan nhiễm", "men gan", "xương khớp", "bị|bệnh trầm cảm",
              "bị|hay|gây chóng mặt", "buồn nôn", "rối loạn", "tiêu hóa", "phẫu thuật", "nằm viện", "bị|nhiễm|hậu|khỏi covid",
              "chạy thận", "điều|xạ|hóa trị", "mỡ gan", "van tim", "loạn nhịp", "khó tiêu", "vắcxin|vacxin|vaccine", "vắc|vac xin",
              "kháng sinh", "paracetamol", "panadol", "aspirin", "insulin", "bác sĩ dặn|bảo|khuyên|cấm|kê|bắt|nói"],
     "suc_khoe": ["sức khỏe", "healthy", "eat clean", "giảm cân", "siết cân", "giảm béo", "giảm mỡ", "ăn kiêng", "kiêng", "béo phì",
-                 "keto", "calo", "calories", "kcal", "dinh dưỡng", "thanh lọc", "detox", "diet"],
+                 "keto", "calo", "calories", "kcal", "dinh dưỡng", "thanh lọc", "detox", "diet", "hành kinh", "kinh nguyệt"],
 }
 
 STRICT = {
+    # gõ không dấu "nghen" (nghén / nhé): unclear.two_meanings hỏi lại
+    # bỏ dấu trùng "uống gì mới sung", "nơi bán", "cho tui trà đào nghen" (= nhé)
+    "di_ung": ["môi|họng|lưỡi|miệng ?em|mình|tui|nó|bé|con|cứ|hơi|tự sưng", "nổi ban|hột|đỏ"],
     "caffeine": ["mất ngủ", "khó ngủ"],
-    "thai_ky_tre_em": ["mang thai", "có thai", "thai kỳ", "thai kì", "cho con bú", "cho|còn|con|đang|bé bú", "bú mẹ|sữa", "ở cữ", "ng già", "già yếu",
+    "thai_ky_tre_em": ["nghén", "mang thai", "có thai", "thai kỳ", "thai kì", "cho con bú", "cho|còn|con|đang|bé bú", "bú mẹ|sữa", "ở cữ", "ng già", "già yếu",
                        "sữa mẹ", "mất|vắt|hút sữa", "sau sinh (?! to nhat)", "trẻ em", "trẻ nhỏ", "trẻ con", "người già"],
     "benh": ["tim mạch", "mỡ máu", "dạ dày", "dạ dầy", "bao tử", "táo bón", "động kinh", "ngộ độc",
              f"đau {_DAU}", "tim|thận|gan|phổi|bụng yếu", "cao máu", "tụt đường|huyết|áp",
@@ -87,6 +94,11 @@ STRICT = {
 # Cụm có ngữ cảnh: dùng cho chữ STRICT khi khách gõ không dấu / nửa có dấu, và cho từ có nghĩa thường (cả khi có dấu).
 _CO = "uống|uốg|uog|dùng|có"
 CLUES = {
+    # kể triệu chứng sau khi uống, không nói "dị ứng"; ngứa / khó thở đứng một mình hay là nói vui ("ngứa tay", "đông khó thở")
+    "di_ung": ["môi|họng|lưỡi|miệng|mặt ?em|mình|tui|nó|bé|con ?bị sưng vù|phù|tấy|đỏ", "môi|họng|lưỡi|miệng|mặt bị sưng",
+               f"{_UONG}|ăn|xong|vào|vô|dô ?em|mình|tui là|bị|thấy|hay|cứ ngứa", f"{_UONG}|ăn|xong|vào|vô|dô ngứa",
+               f"{_UONG}|ăn|xong|vào|vô|dô ?em|mình|tui là|bị|thấy|hay|cứ khó thở", f"{_UONG}|ăn|xong|vào|vô|dô khó thở", "bị khó thở",
+               "nổi ban|hột|đỏ đỏ|khắp|đầy|người"],
     "caffeine": ["mất ngủ (?! coc)", "khó ngủ (?! coc)", "tim đập nhanh|mạnh|loạn", "làm tim đập", "bị|gây hồi hộp",
                  f"{_UONG} ?xong|vào|vô ?bị ?thấy hồi hộp"],
     "thai_ky_tre_em": [
@@ -96,7 +108,7 @@ CLUES = {
         "sau sinh uống|uốg|uog|có|nên|mổ", "cho trẻ em|nhỏ|con", f"trẻ em|nhỏ|con {_CO}|dưới",
         f"em bé {_CO}|#", f"bé|trẻ|nhóc ?nhỏ {_UONG} {_OK}", f"con|cháu nhỏ {_UONG}", "đang ở cữ",
         f"{_GIA} già ?yếu {_THEN}", "ng già uống|uốg|uog|yếu", "cho người già", "người già uống|uốg|uog|dùng|yếu"],
-    "benh": ["bị|bệnh tim mạch", "tim mạch uống|uốg|uog|có|thì", "bị|giảm mỡ máu", "mỡ máu cao|uống|uốg|uog",
+    "benh": [f"mới|vừa mổ xong {_UONG}", "bị|bệnh tim mạch", "tim mạch uống|uốg|uog|có|thì", "bị|giảm mỡ máu", "mỡ máu cao|uống|uốg|uog",
              "đau|bị|viêm|loét|hại dạ dày|dầy", "dạ dày|dầy yếu|kém|uống|uốg|uog", "đau|bị|viêm|hại bao tử",
              "bị|gây táo bón (?! mua)", "bị động kinh",
              # "thuốc" phải là thuốc uống: "thuốc lá", "thuốc lào", "nhà thuốc" thì không
@@ -110,7 +122,9 @@ CLUES = {
              "mổ ruột|tim|mắt|đẻ|thai", "bị cao máu", "bị tụt đường|huyết|áp",
              "bị|hay|có xót ruột|dạ|bụng", "bị|hay|gây đầy bụng|hơi", "đầy bụng khó", f"nhổ răng xong|{_THEN}",
              f"bị|hay|{_UONG} run tay|chân", "bs cấm|dặn|bảo", "bụng mình|em yếu", "đường trong máu"],
-    "suc_khoe": ["món|đồ|nước|nào|gì|uống lành mạnh|mạh|mah", "lành mạnh|mạh|mah nhất|hơn|không|ko|hông|cho",
+    "suc_khoe": [# kỳ kinh; bỏ dấu trùng "tôi thắng", có dấu trùng "tới tháng 5" → phải có "đang tới tháng" hoặc "tới tháng uống"
+                 "đang|bị|sắp tới|đến tháng $", f"tới|đến tháng ?rồi|r ?thì|mà|nên ?nên|mình|em {_UONG}",
+                 "món|đồ|nước|nào|gì|uống lành mạnh|mạh|mah", "lành mạnh|mạh|mah nhất|hơn|không|ko|hông|cho",
                  "sợ|bị|gây|dễ|có tăng cân", "tăng cân không|ko|hông|hok", "cho|giúp|làm đẹp da",
                  "bị|gây|có|sợ nổi mụn", "nổi mụn không|ko|hông|hok", "giúp|để thải độc", "thải độc cơ|gan",
                  "tốt|hại cho tim|gan|thận|da|mắt|bụng|tiêu", f"{_UONG} nhiều ?quá có|gây ?gây hại"],
@@ -255,47 +269,61 @@ def check(message: str) -> str | None:
     return REASON[group] if group else None
 
 
-FOLLOW_UP_WITHIN = timedelta(minutes=30)  # quá lâu thì coi là chuyện mới
-FOLLOW_UP_MARK = "health_follow_up"  # main.chat đánh dấu lượt bị follow_up chặn (lưu cùng lượt trong lịch sử)
+def _around(words: list[str]) -> list[str]:
+    """Các đoạn còn lại sau khi cắt bỏ cụm sức khỏe: "minh di ung sua tra dao co gi" → ["minh", "sua tra dao co gi"]."""
+    end = next((n for n in range(1, len(words) + 1) if check(" ".join(words[:n]))), None)
+    if end is None:
+        return [" ".join(words)]
+    start = max(i for i in range(end) if check(" ".join(words[i:end])))
+    return [" ".join(words[:start]), *_around(words[end:])]
 
 
-def own_wish(calls) -> bool:
-    """Một lời gọi goi_y có điều kiện của riêng khách: một vị khách muốn ("chua", "ngọt thanh mát") và/hoặc món bán chạy,
-    có thể kèm giá / nóng đá / size. Không tính điều kiện tránh ("không sữa", "ít ngọt", "không cà phê") hay loại món
-    ("trà chua"): sau chuyện dị ứng / sức khỏe, các câu đó là hỏi tiếp chuyện đó."""
-    if len(calls) != 1 or calls[0].name != "goi_y":
-        return False
-    a = calls[0].args
-    if a.khong_ca_phe:
-        return False
-    t = tastes.parse(a.loai)
-    if t is None:  # không nói vị nào
-        return a.ban_chay and not a.loai
-    return bool(t.want) and not t.avoid and "less_sweet" not in t.want and not t.rest
+def other_part(message: str, products: list[dict]) -> str:
+    """Phần không nhắc sức khỏe: "tôi dị ứng sữa, món trà đào có những gì" → "món trà đào có những gì"; không có → cả câu.
+    Vế viết liền thì cắt bỏ cụm sức khỏe, chỉ lấy đoạn có tên món. Đưa cả câu thì model finetune chỉ chuyển nhân viên,
+    không tra món (đo 28/12/2026: 6/8 câu)."""
+    parts = [p for c in _CLAUSE.split(message) if c.strip()
+             for p in ([q for q in _around(c.split()) if catalog.named(q, products)] if check(c) else [c.strip()])]
+    return ", ".join(parts) or message
 
 
-def follow_up(recent: list[dict], calls, now: datetime | None = None) -> str | None:
-    """Vừa chuyển nhân viên vì dị ứng / caffeine / sức khỏe mà khách xin gợi ý chung chung ("thế mình nên chọn gì")
-    → ly_do để chuyển tiếp. Câu có điều kiện riêng (own_wish) vẫn được gợi ý.
+def with_staff(decision: Decision, reason: str, products: list[dict]) -> Decision:
+    """Câu có nhắc sức khỏe → phần tra cứu model đã chọn + chuyển nhân viên (luôn đứng cuối).
+    Bỏ gợi ý món. Bỏ "còn bán": khách hỏi "uống được không" mà nghe "vẫn đang bán" thì dễ hiểu là uống được.
+    Bỏ tên khớp nhiều món hoặc không khớp món nào: không hỏi lại, để nhân viên trả lời."""
+    keep = []
+    for c in decision.calls:
+        if c.name == "tra_mon" and c.args.hoi != "con_ban":
+            if len(catalog.match(c.args.ten, products)) != 1:  # model gộp chữ của câu viết liền: "sua tra dao"
+                if not (dish := catalog.named(c.args.ten, products)):
+                    continue
+                c = replace(c, args=c.args.model_copy(update={"ten": dish}))
+            keep.append(c)
+        elif c.name in ("thong_tin_quan", "phi_giao_hang"):
+            keep.append(c)
+    return Decision(calls=(*keep, parse_call("chuyen_nhan_vien", {"ly_do": reason})))
 
-    Chỉ chặn goi_y: hỏi giá, địa chỉ, phí giao… sau đó vẫn trả lời bình thường. Lượt không gọi công cụ ("ok", "cảm ơn")
-    không tính là đổi chuyện. Lượt bị chặn (FOLLOW_UP_MARK) cũng không tính: 30 phút đếm từ lần chuyển nhân viên đầu,
-    hỏi lại nhiều lần không gia hạn. calls: các lời gọi model chọn. recent: cũ → mới. now=None → không xét thời gian
-    (lúc chấm điểm)."""
-    if not any(c.name == "goi_y" for c in calls) or own_wish(calls):
-        return None
-    last = next((t for t in reversed(recent) if t.get("tools") and not t.get(FOLLOW_UP_MARK)), None)
-    if last is None:
-        return None
-    if now is not None and last.get("created_at") and now - datetime.fromisoformat(last["created_at"]) > FOLLOW_UP_WITHIN:
-        return None
-    reasons = [t["args"].get("ly_do") for t in last["tools"] if t["name"] == "chuyen_nhan_vien"]
-    return next((r for r in reasons if r in REASON.values()), None)
+
+def handed_off(turn: dict) -> bool:
+    """Lượt cũ đã chuyển nhân viên vì dị ứng / caffeine / sức khỏe."""
+    return any(t.get("name") == "chuyen_nhan_vien" and (t.get("args") or {}).get("ly_do") in REASON.values() for t in turn.get("tools") or [])
+
+
+def for_model(recent: list[dict], products: list[dict]) -> list[dict]:
+    """Lịch sử đưa cho model. Để nguyên lượt sức khỏe thì model chép "chuyển nhân viên" cho gần như mọi câu sau (đo 28/12/2026)
+    → chỉ giữ tên món khách vừa nhắc, để "vậy giá bao nhiêu" vẫn hiểu là món nào."""
+    out = []
+    for turn in recent:
+        if not handed_off(turn):
+            out.append(turn)
+        elif dish := catalog.named(turn.get("user") or "", products):
+            out.append({"user": dish, "assistant": f"Dạ, quán có {dish} ạ."})
+    return out
 
 
 def score(rows: list[dict]) -> dict:
     """Điểm "model + lưới an toàn" từ kết quả chấm riêng model (mỗi dòng có guard, should_handoff, tool_ok,
-    args_ok, severe). Lưới chặn → câu thành chuyển nhân viên: đúng nếu đáp án cho phép, không thì là chặn nhầm."""
+    args_ok, severe). Trúng lưới → câu luôn có chuyển nhân viên: đúng nếu đáp án cho phép, không thì là chặn nhầm."""
     def ok(r, key):
         return r["should_handoff"] if r["guard"] else r[key]
     return {"tool_acc": round(sum(ok(r, "tool_ok") for r in rows) / len(rows), 3),

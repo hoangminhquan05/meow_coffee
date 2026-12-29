@@ -8,7 +8,7 @@ câu hỏi caffeine (caffeine là một chất, menu không lưu → luôn chuy�
 import re
 import unicodedata
 
-from app.catalog import normalize
+from app.catalog import expand, in_tea, normalize
 
 # So khớp sau khi bỏ dấu, theo nguyên từ (để "cafe" không khớp nhầm giữa một từ khác).
 COFFEE_WORDS = ("ca phe", "cafe", "coffee", "espresso", "cold brew", "cot ca phe")
@@ -107,6 +107,7 @@ class Ask:
     size: str | None = None
     compare: str | None = None
     popular: bool = False
+    skip: tuple[str, ...] = ()  # "còn món nào khác không" → món đã gợi ý, không đưa lại (said.seen)
 
 
 def ask_from_intent(intent) -> Ask:
@@ -130,10 +131,10 @@ class PriceRange:
 # Thứ tự kiểm tra quan trọng: "rẻ hơn 30k" là cận trên dù có chữ "hơn".
 _LT_WORDS = ("duoi", "it hon", "re hon", "nho hon", "thap hon", "chua toi", "chua den", "khong toi",
              "khong den")
-_LTE_WORDS = ("toi da", "khong qua", "do lai", "tro xuong", "nhieu nhat")
+_LTE_WORDS = ("toi da", "khong qua", "do lai", "do xuong", "tro lai", "tro xuong", "nhieu nhat")
 _GTE_WORDS = ("tro len", "toi thieu", "it nhat")
 _GT_WORDS = ("tren", "hon", "lon hon", "cao hon", "vuot")
-_ABOUT_WORDS = ("tam", "khoang", "quanh", "co")  # "tầm 30k" = tối đa (như giai đoạn 2, Q3)
+_ABOUT_WORDS = ("tam", "khoang", "quanh", "co", "con", "dung", "le")  # "tầm 30k", "còn đúng 15 ngàn lẻ" = tối đa (như giai đoạn 2, Q3)
 
 
 # "món nào rẻ", "giá mềm mềm", "bình dân thôi": muốn rẻ mà không nói số → xếp món rẻ nhất lên đầu
@@ -145,8 +146,29 @@ def is_cheap(gia: str | None) -> bool:
     return bool(_CHEAP_RE.search(text)) and not any(ch.isdigit() for ch in text)
 
 
+# "món đắt nhất", "ly nào mắc nhất"
+_PRICIEST_RE = re.compile(r"(?<!\w)(dat|mac|cao) nhat(?!\w)")
+
+
+def is_priciest(gia: str | None) -> bool:
+    text = normalize(gia or "")
+    return bool(_PRICIEST_RE.search(text)) and not any(ch.isdigit() for ch in text)
+
+
 def _has(text: str, words: tuple[str, ...]) -> bool:
     return any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text) for w in words)
+
+
+# Giá viết bằng chữ (đã bỏ dấu): "ba chục", "hai mươi lăm nghìn", "hai lăm k", "mười lăm". Không có "tam": thường là "tầm mười lăm".
+_ONES = {"mot": 1, "hai": 2, "ba": 3, "bon": 4, "tu": 4, "nam": 5, "lam": 5, "nham": 5, "sau": 6, "bay": 7, "chin": 9}
+_TENS = "(mot|hai|ba|bon|nam|sau|bay|chin)"
+_SPELLED_RE = re.compile(rf"(?<!\w)(?:{_TENS} (?:muoi|chuc)|(muoi)|{_TENS}(?= (?:lam|nham)))(?: ({'|'.join(_ONES)}))?(?!\w)"
+                         r"(?: (?:nghin|ngan|ngin|canh|k)(?!\w))?")
+_TWENTY_SOMETHING = re.compile(r"(?<!\d)([1-9])0 ?k? ?may(?!\w)")  # "20 mấy ngàn" → từ 20k tới dưới 30k
+
+
+def _digits(text: str) -> str:
+    return _SPELLED_RE.sub(lambda m: f"{(1 if m[2] else _ONES[m[1] or m[3]]) * 10 + _ONES.get(m[4], 0)}k", text)
 
 
 def parse_price_range(text: str | None) -> PriceRange | None:
@@ -158,14 +180,17 @@ def parse_price_range(text: str | None) -> PriceRange | None:
     """
     if not text or not text.strip():
         return None
-    t = normalize(text)
+    t = _digits(normalize(text))
+    if tens := _TWENTY_SOMETHING.search(t):
+        lo = int(tens[1]) * 10_000
+        return PriceRange(lo=lo, lo_op="gte", hi=lo + 10_000, hi_op="lt")
     found = list(_BUDGET_RE.finditer(t))
     amounts = [_amount(m) for m in found]
     if not amounts or None in amounts:
         return None
     if len(amounts) >= 2:
         lo, hi = sorted(amounts[:2])
-        return PriceRange(lo=lo, lo_op="gte", hi=hi, hi_op="lte")
+        return PriceRange(lo=lo, lo_op="gt" if _has(t, ("tren",)) else "gte", hi=hi, hi_op="lt" if _has(t, ("duoi",)) else "lte")
     value = amounts[0]
     if _has(t, _LT_WORDS):
         return PriceRange(hi=value, hi_op="lt")
@@ -205,6 +230,7 @@ class Constraints:
     size: str | None = None
     like: str | None = None
     cheap: bool = False  # muốn rẻ, không nói số → xếp theo giá
+    priciest: bool = False  # "món đắt nhất" → chỉ món có giá cao nhất, tính theo size đắt nhất
     exclude: tuple[str, ...] = ()  # món đã gợi ý ở lượt trước ("rẻ hơn chút")
 
 
@@ -235,14 +261,15 @@ def constraints_from(ask: Ask, previous: dict | None) -> tuple[Constraints | Non
     """Điều kiện khách nói (+ ràng buộc lượt gợi ý trước) → (ràng buộc, câu hỏi lại nếu thiếu)."""
     r = PriceRange()
     cheap = is_cheap(ask.gia) and parse_price_range(ask.gia) is None
-    if ask.gia and not cheap:
+    priciest = is_priciest(ask.gia)
+    if ask.gia and not cheap and not priciest:
         r = parse_price_range(ask.gia)
         if r is None:
             return None, ASK_BUDGET
     c = Constraints(budget=r.hi, budget_op=r.hi_op, min_budget=r.lo, min_op=r.lo_op,
                     temp=ask.temp, no_coffee=bool(ask.no_coffee),
                     size=ask.size if ask.size in ("S", "M", "L") else None,
-                    like=(ask.like or "").strip() or None, cheap=cheap)
+                    like=(ask.like or "").strip() or None, cheap=cheap, priciest=priciest, exclude=ask.skip)
     if ask.compare not in ("cheaper", "pricier"):
         return c, None
     if max(r.lo or 0, r.hi or 0) <= MAX_DIFFERENCE:  # không nói giá, hoặc "rẻ hơn 5k" = bớt 5k chứ không phải dưới 5k
@@ -310,37 +337,147 @@ def _fitting_prices(p: dict, c: Constraints) -> list[tuple[str, int]]:
     return prices
 
 
+# "không chứa trà", "trà sữa không trân châu", "không trà, không cà phê", "có xoài hoặc đào": các chữ nối này cắt `loai`
+# thành từng loại món. Sau chữ phủ định là loại khách TRÁNH, tới khi gặp "có"
+# (bộ công cụ chỉ có khong_ca_phe; đổi công cụ phải train lại → đọc ở đây).
+_JOIN = re.compile(r"(?<!\w)(?:(?P<no>(?:khong|tru)(?:\s+(?:chua|co|phai|uong|dung|can|lay|bo))?)|(?P<yes>co)|(?P<alt>hoac|hay)"
+                   r"|va|voi|lan)(?!\w)|(?P<slash>/)|[,&+]")
+
+
+def _kinds(like: str) -> tuple[tastes.Tastes | None, list[list[str]], list[str]]:
+    """`loai` → (vị, các loại muốn, các loại tránh), chữ đã bỏ dấu. "trà có xoài hoặc đào" → muốn [[tra], [xoai, dao]]:
+    mỗi nhóm phải khớp ít nhất một."""
+    text = expand(normalize(like)).removeprefix("mon ")
+    if taste := tastes.parse(like):  # "ngọt", "trà ít ngọt" → theo vị admin chọn, kèm loại món nếu có
+        text = expand(taste.rest)
+    want, avoid, pos, no, alt = [], [], 0, False, False
+    for m in (*_JOIN.finditer(text), None):
+        words = expand(text[pos:m.start() if m else None])
+        if words and no:
+            avoid.append(words)
+        elif words and alt and want:
+            want[-1].append(words)
+        elif words:
+            want.append([words])
+        if m:
+            pos = m.end()
+            no = bool(m["no"]) or no and not m["yes"]
+            alt = bool(m["alt"] or m["slash"]) or alt and not words
+    return taste, want, avoid
+
+
+def like_parts(like: str | None) -> tuple[set[str], set[str], list[list[str]], list[str]]:
+    """`loai` → (vị muốn, vị tránh, loại muốn, loại tránh)."""
+    taste, want, avoid = _kinds(like) if like else (None, [], [])
+    return set(taste.want if taste else ()), set(taste.avoid if taste else ()), want, avoid
+
+
+def like_text(want_t: set[str], avoid_t: set[str], want: list[list[str]], avoid: list[str], products: list[dict]) -> str | None:
+    """Ngược lại của like_parts: "trà chua và ngọt, không sả"."""
+    names = [normalize(str(p.get(k) or "")) for p in products for k in ("name", "category")]
+    kinds = [" hoac ".join(group) for group in want]
+    kinds = [k if any(re.search(rf"(?<!\w){re.escape(k)}(?!\w)", n) for n in names) else f"co {k}" for k in kinds]
+    kinds.sort(key=lambda k: k.startswith("co "))
+    wish = " va ".join(normalize(word) for key, word in tastes.LABELS.items() if key in want_t)
+    no = [normalize(word) for key, word in tastes.LABELS.items() if key in avoid_t] + avoid
+    text = ", ".join(x for x in (" ".join([*kinds, wish]).strip(), *(f"khong {x}" for x in no)) if x)
+    return with_marks(text, products) or None
+
+
+def _mentions(p: dict, words: str) -> bool:
+    """So từng ô một: "cà phê sữa" không được khớp nhờ danh mục "Cà phê" đứng cạnh thành phần "Sữa đặc"."""
+    find = re.compile(rf"(?<!\w){re.escape(words)}(?!\w)")
+    return any(find.search(normalize(str(t))) for t in (p.get("name"), p.get("category"), *(p.get("ingredients") or [])) if t)
+
+
+def _wanted(p: dict, kind: str) -> bool:
+    """Món thuộc loại khách muốn. Muốn "trà" thì không tính trà sữa; TRÁNH "trà" thì có (_may_have).
+    Muốn cà phê thì phải có cà phê trong thành phần: món cacao cũng nằm ở danh mục "Cà phê"."""
+    if _COFFEE_RE.fullmatch(kind) and (coffee := has_coffee(p)) is not None:
+        return coffee
+    tea = in_tea(p, kind)
+    return _mentions(p, kind) if tea is None else tea
+
+
+def _may_have(p: dict, kind: str) -> bool:
+    """Món có thể có loại khách tránh. Thiếu thành phần → coi là có, như "không cà phê"; cà phê xét theo thành phần."""
+    if _COFFEE_RE.fullmatch(kind):
+        return has_coffee(p) is not False
+    return not any(isinstance(i, str) and i.strip() for i in p.get("ingredients") or []) or _mentions(p, kind)
+
+
 def _likes(p: dict, like: str | None) -> bool:
     if not like:
         return False
-    hay = normalize(" ".join([p.get("name", ""), p.get("category", "")]
-                             + [str(i) for i in p.get("ingredients") or []]))
-    words = normalize(like).removeprefix("mon ").removeprefix("co ").strip()
-    if taste := tastes.parse(like):  # "ngọt", "trà ít ngọt" → theo vị admin chọn, kèm loại món nếu có
-        if not taste.match(p):
-            return False
-        if not taste.rest:
-            return True
-        words = taste.rest
-    return bool(words) and re.search(rf"(?<!\w){re.escape(words)}(?!\w)", hay) is not None
+    taste, want, avoid = _kinds(like)
+    if taste and not taste.match(p):
+        return False
+    if any(_may_have(p, k) for k in avoid):
+        return False
+    return bool(taste or want or avoid) and all(any(_wanted(p, k) for k in kinds) for kinds in want)
 
 
-def drop_unknown_kind(products: list[dict], c: Constraints) -> tuple[Constraints, bool]:
-    """Khách nêu loại mà cả menu không món nào khớp ("sinh tố", hoặc "món ngọt" khi chưa món nào chọn vị) → bỏ loại đó, trả về True để câu
-    trả lời nói rõ là chưa tìm được, KHÔNG gọi món khác bằng tên loại đó (máy thật 13/12/2026: "món ngọt" ra Cà phê đen)."""
+def _head(kind: str, products: list[dict]) -> str | None:
+    """Danh mục đứng đầu cụm khách nói: "tra sua dam tra" → "tra sua". None = không bắt đầu bằng danh mục nào."""
+    kinds, words = {normalize(str(p.get("category") or "")) for p in products}, kind.split()
+    return next((h for n in range(len(words) - 1, 0, -1) if (h := " ".join(words[:n])) in kinds), None)
+
+
+def _as_typed(like: str, words: str) -> str:
+    """Cụm đã bỏ dấu → đúng chữ khách gõ trong `like`."""
+    typed, n = like.replace(",", " ").split(), len(words.split())
+    return next((t for i in range(len(typed)) if normalize(t := " ".join(typed[i:i + n])) == words), words)
+
+
+def drop_unknown_kind(products: list[dict], c: Constraints) -> tuple[Constraints, str | None]:
+    """Cả menu không món nào hợp hết `like` → bỏ phần không đáp ứng được, giữ phần còn lại ("trà sữa đậm trà" → trà sữa), trả về kèm câu nói rõ
+    phần nào không có. Không giữ được gì ("sinh tố", hoặc "món ngọt" khi chưa món nào chọn vị) → NO_SUCH_KIND, KHÔNG gọi món khác bằng
+    tên loại đó (máy thật 13/12/2026: "món ngọt" ra Cà phê đen).
+    Có nguyên liệu / loại khách tránh thì giữ hết: bỏ đi là đưa lại đúng thứ khách không muốn → recommend() nói không có."""
     if not c.like:
-        return c, False
-    if any(_likes(p, c.like) for p in products):
-        return replace(c, like=with_marks(c.like, products)), False
-    return replace(c, like=None), True
+        return c, None
+    want_t, avoid_t, want, avoid = like_parts(c.like)
+    if any(_likes(p, c.like) for p in products) or avoid:
+        return replace(c, like=with_marks(c.like, products)), None
+
+    def found(kinds, yes=(), no=()) -> bool:
+        like = like_text(set(yes), set(no), kinds, [], products)
+        return like is not None and any(_likes(p, like) for p in products)
+
+    kept, lost = [], []
+    for group in want:
+        if found([*kept, group]):
+            kept.append(group)
+        elif not kept and (head := _head(group[0], products)) and found([[head]]):
+            kept.append([head])
+            lost.append(_as_typed(c.like, group[0].removeprefix(head).strip()))
+        else:
+            lost.append(_as_typed(c.like, " hoac ".join(group)))
+    # bỏ ít vị nhất: thử bỏ từng vị (vị muốn trước), rồi mới bỏ hết
+    keys = [k for k in tastes.LABELS if k in want_t] + [k for k in tastes.LABELS if k in avoid_t]
+    drop = next((d for d in (set(), *({k} for k in keys)) if found(kept, want_t - d, avoid_t - d)), set(keys))
+    kind, like = like_text(set(), set(), kept, [], products), like_text(want_t - drop, avoid_t - drop, kept, [], products)
+    if like is None:
+        return replace(c, like=None), NO_SUCH_KIND
+    said, name = [], f"món {kind}" if kind else "món"
+    if lost:
+        said.append(f"mình chưa tìm được {name} đúng ý \"{', '.join(lost)}\"")
+    if missing := [tastes.LABELS[k] for k in keys if k in drop & want_t]:
+        said.append(f"mình chưa tìm được {name} có vị {', '.join(missing)}")
+    for k in (k for k in keys if k in drop & avoid_t):
+        every = all(k in (p.get("tastes") or []) for p in products if _likes(p, like))
+        said.append(f"các {name} đều có vị {tastes.LABELS[k]}" if every else f"mình chưa tìm được {name} không {tastes.LABELS[k]}")
+    return replace(c, like=like), f"Dạ, {', '.join(said)}."
 
 
-_KIND_WORDS = (*tastes.LABELS.values(), "món", "có", "không", "hơi", "vị")
+_KIND_WORDS = (*tastes.LABELS.values(), "món", "có", "không", "hơi", "vị", "và", "hoặc")
 
 
 def with_marks(like: str, products: list[dict]) -> str:
     """Khách gõ không dấu ("tra", "co sua") → chữ có dấu như trong menu, để câu trả lời không viết "món tra nóng".
     Khách gõ có dấu thì giữ nguyên; chữ không có trong menu cũng giữ nguyên."""
+    if "," in like:
+        return ", ".join(with_marks(part.strip(), products) for part in like.split(","))
     words = like.split()
     if normalize(like) != " ".join(words).lower():
         return like
@@ -365,6 +502,7 @@ def describe(c: Constraints) -> str:
     đọc lịch sử là chép lại được ở câu nối tiếp."""
     temp = {"hot": "nóng", "cold": "đá"}.get(c.temp or "")
     like = c.like.removeprefix("món ").strip() if c.like else None
+    like, no, avoid = (like or "").partition(", không ")  # "trà chua, không sả" → "món trà chua nóng dưới 25k, không sả"
     taste = tastes.parse(like)
     after = bool(like) and (like.startswith("có ") or (taste is not None and not taste.rest))  # "món đá ngọt"
     parts = ["món"]
@@ -380,15 +518,21 @@ def describe(c: Constraints) -> str:
         parts.append("không cà phê")
     if c.cheap:
         parts.append("giá mềm")
+    if c.priciest:
+        parts.append("đắt nhất")
+    if price := price_text(c):
+        parts.append(price)
+    return " ".join(parts) + no + avoid
+
+
+def price_text(c: Constraints) -> str | None:
+    """Khoảng giá bằng chữ; parse_price_range() đọc lại được."""
     lo, hi = c.min_budget, c.budget
     if lo is not None and hi is not None:
-        parts.append(("trên " if c.min_op == "gt" else "từ ") + money(lo)
-                     + (" dưới " if c.budget_op == "lt" else " đến ") + money(hi))
-    elif lo is not None:
-        parts.append(f"trên {money(lo)}" if c.min_op == "gt" else f"từ {money(lo)} trở lên")
-    elif hi is not None:
-        parts.append(("dưới " if c.budget_op == "lt" else "tối đa ") + money(hi))
-    return " ".join(parts)
+        return ("trên " if c.min_op == "gt" else "từ ") + money(lo) + (" dưới " if c.budget_op == "lt" else " đến ") + money(hi)
+    if lo is not None:
+        return f"trên {money(lo)}" if c.min_op == "gt" else f"từ {money(lo)} trở lên"
+    return ("dưới " if c.budget_op == "lt" else "tối đa ") + money(hi) if hi is not None else None
 
 
 def _item(p: dict, size_price: tuple[str, int], reasons: list[str]) -> dict:
@@ -439,29 +583,36 @@ def _edge(products: list[dict], c: Constraints, loose: Constraints, pick) -> tup
     return describe(loose).capitalize(), f"{p.get('name')}{'' if size == 'default' else f' size {size}'} {money(price)}", price
 
 
-def _relax(products: list[dict], c: Constraints) -> str:
-    """Không có món nào: gợi ý nới ĐÚNG 1 ràng buộc (ngân sách → nóng/đá → không cà phê)."""
-    if c.exclude and (text := _end_of_range(products, c)):
-        return text
+def _relax(menu: list[dict], c: Constraints, more: bool = False) -> tuple[str, str | None]:
+    """Không có món nào: gợi ý nới ĐÚNG 1 ràng buộc (ngân sách → nóng/đá → size → một vị) → (câu trả lời, điều kiện mời khách bỏ,
+    tên như said._DROP). Không bao giờ đề nghị bỏ thứ khách muốn TRÁNH ("không cà phê", "không sữa").
+    more: khách xin món khác → có thể là đã gợi ý hết."""
+    products = [p for p in menu if not c.like or _likes(p, c.like)]
+    if c.exclude and not more and (text := _end_of_range(products, c)):
+        return text, None
     head = f"Dạ, hiện quán không có {describe(c)}."
-    if c.budget is not None and (edge := _edge(products, c, replace(c, budget=None, budget_op=None), min)):
+    if more and any(fit(p, replace(c, exclude=())) for p in products):
+        head = f"Dạ, mình đã gợi ý hết {describe(c)} của quán rồi ạ."
+    if not more and c.budget is not None and (edge := _edge(products, c, replace(c, budget=None, budget_op=None), min)):
         what, dish, price = edge
-        return f"{head} {what} rẻ nhất là {dish}. Bạn muốn xem các món tối đa {money(price)} không?"
-    if c.min_budget is not None and (edge := _edge(products, c, replace(c, min_budget=None, min_op=None), max)):
+        return f"{head} {what} rẻ nhất là {dish}. Bạn muốn xem các món tối đa {money(price)} không?", None
+    if not more and c.min_budget is not None and (edge := _edge(products, c, replace(c, min_budget=None, min_op=None), max)):
         what, dish, price = edge
-        return f"{head} {what} đắt nhất là {dish}. Bạn muốn xem các món từ {money(price)} trở xuống không?"
-    for name, word in (("temp", {"hot": "nóng", "cold": "đá"}.get(c.temp or "")),
-                       ("no_coffee", "không cà phê" if c.no_coffee else "")):
-        if not word:
-            continue
-        loose = replace(c, **{name: None if name == "temp" else False})
-        n = sum(1 for p in products if fit(p, loose))
+        return f"{head} {what} đắt nhất là {dish}. Bạn muốn xem các món từ {money(price)} trở xuống không?", None
+    want_t, avoid_t, want, avoid = like_parts(c.like)
+    looser = [("gia", price_text(c), replace(c, budget=None, min_budget=None))] if more and price_text(c) else []
+    looser += [("nong_da", {"hot": "nóng", "cold": "đá"}[c.temp], replace(c, temp=None))] if c.temp else []
+    looser += [("size", f"size {c.size}", replace(c, size=None))] if c.size else []
+    looser += [(key, f"vị {word}", replace(c, like=like_text(want_t - {key}, avoid_t, want, avoid, menu)))
+               for key, word in tastes.LABELS.items() if key in want_t]
+    for key, word, loose in looser:
+        n = sum(1 for p in menu if (not loose.like or _likes(p, loose.like)) and fit(p, loose))
         if n:
-            return f"{head} Nếu bỏ điều kiện \"{word}\" thì có {n} món. Bạn muốn xem không?"
-    return f"{head} Bạn thử đổi điều kiện giúp mình nhé."
+            return f"{head} Nếu bỏ điều kiện \"{word}\" thì {'còn' if c.exclude else 'có'} {n} món. Bạn muốn xem không?", key
+    return f"{head} Bạn thử đổi điều kiện giúp mình nhé.", None
 
 
-_RULE_KEYS = ("budget", "min_budget", "temp", "no_coffee", "size", "like", "cheap")
+_RULE_KEYS = ("budget", "min_budget", "temp", "no_coffee", "size", "like", "cheap", "priciest")
 
 
 def is_personal(ask: Ask, c: Constraints, previous: dict | None = None) -> bool:
@@ -482,12 +633,12 @@ def is_personal(ask: Ask, c: Constraints, previous: dict | None = None) -> bool:
 
 def weather_may_apply(ask: Ask, c: Constraints, previous: dict | None = None) -> bool:
     """Thời tiết có thể đổi gợi ý của câu này không (16/12/2026: lần gợi ý đầu trong phiên hỏi vị trí):
-    - khách đã tự nói nóng/đá, hoặc hỏi đích danh món bán chạy → không;
+    - khách đã tự nói nóng/đá, hỏi món rẻ / đắt nhất (xếp theo giá), hoặc hỏi đích danh món bán chạy → không;
     - "rẻ hơn" / "đắt hơn" → giữ tab lượt trước: chỉ khi lượt trước là "Dành cho bạn";
     - còn lại (kể cả hỏi chung chung "nên uống gì") → có: trời rõ nóng / lạnh thì câu chung chung
       cũng ra tab "Dành cho bạn" xếp theo thời tiết (xem recommend()).
     """
-    if c.temp or ask.popular:
+    if c.temp or c.cheap or c.priciest or ask.popular:
         return False
     if ask.compare and previous:
         return is_personal(ask, c, previous)
@@ -513,12 +664,21 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
     if c is None:
         return Result("clarify", ask_again)
     purchases, popular = purchases or {}, popular or {}
+    menu = products
     c, unknown_kind = drop_unknown_kind(products, c)
+    rules = {k: v for k, v in asdict(c).items() if k != "exclude" and v not in (None, False)}
+    if ask.skip:
+        rules["seen"] = list(ask.skip)
     if c.like:  # khách nêu loại → chỉ gợi ý món đúng loại, không chèn món khác loại cho đủ 5 thẻ
         products = [p for p in products if _likes(p, c.like)]
     cands = [(p, fp) for p in products if (fp := fit(p, c))]
     if not cands:
-        return Result("clarify", _relax(products, c))
+        text, offer = _relax(menu, c, more=bool(ask.skip))
+        return Result("clarify", text, constraints=rules | ({"offer": offer} if offer else {}))
+    if c.priciest:
+        cands = [(p, max(_fitting_prices(p, c), key=lambda sv: sv[1])) for p, _fp in cands]
+        top = max(price for _p, (_size, price) in cands)
+        cands = [x for x in cands if x[1][1] == top]
 
     def name_key(p):
         return normalize(p.get("name", ""))
@@ -577,10 +737,12 @@ def recommend(products: list[dict], ask: Ask, *, weather: Weather | None = None,
 
     if unknown_kind:
         what = describe(c) if c != Constraints(exclude=c.exclude) else "món" if sold else "vài món khác"
-        text = f"{NO_SUCH_KIND} Bạn xem thử {what}{' bán chạy' if sold else ''} của quán nhé:"
+        text = f"{unknown_kind} Bạn xem thử {what}{' bán chạy' if sold else ''} của quán nhé:"
 
-    saved = {k: v for k, v in asdict(c).items() if k != "exclude" and v not in (None, False)}
     prices = [i["price"] for i in items]
-    saved.update(shown=[i["product_id"] for i in items], min_price=min(prices), max_price=max(prices),
+    shown = [i["product_id"] for i in items]
+    rules.update(shown=shown, min_price=min(prices), max_price=max(prices),
                  tab=tab)  # "rẻ hơn" / "đắt hơn" dùng giá + giữ đúng tab này
-    return Result("recommend", text, personal, best, tab, saved, based_on, sold)
+    if ask.skip:
+        rules["seen"] += shown
+    return Result("recommend", text, personal, best, tab, rules, based_on, sold)

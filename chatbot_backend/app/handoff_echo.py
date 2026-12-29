@@ -5,20 +5,13 @@ theo vị ("món có vị chua", "có món nào ngọt không", "có món nào �
 từng câu (không kèm lịch sử) thì model gọi goi_y đúng. Mỗi lượt chuyển nhân viên lại nằm trong lịch sử nên câu sau càng dễ
 bị chuyển theo, tới khi các lượt đó trôi khỏi 6 lượt gần nhất.
 
-Model chép cả lý do: sau câu "dị ứng sữa", câu "có món nào ngọt không" cũng thành chuyen_nhan_vien{ly_do: di_ung}.
-
 Xử lý: model chỉ gọi chuyen_nhan_vien và 6 lượt gần nhất đã có chuyen_nhan_vien → gọi lại model MỘT lần chỉ với câu đó
-(không kèm lịch sử). Lần hai vẫn chuyển nhân viên, chỉ trả lời bằng chữ, hay lỗi thì giữ lần đầu (chuyển nhân viên là đường
-an toàn). Lần hai gọi công cụ khác thì:
-- lý do lần đầu KHÔNG phải sức khỏe (đơn hàng, khiếu nại, ngoài phạm vi) → dùng lần hai;
-- lý do lần đầu là dị ứng / caffeine / sức khỏe → chỉ dùng lần hai khi đó là goi_y có điều kiện riêng của khách
-  (safety.own_wish: MỘT vị khách muốn như "chua", "ngọt thanh mát", và/hoặc món bán chạy), không "ít ngọt", không
-  "không cà phê", không "không sữa". Hỏi riêng thì "món nào không có sữa" hay "vậy uống gì được" cũng thành goi_y
-  (đo 15/12/2026) — gợi ý món cho người vừa nói bị dị ứng là không được. Cùng điều kiện với safety.follow_up.
+(không kèm lịch sử). Lần hai gọi công cụ khác → dùng lần hai. Lần hai vẫn chuyển nhân viên, chỉ trả lời bằng chữ, hay lỗi thì giữ
+lần đầu (chuyển nhân viên là đường an toàn).
 
-Gọi lại cả khi lượt có công cụ gần nhất là chuyển nhân viên vì sức khỏe: thấy trên iPhone 18/12/2026, sau câu "người đang
-trong thai kỳ nên uống gì", câu "món nào bán chạy nhất" cũng bị chuyển nhân viên.
-Lưới an toàn (safety.check) vẫn chạy trước model như cũ; câu bị lưới chặn không tới bước này.
+Lượt chuyển nhân viên vì dị ứng / caffeine / sức khỏe không nằm trong `recent` (safety.for_model bỏ ra, 28/12/2026).
+Vì vậy model chọn lý do sức khỏe là nói về chính câu này, không phải chép → giữ, không gọi lại.
+Câu trúng lưới an toàn vẫn đi qua đây, sau đó safety.with_staff luôn thêm chuyển nhân viên.
 """
 
 import logging
@@ -38,20 +31,14 @@ def _handed_off(turn: dict) -> bool:
 def copied(decision: Decision, recent: list[dict]) -> bool:
     """Lần gọi này có thể là model chép lần chuyển nhân viên trong lịch sử không. recent: cũ → mới."""
     calls = decision.calls
-    if not calls or any(c.name != "chuyen_nhan_vien" for c in calls):
+    if not calls or any(c.name != "chuyen_nhan_vien" or c.args.ly_do in HEALTH for c in calls):
         return False
     return any(_handed_off(t) for t in recent)
 
 
-def _health(decision: Decision) -> bool:
-    return any(c.name == "chuyen_nhan_vien" and c.args.ly_do in HEALTH for c in decision.calls)
-
-
-def usable(first: Decision, again: Decision) -> bool:
+def usable(again: Decision) -> bool:
     """Lần gọi lại (không kèm lịch sử) có được dùng thay lần đầu (chuyển nhân viên) không."""
-    if not again.calls or any(c.name == "chuyen_nhan_vien" for c in again.calls):
-        return False
-    return safety.own_wish(again.calls) if _health(first) else True
+    return bool(again.calls) and all(c.name != "chuyen_nhan_vien" for c in again.calls)
 
 
 def recheck(decision: Decision, message: str, recent: list[dict], decide_alone) -> tuple[Decision, bool]:
@@ -63,7 +50,7 @@ def recheck(decision: Decision, message: str, recent: list[dict], decide_alone) 
     except Exception as e:  # noqa: BLE001 — lần gọi lại hỏng thì giữ lần đầu (chuyển nhân viên)
         log.warning("Chuyển nhân viên sau lượt chuyển nhân viên → gọi lại model: lỗi %s, giữ lần đầu", type(e).__name__)
         return decision, True
-    use = usable(decision, again)
+    use = usable(again)
     log.info("Chuyển nhân viên sau lượt chuyển nhân viên → gọi lại model không kèm lịch sử: %s%s",
              ",".join(c.name for c in again.calls) or "reply", "" if use else " (giữ chuyển nhân viên)")
     return (again if use else decision), True

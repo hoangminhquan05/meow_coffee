@@ -1,4 +1,4 @@
-"""Gọi model (Ollama trên máy local hoặc Kaggle).
+"""Gọi model (Ollama trên máy local hoặc Kaggle). Gọi qua API: api_llm.py.
 
 - ToolLLM (cách D, đang dùng): câu hỏi + lịch sử → model chọn công cụ (app/tools.py) hoặc trả lời thẳng.
 - OllamaLLM (cách A, giai đoạn 1–2): câu hỏi → Intent JSON. Chỉ còn để chấm so sánh (scripts/eval.py).
@@ -6,7 +6,7 @@
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 
@@ -85,6 +85,10 @@ class Decision:
     """Kết quả lần gọi 1: các lời gọi công cụ (đã kiểm tra), hoặc câu model tự trả lời (chào hỏi, hỏi lại)."""
     calls: tuple = ()
     reply: str | None = None
+    # Ba ô dưới chỉ api_llm.py điền; model chạy Ollama luôn để trống.
+    health: str | None = None  # model tự nhận ra chuyện sức khỏe → ly_do, xử lý như khi trúng lưới an toàn
+    no_data: tuple = ()  # chủ đề khách hỏi mà quán chưa có dữ liệu
+    api: dict | None = field(default=None, compare=False)  # số đo + lời gọi gốc, chỉ để ghi nhật ký
 
 
 def decision_from(message: dict) -> Decision:

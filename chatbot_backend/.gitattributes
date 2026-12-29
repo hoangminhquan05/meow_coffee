@@ -9,3 +9,8 @@ datagen/sheet_sentences.txt text eol=lf
 # mã sha của hai file này nằm trong dataset/v6/manifest.json
 datagen/seeds_v6.py text eol=lf
 datagen/build_v6.py text eol=lf
+dataset/v7/*.jsonl text eol=lf
+dataset/v7/*.json text eol=lf
+# mã sha của hai file này nằm trong dataset/v7/manifest.json
+datagen/build_v7.py text eol=lf
+dataset/mau_suc_khoe_v7.csv -text

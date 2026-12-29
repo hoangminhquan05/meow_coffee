@@ -131,7 +131,7 @@ def test_delete_while_model_running_leaves_history_empty(client, llm):
     assert llm.entered.acquire(timeout=5)  # tiêu lượt "cacao"
     llm.release.clear()
     result = []
-    t = threading.Thread(target=lambda: result.append(chat(client, "bac xiu").json()))
+    t = threading.Thread(target=lambda: result.append(chat(client, "cau khac").json()))
     t.start()
     assert llm.entered.acquire(timeout=5)  # lượt mới đã đọc generation, model đang chạy
     assert client.delete("/assistant/history", headers=AUTH).status_code == 204

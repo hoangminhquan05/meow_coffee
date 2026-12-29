@@ -113,3 +113,11 @@ def test_describe_has_no_token(tmp_path):
     text = describe(LLMConfig(mode="kaggle", file=path))
     assert "KAGGLE" in text and TOKEN not in text
     assert describe(LLMConfig(mode="local")).startswith("LOCAL Ollama http://127.0.0.1:11434")
+
+
+def test_api_mode_has_no_ollama_address():
+    """Script chấm model Ollama chạy nhầm lúc LLM_MODE=api → báo rõ, không lặng lẽ dùng Kaggle."""
+    cfg = LLMConfig(mode="api")
+    with pytest.raises(EndpointError, match="LLM_MODE=api"):
+        source(cfg)
+    assert describe(cfg).startswith("API https://") and "gemini-3.5-flash-lite" in describe(cfg)

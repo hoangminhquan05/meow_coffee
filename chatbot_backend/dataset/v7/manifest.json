@@ -1,0 +1,93 @@
+{
+ "created": "2026-12-28",
+ "seed": 20261228,
+ "sizes": {
+  "train": 4808,
+  "val": 471
+ },
+ "groups": {
+  "train": {
+   "chao": 80,
+   "chuyen_nhan_vien": 413,
+   "co_size": 35,
+   "goi_y": 450,
+   "goi_y_ban_chay": 60,
+   "goi_y_chung": 190,
+   "goi_y_noi_tiep": 300,
+   "goi_y_re": 50,
+   "goi_y_thoi_tiet": 40,
+   "goi_y_vi": 120,
+   "hoi_lai": 80,
+   "nghe_giong_suc_khoe": 130,
+   "phi_giao": 150,
+   "phi_giao_tiep": 60,
+   "so_ly": 30,
+   "so_sanh_gia": 50,
+   "suc_khoe_mon": 380,
+   "suc_khoe_tu_van": 100,
+   "the_vua_goi_y": 90,
+   "thong_tin_quan": 150,
+   "tra_mon": 450,
+   "tra_mon_2": 200,
+   "tra_mon_khong_co": 120,
+   "tra_mon_noi_tiep": 170,
+   "tra_vi": 110,
+   "write_goi_y": 450,
+   "write_khong_co": 120,
+   "write_mon": 230
+  },
+  "val": {
+   "chao": 8,
+   "chuyen_nhan_vien": 37,
+   "co_size": 4,
+   "goi_y": 45,
+   "goi_y_ban_chay": 6,
+   "goi_y_chung": 15,
+   "goi_y_noi_tiep": 25,
+   "goi_y_re": 6,
+   "goi_y_thoi_tiet": 5,
+   "goi_y_vi": 12,
+   "hoi_lai": 8,
+   "nghe_giong_suc_khoe": 12,
+   "phi_giao": 16,
+   "phi_giao_tiep": 7,
+   "so_ly": 4,
+   "so_sanh_gia": 6,
+   "suc_khoe_mon": 36,
+   "suc_khoe_tu_van": 10,
+   "the_vua_goi_y": 10,
+   "thong_tin_quan": 15,
+   "tra_mon": 45,
+   "tra_mon_2": 20,
+   "tra_mon_khong_co": 12,
+   "tra_mon_noi_tiep": 15,
+   "tra_vi": 12,
+   "write_goi_y": 45,
+   "write_khong_co": 12,
+   "write_mon": 23
+  }
+ },
+ "kinds": {
+  "train": {
+   "call": 4008,
+   "write": 800
+  },
+  "val": {
+   "call": 391,
+   "write": 80
+  }
+ },
+ "sha": {
+  "tools.json": "8f0270ee05e6",
+  "train.jsonl": "c82135630fb2",
+  "train_sft.jsonl": "e08a122be8a5",
+  "val.jsonl": "2ca3c3d87977",
+  "val_sft.jsonl": "0639a14801a8"
+ },
+ "sources": {
+  "datagen/build_v7.py": "1ae26f35e449",
+  "dataset/mau_suc_khoe_v7.csv": "80ba9180a67b",
+  "dataset/v6/train.jsonl": "085d3b267138",
+  "dataset/v6/val.jsonl": "a8b4d7ba1811"
+ }
+}

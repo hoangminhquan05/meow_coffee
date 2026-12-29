@@ -4,7 +4,7 @@ import pytest
 
 from app import answers
 from app.recommend import Ask
-from app.tools import (ARGS, BAD_CALL, DELIVERY_TOOLS, TOOLS, BadCall, ChuyenNhanVien, GoiY, TraMon, join,
+from app.tools import (ARGS, DELIVERY_TOOLS, TOOLS, BadCall, ChuyenNhanVien, GoiY, TraMon, join,
                        parse_call, run_simple, safe_reply)
 
 
@@ -111,4 +111,3 @@ def test_safe_reply(text, ok):
 
 def test_join_keeps_one_greeting():
     assert join(["Dạ, A ạ.", "Dạ, b ạ."]) == "Dạ, A ạ. B ạ."
-    assert "ví dụ" in BAD_CALL

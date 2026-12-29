@@ -26,6 +26,77 @@
 - Sửa 18/12/2026 (iPhone: sau câu thai kỳ, "gợi ý món ngọt thanh mát" và "món nào bán chạy nhất" đều bị chuyển nhân viên):
   sau chuyện sức khỏe, câu xin gợi ý có vị khách muốn hoặc hỏi món bán chạy vẫn được gợi ý (`safety.own_wish`); lượt bị chặn
   không gia hạn 30 phút; `handoff_echo` gọi lại model cả khi lượt trước là chuyển nhân viên vì sức khỏe.
+- **28/12/2026, thay cho hai mục trên** (người dùng quyết định): chỉ câu có nhắc sức khỏe mới chuyển nhân viên, câu sau trả lời như thường. Bỏ `follow_up`,
+  `own_wish`, mốc 30 phút. Lịch sử đưa cho model chỉ giữ tên món của lượt sức khỏe (`safety.for_model`), vì để nguyên thì model chép "chuyển nhân viên"
+  cho gần như mọi câu sau. Câu có nhắc sức khỏe cũng không bị chặn cả câu: phần hỏi về món vẫn được trả lời, kèm lời mời chat với nhân viên, không gợi ý món
+  (`safety.other_part`, `safety.with_staff`). Nhóm `di_ung_tiep` của val v6 (5 câu) và train v6 có đáp án theo luật cũ; nếu train lại thì phải sửa nhãn nhóm này.
+- **Giai đoạn 1 của việc chuyển sang API, 28/12/2026, xong, nằm trên nhánh `feat/chatbot-api` (chưa merge vào `main`):** thêm `LLM_MODE=api` (Gemini 3.5 Flash-Lite qua khuôn OpenAI).
+  `app/api_contract.py`: khuôn + lời dặn riêng đã khóa, kiểm tra lời gọi, đổi qua lại với khuôn cũ. `app/api_llm.py`: lớp kết nối, phân loại lỗi, đếm token. `main.rules_for`: chế độ api
+  tắt đủ 9 luật + `ordinals.pick`, giữ lưới an toàn. Khuôn, lời dặn, luật của v2 giữ nguyên. Khóa ở file ngoài repo (`API_LLM_KEY_FILE`), chỉ đọc khi chọn api. Số lần gọi, token: `scripts/api_usage.py`.
+  Codex kiểm tra lần 1 báo 4 lỗi, đã sửa cùng ngày trong `api_contract.py`, `api_llm.py`: hai thứ gộp một ô ("sữa, trân châu") được tách; đổi khuôn xong đọc thử lại, khác ý model thì hỏi lại khách
+  (`_read_back`); khoảng giá giữ đúng "dưới / tối đa / trên / từ", khoảng ngược thì hỏi lại; lời gọi chuyển nhân viên không mất khi lời gọi khác sai khuôn; `LLM_TIMEOUT` là hạn cả lượt; không gọi công cụ → hỏi lại;
+  nhật ký có `loi_khuon`, `giay_tong`. Phát lại 199 lời gọi API: giống bản thử 199/199. v2 phát lại 607 lượt: không đổi. 2.487 test đạt (chưa chạy `test_e2e`).
+  Codex kiểm tra lần 2, sửa thêm: khách tránh đường → bỏ món có ghi đường, chỉ đưa món ít ngọt và nói rõ "chưa có thông tin về món không đường" (`khong_duong`, `unsure`); gợi ý món kèm khiếu nại / gặp người thật →
+  vẫn có thẻ món, thêm lời mời và nút nhân viên (chỉ chế độ api); phần tử chỉ có dấu ngăn hay chữ nối → hỏi lại.
+  Còn: backend đọc "kem béo" thành vị béo nên khách tránh kem béo sẽ được hỏi lại; "sữa chua" đi kèm một vị cũng vậy. 
+  **Giai đoạn 2, dừng ngày 29/12/2026** (người dùng chốt). Bước 1 đã xong và nằm trên nhánh: nêu giá từng size, mức đặt tối thiểu, trả lời cả hai ý khi khách hỏi hai việc. Bước 2 (công cụ tính tiền) thử 7 lần không đạt, chỉ lưu trên máy, không tích hợp; không train V4, không thêm luật regex đọc câu khách. Tổng kết: `docs/tong-ket-chatbot-giai-doan-2.md`.
+  **Thử trên app web 29/12/2026**, 40 câu, Codex chấm độc lập: 33 đúng, 3 chưa trọn ý, 4 sai; 3 câu sai do backend khớp nhầm tên món. Thử iPhone qua 4G cùng ngày: 11/11 đúng.
+  **Khớp tên món cho chế độ api, 29/12/2026** (`catalog.exact`, `tests/test_api_names.py`): tên không trùng menu mà chỉ gần giống một món → nói quán không có và nêu món gần nhất; câu có nhắc sức khỏe → chỉ tra món đúng tên, còn lại mời nhân viên. v2 và `catalog.match` giữ nguyên (phát lại 607 lượt v2, 199 câu API: không đổi).
+  **Dừng phát triển chức năng chatbot tại đây.** Việc tiếp: kế hoạch bảo mật toàn dự án, chưa sửa gì khi chưa duyệt.
+- **Dataset v7, 28/12/2026, CHƯA train** (người dùng muốn model tự hiểu chuyện sức khỏe, không thêm từng từ vào lưới; đã duyệt `dataset/mau_suc_khoe_v7.csv`):
+  v6 dạy "nhắc sức khỏe kèm hỏi về món → chỉ chuyển nhân viên" nên dặn thêm trong lời nhắc không có tác dụng với Qwen (1/8 câu, Gemini 8/8). `datagen/build_v7.py` giữ nguyên
+  từng dòng v6, bỏ 37 dòng train + 3 dòng val dạy luật cũ và nhóm `di_ung_tiep` (45 dòng), thêm 610 dòng train + 58 dòng val. Train 4.808, val 471 dòng.
+  Notebook `kaggle/train_meow_tools_v3_colab.ipynb` (sinh bằng `build_train_notebook_v7.py`, cách train y như v2), file tải lên Drive đã gom ở `D:\mq\DACN2\len-drive\meow-tools-v3`.
+  `tools.toolset` và `check_template_v5.py` đã nhận tên meow-tools-v3. Trước khi chấm: `scripts/eval_val_v5.py` còn phải nhận bộ v7 và chấm "cả hệ thống" theo cách chạy mới (`other_part`, `with_staff`); bộ test khóa có thể còn đáp án theo luật cũ, phải tách riêng khi báo điểm.
+- Sửa 27/12/2026 (khách giả hỏi 344 lượt, `docs/chat-khach-gia.html`): model hay bỏ vị thứ hai, "không cà phê", nguyên liệu khách tránh, và hiểu
+  "món khác" là "rẻ hơn" (dữ liệu train dạy vậy). `app/said.py` đọc lại câu khách và bù phần thiếu, không gọi model thêm: điều kiện bị sót,
+  "còn món nào khác không" (không lặp món đã đưa), "bỏ điều kiện nóng", trả lời "có" sau lời mời bỏ điều kiện. Chỉ thêm điều khách nói chắc chắn.
+  Khi không có món khớp, `recommend._relax` không bao giờ mời khách bỏ thứ họ tránh.
+- **Sau mỗi lần sửa code gợi ý, chạy `tests/test_bo_cau_goi_y.py`** (11 giây, không cần model): 323 câu có đáp án kèm lời gọi thật của model.
+  Không có câu nào của người thật. Điểm cả hệ thống, code trước → sau khi sửa: tất cả 160 → 302/323.
+  Số đo khách quan (câu mở ra sau khi khóa code, trước khi sửa theo chúng): đợt 1 19 → 34/50, đợt 2 17 → 36/40. Val v6 không đổi (294/341 lời gọi đúng tham số).
+- Lỗi còn lại sau 27/12, chưa sửa: model tự thêm "nóng" khách không nói; câu đùa bằng tên bệnh bị chuyển nhân viên.
+- Hỏi lại khi câu chưa rõ (27/12/2026, `app/unclear.py`): code quyết định, không phải model. Hỏi khi (1) chữ không dấu có hai nghĩa khác hẳn
+  ("chi nghen", "moi mo", "vua mo", "gia yeu", "noi do"), hỏi trước khi gọi model; (2) tên món khớp nhiều món; (3) model không chọn công cụ
+  nào mà câu không phải chào / cảm ơn. Câu hỏi lưu ở trường `question` của lượt; lượt sau `resolve` ghép câu trả lời với câu cũ. Hỏi một lần mà vẫn
+  chưa rõ → thẻ món, chuyện sức khỏe → nhân viên. Tên món sai một chữ cái (không phải chữ đầu) mà chỉ khớp một món thì trả lời luôn (`catalog.same_word`).
+  Lượt chỉ có câu hỏi lại không đưa vào lịch sử cho model: model chép lại y nguyên câu hỏi.
+  Câu không dấu đang đúng mà bị hỏi thừa: 0/1.613 câu có nhãn (train + val), 0/38 câu trên câu trả lời thật của model (val). Gắn "nghen" vào cuối
+  5.184 câu: lúc đầu hỏi nhầm 9 ("dia chi nghen", "mon dang nghen"), đã sửa theo chính 9 câu đó nên con số 0 bây giờ không phải số đo khách quan.
+- "tra dao co chua" không hỏi lại: trả lời cả hai ý, có vị chua không và còn bán không (`answers.sour_and_stock`).
+- Câu hỏi về quán chưa có dữ liệu (`app/no_info.py`: wifi, đậu xe, đặt bàn, thú cưng, bánh, đồ ăn, chỗ ngồi, chi nhánh, khuyến mãi, tuyển dụng, hình thức
+  thanh toán, tiệc): nói chưa có thông tin, đưa số điện thoại trong `settings/shop`, không gọi model. Hỏi kèm việc khác thì vẫn trả lời việc kia. Câu hỏi
+  về bánh trước đây là "quán không có món …" (nhãn `tra_mon` trong dữ liệu train), nay theo quy tắc này. Có dữ liệu cho chủ đề nào thì xóa chủ đề đó.
+- "đá" model tự thêm bị bỏ khi câu này và điều kiện cũ đều không nhắc đá / lạnh / mát (`said._made_up_cold`). Vẫn giữ khi khách nói trời nóng, nắng,
+  khát, "giải nhiệt": model được dạy như vậy.
+- "Trà", "trà trái cây" theo DANH MỤC trên Firestore (`catalog.in_tea`), người dùng duyệt 27/12/2026: "trà trái cây" = danh mục "Trà trái cây" (8 món);
+  "trà" = "Trà" + "Trà trái cây" (10 món), không tính trà sữa; đủ tên "trà trái cây nhiệt đới" = món đó. Áp dụng cả khi gợi ý lẫn khi tra giá
+  ("trà trái cây bao nhiêu" → hỏi món nào). TRÁNH trà ("không trà") thì vẫn tránh cả trà sữa. Món mới chỉ cần đặt đúng danh mục, không sửa code.
+  Người dùng tự tách danh mục trên Firestore, bot không ghi. Trong lúc chưa tách, `menu.with_fruit_tea` xếp tạm trong bộ nhớ theo thành phần; có một
+  món thuộc "Trà trái cây" là hàm này tự thôi (tách dở dang thì "trà trái cây" chỉ gồm các món đã chuyển). Tách xong thì xóa hàm này và `_FRUIT`.
+  `fixtures/menu_snapshot.json` giữ nguyên vì gắn với dữ liệu đã train; menu mẫu của test tách danh mục ở `tests/conftest.py`.
+- "cái đó" ngay sau khi nói về một món: model hiểu đúng (4/4). Ngay sau nhiều thẻ món thì model lấy đại thẻ đầu → `unclear.that_one` hỏi món nào.
+- Các bước trên tắt khi `Deps.recheck=False` (chấm riêng model, dựng dữ liệu train).
+- **Bộ 150 câu lạ `docs/bo-cau-lac`** (AI viết, model thật, cả hệ thống): chấm trên code khóa 27/12 được **116/150** (commit 23a701f: 104). Đây là điểm khách quan.
+  Sau đó sửa theo 18 câu sai của chính bộ này, chấm lại 28/12 được 135/150, 0 câu đúng thành sai, sức khỏe 16/16. **135 không khách quan**: bộ này không còn là câu lạ.
+- Sửa 28/12/2026 theo 18 câu đó, chỉ bằng luật chung:
+  - Model chọn `gio_mo_cua` mà câu không hỏi quán mở / đóng / còn bán / còn nhận đơn → nhân viên (`no_info.hours_if_asked`). Giữ đúng 51/52 câu hỏi giờ có nhãn.
+  - Không có đúng món → nói rõ, rồi nêu món tên gần nhất kèm giá (`catalog.nearest`, `answers.missing`): cùng chữ đầu, hoặc trùng ít nhất nửa số chữ.
+    Không món nào gần → thẻ món. Câu này không nhờ model viết nữa.
+  - `said.py` không thêm vị khách đang phủ định vào điều khách muốn. "không ngọt" = món không có nhãn "ngọt"; "ít ngọt" = món có nhãn "ít ngọt".
+  - Muốn uống cà phê thì món phải có cà phê trong thành phần (món cacao cũng nằm ở danh mục "Cà phê"). Đáp án "loai:cà phê" của bộ 323 câu đổi theo:
+    câu A78 giờ đúng khi báo "đã gợi ý hết", theo cách chấm cũ là 1 câu đúng thành sai.
+  - Không món nào hợp hết → bỏ đúng phần không đáp ứng được, giữ phần còn lại và nói rõ (`recommend.drop_unknown_kind`): "các món trà sữa đều có vị béo".
+    Nguyên liệu khách tránh thì không bao giờ bỏ.
+- 15 câu còn sai: 12 câu model hiểu sai ý (danh sách "Cần model hiểu tốt hơn" trong `docs/bo-cau-lac/ket_qua_lan_2.md`), 3 câu thiếu dữ liệu hoặc công cụ so sánh món.
+- **Khóa code 28/12/2026.** Bộ 323 câu: 304 đúng. Muốn đo tiếp độ chính xác thì cần bộ câu mới, chưa ai trong phiên sửa code đọc.
+- **Mở khóa cho bước 0, 28/12/2026** (người dùng duyệt "Áp đi"): `main.py` không gọi `ordinals.fix_nth` nữa (60 câu, lời gọi thật của v2: cứu 1,
+  phá 15; giữ `fix_middle` và `ordinals.pick`); chữ lạ đứng cạnh vị chỉ bỏ chữ lạ ("béo béo thơm thơm" → giữ béo); câu có dấu phẩy không làm chữ khách mất dấu.
+  Test 2379 đạt, 323 câu vẫn 304. Không thêm luật mới đọc câu khách: chỗ model hiểu sai thì thêm mẫu train. 
+- **Bước 1, 28/12/2026**: nhật ký ghi lời gọi thật của model (`goi_model`) và từng lớp luật có tác dụng (`cac_lop`), mã khách ngẫu nhiên thay uid;
+  `Deps.off` tắt thử từng lớp (chỉ để đo, lưới an toàn không tắt được ở đây); `scripts/tat_lop.py` phát lại nhật ký khi tắt từng lớp, không gọi model;
+  app chạy thật KHÔNG gọi model viết câu gợi ý nữa (`model_writes=False`): v2 viết giá trong 30/30 câu, code không bắt hết được giá sai → giá chỉ từ câu mẫu và thẻ món.
+  Test 2394 đạt, 607 lượt phát lại giống hệt trước khi sửa. Hạn chế còn lại ghi ở `docs/kien-truc-chatbot.md`. Ngừng sửa code tới khi có câu thật. Tiếp: bước 2, `docs/thu-60-cuoc-tro-chuyen.md`.
 - Các mục dưới viết trước vòng 2; chỗ nào nói `meow-tools` v1 là mặc định thì theo mục này.
 
 ## 1. Tình trạng trong một đoạn
@@ -82,7 +153,8 @@ Chạy script cần Firebase: trước đó nạp `. .\scripts\env.ps1` trong Po
   nhất thì **nói rõ như vậy**, không mời xem món đắt hơn / rẻ hơn.
 - Câu mẫu cho thông tin quán, chuyển nhân viên, một thông tin của một món. Model tự viết (lần gọi 2, luôn bật) cho gợi ý món,
   không có món, hỏi "tất cả" về một món; câu viết phải qua `writer.check`.
-- Dị ứng / caffeine / thai kỳ, trẻ em / bệnh / sức khỏe → chuyển nhân viên, bằng lưới trong code **trước khi gọi model**.
+- Dị ứng / caffeine / thai kỳ, trẻ em / bệnh / sức khỏe → luôn mời chat với nhân viên và không gợi ý món, bằng lưới trong code;
+  phần hỏi về một món vẫn được trả lời (từ 28/12/2026).
   Chấp nhận chặn nhầm "món cho trẻ con".
 - Câu chỉ chọn số thứ tự sau thẻ gợi ý → code xử lý, không gọi model. Số vượt danh sách → hỏi lại. Nếu lượt sau thẻ là câu hỏi lại
   "Bạn muốn hỏi món nào: A, B?" thì để model đọc (nhãn dữ liệu giữ loại câu hỏi trước đó).
@@ -220,8 +292,11 @@ Các câu nêu ở trên đã dùng để tìm lỗi, nên không dùng lại l�
 
 | File | Vai trò |
 |---|---|
-| `app/main.py` | Thứ tự một lượt: lưới an toàn → chọn số thứ tự → ý định chờ vị trí → model → chạy công cụ → (lần gọi 2) → lưu |
+| `app/main.py` | Thứ tự một lượt: lưới an toàn (chỉ đánh dấu) → chọn số thứ tự → ý định chờ vị trí → model → thêm chuyển nhân viên nếu trúng lưới → chạy công cụ → (lần gọi 2) → lưu |
 | `app/safety.py` | Lưới an toàn: bảng SAFE / STRICT / CLUES, caffeine viết sai, tuổi trẻ nhỏ / người cao tuổi |
+| `app/unclear.py` | Khi nào hỏi lại, hỏi câu gì, ghép câu trả lời với câu trước, khi nào thôi hỏi |
+| `app/no_info.py` | Câu hỏi về quán chưa có dữ liệu → số điện thoại |
+| `app/said.py` | Bù điều kiện model bỏ sót, "món khác", "bỏ điều kiện" |
 | `app/ordinals.py` | Câu chỉ chọn số thứ tự |
 | `app/compare.py` | Phát hiện model chép "rẻ hơn" của lượt trước, gọi lại không kèm lịch sử |
 | `app/recommend.py` | Lọc, xếp hạng, rẻ hơn / đắt hơn, `_end_of_range`, `_relax` |

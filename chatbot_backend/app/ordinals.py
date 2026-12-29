@@ -60,7 +60,8 @@ def _numbers(pattern: re.Pattern, message: str) -> list[int]:
 
 def fix_nth(decision, message: str, recent: list[dict], products: list[dict]):
     """"món thứ tư có size L không" ngay sau thẻ gợi ý: model có lúc tra ba món đầu (14/12/2026, từ khi có 5 thẻ) → chỉ tra
-    đúng món đó. Chỉ khi mọi món model tra đều nằm trong thẻ và cùng một điều cần hỏi."""
+    đúng món đó. Chỉ khi mọi món model tra đều nằm trong thẻ và cùng một điều cần hỏi.
+    main.py KHÔNG gọi hàm này nữa (28/12/2026); giữ lại để đo với model sau."""
     if not decision.calls or any(c.name != "tra_mon" for c in decision.calls):
         return decision
     found, shown = _numbers(_NTH, message), shown_dishes(recent)
@@ -83,7 +84,8 @@ def shown_dishes(recent: list[dict]) -> list[dict]:
         if turn.get("status") == "recommend" and isinstance(turn.get("constraints"), dict):
             names = {i.get("product_id"): i.get("name") for tab in (turn.get("tabs") or {}).values() for i in tab or []}
             return [{"id": pid, "name": names.get(pid)} for pid in turn["constraints"].get("shown") or []]
-        if turn.get("status") == "clarify" and any(t.get("name") == "tra_mon" for t in turn.get("tools") or []):
+        if turn.get("status") == "clarify" and (
+                turn.get("question", {}).get("options") or any(t.get("name") == "tra_mon" for t in turn.get("tools") or [])):
             return []
     return []
 

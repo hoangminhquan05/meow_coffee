@@ -63,7 +63,8 @@ def test_defaults_when_settings_missing():
 
 
 def test_answers_by_km():
-    assert by_km(5, SHOP) == ("reply", f"Dạ, cách quán 5 km thì phí giao hàng là 25.000đ ạ. {delivery.RECHECK}")
+    assert by_km(5, SHOP) == ("reply", f"Dạ, cách quán 5 km thì phí giao hàng là 25.000đ ạ. Đơn giao cần từ 20.000đ tiền món. {delivery.RECHECK}")
+    assert "tiền món" not in by_km(5, {**SHOP, "min_order_value": 0})[1] and "tiền món" not in by_km(10, SHOP)[1]
     assert by_km(10, SHOP)[1] == "Dạ, quán chỉ giao trong 7 km nên chưa giao tới chỗ cách quán 10 km được ạ."
     assert "7,1 km" in by_km(7.04, SHOP)[1]  # không ghi "chỉ giao trong 7 km nên không tới chỗ cách 7 km"
     free = {**SHOP, "shipping_fee": {**FEE, "enabled": False}}
@@ -81,7 +82,7 @@ def test_general_rates_follow_settings():
 
 def test_saved_address():
     assert by_saved("nha", SHOP, [WORK, HOME], road(4.2))[1] == \
-        "Dạ, địa chỉ Nhà bạn đã lưu (mặc định) cách quán 4,2 km, phí giao hàng là 25.000đ ạ."
+        "Dạ, địa chỉ Nhà bạn đã lưu (mặc định) cách quán 4,2 km, phí giao hàng là 25.000đ ạ. Đơn giao cần từ 20.000đ tiền món."
     assert "địa chỉ Công ty" in by_saved("cong_ty", SHOP, [WORK, HOME], road(1))[1]
     assert "địa chỉ Nhà" in by_saved("da_luu", SHOP, [WORK, HOME], road(1))[1]  # mặc định
     assert "khoảng 1 km" in by_saved("nha", SHOP, [HOME], road(1, False))[1]

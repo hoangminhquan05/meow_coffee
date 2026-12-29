@@ -8,7 +8,7 @@ import pytest
 from test_config import env  # noqa: F401 — fixture môi trường giả
 from test_main_tools import call, make, send  # noqa: F401
 
-from app import answers, config, debug_log, tools
+from app import answers, config, debug_log, tools, unclear
 from app.debug_log import DebugLog, redact
 from app.llm import Decision
 from app.recommend import Weather
@@ -103,20 +103,20 @@ def test_second_call_failed_is_template(make, path, written, second):  # noqa: F
     assert (row["nguon_cau"], row["lan_goi_2"]) == ("mau", second) and row["giay_goi_2"] is not None
 
 
-def test_guard_row_has_no_model_time(make, path):  # noqa: F811
-    client, llm = make(debug_log=DebugLog(path))
+def test_guard_row(make, path):  # noqa: F811
+    client, _ = make(call("goi_y"), debug_log=DebugLog(path))
     with client:
         send(client, "mình dị ứng sữa")
     [row] = rows(path)
-    assert row["luoi_chan"] == "di_ung" and row["trang_thai"] == "handoff" and llm.calls == []
-    assert row["giay_goi_1"] is None and row["giay_goi_2"] is None and row["nguon_cau"] == "mau"
+    assert row["luoi_chan"] == "di_ung" and row["trang_thai"] == "handoff"
+    assert row["giay_goi_1"] is not None and row["giay_goi_2"] is None and row["nguon_cau"] == "mau"
 
 
 def test_direct_reply_is_by_model(make, path):  # noqa: F811
     client, _ = make(Decision(reply="Dạ, chào bạn ạ."), Decision(reply="Giá 20.000đ ạ"), debug_log=DebugLog(path))
     with client:
         send(client, "chào quán")
-        send(client, "ờ")
+        send(client, "ừ")
     first, second = rows(path)
     assert first["nguon_cau"] == "model" and first["cong_cu"] == []
     assert second["nguon_cau"] == "mau" and second["tra_loi"] == answers.CLARIFY  # câu model bị loại
@@ -130,7 +130,7 @@ def test_model_errors_are_logged_by_type(make, path):  # noqa: F811
         send(client, "câu 2")
     down, bad = rows(path)
     assert down["loi"] == "TimeoutError" and down["tra_loi"] == answers.AI_DOWN and down["giay_goi_1"] is not None
-    assert bad["loi"] == "BadCall" and bad["tra_loi"] == tools.BAD_CALL
+    assert bad["loi"] == "BadCall" and bad["tra_loi"] == unclear.NEED
 
 
 def test_retry_with_same_request_id_is_one_row(make, path):  # noqa: F811
@@ -175,7 +175,8 @@ def test_personal_data_in_message_is_masked(make, path):  # noqa: F811
 
 @pytest.mark.parametrize("text,hidden", [
     ("gọi +84 912.345.678 nhé", "912"), ("số 0912345678", "0912345678"), ("84912345678", "84912345678"),
-    ("ở 10.762622, 106.660172", "10.76"), ("a_b+c@mail.co", "mail.co"), ("tên mình là Lan Anh", "Lan"),
+    ("ở 10.762622, 106.660172", "10.76"), ("lat=10.776812 lng=106.700923", "10.77"), ("lat=10.776812 lng=106.700923", "106.7"),
+    ("10.776, 106.700", "106.7"), ("abcdefghijklmnopqrstuvwxyzabcdef", "abc"), ("a_b+c@mail.co", "mail.co"), ("tên mình là Lan Anh", "Lan"),
     ("em tên Hùng", "Hùng"), ("eyJhbGciOiJSUzI1NiIsImtpZCI6IjEyMyJ9.abc", "eyJ")])
 def test_redact(text, hidden):
     assert hidden not in redact(text) and "[" in redact(text)
@@ -183,7 +184,7 @@ def test_redact(text, hidden):
 
 @pytest.mark.parametrize("text", [
     "S 30.000đ, M 35.000đ, L 40.000đ", "dưới 30k", "từ 20.000 đến 30.000 đồng", "100.000.000đ", "2 ly size M, 3 ly size L",
-    "20.000, 30.000", "món này tên gì", "món đó tên là gì vậy", "quán mình tên gì", "7 giờ 30 tới 21 giờ", "combo 2 người giá 50000", "Trà Đào Cam Sả 30000, Bạc Xỉu 25000"])
+    "20.000, 30.000", "10.000 đến 105.000 đồng", "15.000, 100.000", "món này tên gì", "món đó tên là gì vậy", "quán mình tên gì", "7 giờ 30 tới 21 giờ", "combo 2 người giá 50000", "Trà Đào Cam Sả 30000, Bạc Xỉu 25000"])
 def test_redact_keeps_normal_text(text):
     assert redact(text) == text
 

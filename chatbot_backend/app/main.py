@@ -8,9 +8,8 @@
 uid luôn lấy từ Firebase ID token, không nhận uid từ client.
 
 Cách D (11/12/2026): model chọn công cụ (app/tools.py), code chạy công cụ trên dữ liệu thật.
-Câu nhắc dị ứng / caffeine / bệnh / thai kỳ / sức khỏe (app/safety.py) → chuyển nhân viên ngay, không gọi model.
-Hỏi tiếp "thế nên chọn gì" ngay sau đó mà model định gợi ý món → cũng chuyển nhân viên (safety.follow_up);
-xin gợi ý theo vị khách thích / món bán chạy thì vẫn gợi ý (safety.own_wish).
+Câu nhắc dị ứng / caffeine / bệnh / thai kỳ / sức khỏe (app/safety.py) → luôn mời chat với nhân viên, không gợi ý món;
+phần hỏi về một món ("trà đào có những gì") model vẫn tra và trả lời (safety.with_staff). Chỉ tính đúng câu đó: câu sau trả lời như thường, model chỉ được biết món khách vừa nhắc (safety.for_model).
 Câu chỉ chọn số thứ tự sau thẻ gợi ý ("số 2", app/ordinals.py) → code lấy đúng món, không gọi model.
 Model chép "rẻ hơn" của lượt trước cho câu hỏi mới (app/compare.py) → gọi lại model một lần, không kèm lịch sử.
 Gợi ý món: công cụ `goi_y` → 1 tab thẻ món (Dành cho bạn HOẶC Bán chạy). Nếu app chưa gửi `location` hay
@@ -20,22 +19,25 @@ request_id MỚI + pending_id → dùng lại lời gọi công cụ đã có, k
 Chạy:
     . .\\scripts\\env.ps1
     .venv\\Scripts\\uvicorn.exe app.main:create_app --factory --host 127.0.0.1 --port 8000
-Luôn gọi model thật; nơi chạy chọn bằng LLM_MODE=kaggle|local trong .env (xem config.py).
+Luôn gọi model thật; nơi chạy chọn bằng LLM_MODE=kaggle|local|api trong .env (xem config.py).
+LLM_MODE=api: khuôn công cụ riêng (api_contract.py), tắt hết LAYERS và ordinals.pick; lưới an toàn vẫn chạy (rules_for).
 Không có model giả khi chạy. Nơi đã chọn không trả lời → báo lỗi AI, không tự chuyển nơi khác.
 """
 
+import hashlib
 import logging
+import secrets
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Callable
 
 from fastapi import FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import answers, catalog, compare, delivery, handoff_echo, history, ordinals, recommend, safety, tools, writer
+from . import answers, catalog, compare, delivery, handoff_echo, history, no_info, ordinals, recommend, safety, said, tools, unclear, writer
 from .llm import Decision
 from .menu import Menu
 from .pending import PendingIntents
@@ -45,13 +47,32 @@ log = logging.getLogger("chatbot")
 READY_TIMEOUT = 20  # giây chờ listener nạp menu khi khởi động
 ASK_LOCATION = "Dạ, mình xem thời tiết chỗ bạn để gợi ý món hợp hơn nhé?"
 SOURCE_TIMEOUT = 5  # giây chờ tối đa CẢ BA nguồn (thời tiết, đơn của khách, món bán chạy); quá → bỏ yếu tố chưa xong
+# Các lớp luật tắt thử được bằng Deps.off (scripts/tat_lop.py) → việc bị tắt. Tắt một lớp KHÔNG đổi cách các lớp khác quyết định;
+# lớp chạy sau chỉ khác đi vì nhận lời gọi khác. Không tắt được ở đây: lưới an toàn, ordinals.pick, và phần chỉ đọc menu / trạng
+# thái chứ không đọc chữ của khách (unclear.which: hai món trùng tên; only_question: bỏ câu hỏi lại khỏi lịch sử; món lạ → goi_y).
+LAYERS = {
+    "no_info": "nhận ra câu hỏi chưa có dữ liệu (wifi, chỗ đậu xe…) và hỏi giờ mở cửa",
+    "unclear": "hỏi lại câu chưa rõ, ghép câu trả lời với câu hỏi lại, thôi hỏi khi vẫn chưa rõ",
+    "other_part": "cắt chữ sức khỏe khỏi câu trước khi đưa cho model",
+    "for_model": "rút gọn lượt sức khỏe trong lịch sử đưa cho model",
+    "compare": "model so với món trước mà khách không so sánh → gọi lại model",
+    "handoff_echo": "model chép việc chuyển nhân viên của lượt trước → gọi lại model",
+    "keep_said_price": "câu so sánh: bỏ mức giá khách không nói trong câu này",
+    "fix_middle": "\"cái giữa\" → món ở giữa các thẻ",
+    "said": "thêm điều kiện khách nói mà model bỏ sót, giữ điều kiện lượt trước, không lặp món đã gợi ý",
+}
 _POOL = ThreadPoolExecutor(max_workers=16, thread_name_prefix="recommend")
+
+
+def rules_for(mode: str) -> dict:
+    """Phần đọc câu khách theo nơi chạy model. Model qua API đọc thẳng câu khách và lịch sử, không cần luật sửa hộ v2."""
+    return {"off": frozenset(LAYERS), "pick": lambda *_: (None, None)} if mode == "api" else {}
 
 
 @dataclass
 class Deps:
     menu: Menu
-    llm: object  # có .decide(history, message) -> llm.Decision; .write(message, facts) -> str (không bắt buộc)
+    llm: object  # ToolLLM | ApiLLM: có .decide(history, message) -> llm.Decision; .write(message, facts) -> str (không bắt buộc)
     verify_uid: Callable[[str], str]
     history: object  # FirestoreHistory | MemoryHistory
     on_startup: Callable[[], None] = lambda: None
@@ -70,13 +91,23 @@ class Deps:
     # câu chỉ chọn số thứ tự → (tên món | None, câu hỏi lại | None). Tắt (lambda *_: (None, None)) khi chấm riêng model.
     pick: Callable[[str, list, list], tuple] = ordinals.pick
     # câu không có từ so sánh mà model gửi so_voi_truoc, hoặc model chuyển nhân viên theo lượt chuyển nhân viên cũ
-    # (handoff_echo.py) → gọi lại model một lần không kèm lịch sử. Tắt (False) khi chấm riêng model.
+    # (handoff_echo.py) → gọi lại model một lần không kèm lịch sử; hỏi lại câu chưa rõ (unclear.py), câu chưa có dữ liệu (no_info.py).
+    # Tắt (False) khi chấm riêng model và khi dựng dữ liệu train.
     recheck: bool = True
+    # Lần gọi 2: model viết câu từ dữ kiện (writer.py). App chạy thật TẮT (28/12/2026): v2 viết giá trong mọi câu gợi ý, code không
+    # bắt hết được giá sai trong câu tự do. Mọi con số giá khách thấy là của backend (câu mẫu + thẻ món). V4 viết không có giá thì bật lại.
+    model_writes: bool = True
+    off: frozenset = frozenset()  # tên lớp trong LAYERS đang tắt: để trống với v2 (chỉ tắt khi đo), tắt hết với API (rules_for)
     debug_log: object | None = None  # debug_log.DebugLog khi CHAT_DEBUG_LOG=1; None = không ghi gì
+
+    def __post_init__(self):
+        if wrong := self.off - LAYERS.keys():  # gõ sai tên thì không tắt gì cả mà vẫn ra số đo
+            raise ValueError(f"không có lớp {sorted(wrong)}")
 
 
 def _production_deps() -> Deps:
     from . import config, firebase
+    from .api_llm import ApiLLM
     from .debug_log import DebugLog
     from .llm import ToolLLM
     from .llm_endpoint import describe, source
@@ -91,7 +122,9 @@ def _production_deps() -> Deps:
     cfg = config.load()
     firebase.init(cfg)
     menu = Menu()
-    llm = ToolLLM(source(cfg.llm), timeout=cfg.llm.timeout)
+    m = cfg.llm
+    llm = (ApiLLM(m.api_url, m.api_model, m.api_key_file, menu.products, timeout=m.timeout) if m.mode == "api"
+           else ToolLLM(source(m), timeout=m.timeout))
     watches: list = []
     w = cfg.weather
     weather = WeatherClient(w.api_key, cache_seconds=w.cache_seconds) if w.api_key else None
@@ -114,10 +147,10 @@ def _production_deps() -> Deps:
             w.unsubscribe()
 
     return Deps(menu=menu, llm=llm, verify_uid=firebase.verify_uid,
-                history=history.FirestoreHistory(firebase), on_startup=start, on_shutdown=stop,
+                history=history.FirestoreHistory(firebase), on_startup=start, on_shutdown=stop, model_writes=False,
                 weather=weather, purchases=PurchaseHistory(firebase.customer_orders), popular=popular,
                 thresholds=recommend.Thresholds(cold_min=w.cold_min, hot_max=w.hot_max), debug_log=debug,
-                addresses=firebase.customer_addresses, distance=delivery.RoadDistance())
+                addresses=firebase.customer_addresses, distance=delivery.RoadDistance(), **rules_for(m.mode))
 
 
 def _turn(item: dict) -> Turn:
@@ -133,9 +166,14 @@ def _cards(data: dict) -> dict:
 def _previous(recent: list[dict]) -> dict | None:
     """Ràng buộc của lượt gợi ý gần nhất trong ngữ cảnh (cho "rẻ hơn chút")."""
     for turn in reversed(recent):  # recent: cũ → mới
-        if turn.get("status") == "recommend" and isinstance(turn.get("constraints"), dict):
+        if (turn.get("status") == "recommend" or turn.get("tabs")) and isinstance(turn.get("constraints"), dict):  # có thẻ món mà handoff: gợi ý kèm mời nhân viên
             return turn["constraints"]
     return None
+
+
+def _asked(recent: list[dict]) -> dict | None:
+    """Ràng buộc của lần xin gợi ý gần nhất, kể cả lần quán không có món (cho "bỏ điều kiện nóng", "món khác")."""
+    return next((t["constraints"] for t in reversed(recent) if isinstance(t.get("constraints"), dict)), None)
 
 
 def _read(times: dict[str, float], name: str, fn, *args):
@@ -165,6 +203,7 @@ def _result(future, default, name: str, deadline: float):
 
 def create_app(deps: Deps | None = None) -> FastAPI:
     deps = deps or _production_deps()
+    log_key = secrets.token_bytes(16)  # mã khách trong nhật ký: đổi mỗi lần khởi động, không suy ngược ra uid
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -209,48 +248,106 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         # 2) Lần gọi 1 → công cụ model chọn (hoặc câu model tự trả lời). Lỗi mạng / quá giờ → AI_DOWN,
         #    không lưu (gửi lại được). Gọi công cụ sai khuôn → hỏi lại khách (không phải "AI tạm nghỉ").
         #    Gửi lại sau ask_location (pending_id hợp lệ) → dùng quyết định đã có, không gọi model lần 2.
-        #    Lưới an toàn chạy trước model: trúng → chuyển nhân viên luôn (cả khi model tắt).
+        #    Trúng lưới an toàn → vẫn gọi model để trả lời phần hỏi về món, rồi luôn kèm chuyển nhân viên (cả khi model tắt).
         started = time.perf_counter()
-        reason = deps.guard(body.message)
-        picked, pick_again = (None, None) if reason else deps.pick(body.message, start.recent, deps.menu.products())
-        if reason:
-            decision, reused = Decision(calls=(tools.parse_call("chuyen_nhan_vien", {"ly_do": reason}),)), False
-        elif picked:
+        raw: list[tuple] = []  # nhật ký: mỗi lần gọi model (số lượt cũ gửi kèm, câu đưa vào, Decision thật | None, lỗi)
+        layers: list[tuple] = []  # nhật ký: (lớp luật có tác dụng, Decision sau lớp đó | None nếu lớp đổi đầu vào / hỏi lại)
+
+        def on(layer: str) -> bool:
+            return deps.recheck and layer not in deps.off
+
+        reason = by_guard = deps.guard(body.message)  # reason có thể do model đặt ở dưới; nhật ký chỉ ghi phần lưới bắt
+        products = deps.menu.products()
+        # Lượt trước vừa hỏi lại → ghép câu này với câu cũ (unclear.py). message: câu đưa cho model, đã rõ nghĩa.
+        asked = unclear.asked(start.recent) if on("unclear") else None
+        unknown = no_info.topics(body.message) if on("no_info") and not reason else []  # wifi, chỗ đậu xe…: chưa có dữ liệu, không để model đoán
+        both = unclear.co_chua(body.message, products) if on("unclear") and not (reason or unknown) else None
+        if unknown and not no_info.needs_more(body.message):
+            joined = no_info.STAFF
+        elif both:
+            joined = Decision(calls=tuple(tools.parse_call("tra_mon", {"ten": both, "hoi": h}) for h in ("vi", "con_ban")))
+        else:
+            joined = unclear.resolve(asked, body.message, products) if asked and not reason else None
+        message = joined if isinstance(joined, str) else safety.other_part(body.message, products) if reason and "other_part" not in deps.off else body.message
+        question = unclear.two_meanings(message, products) if on("unclear") and not (reason or joined or unclear.is_health(asked)) else None
+        if joined:
+            layers.append(("no_info" if joined is no_info.STAFF else "unclear", joined if isinstance(joined, Decision) else None))
+        elif message != body.message:
+            layers.append(("other_part", None))
+        if question:
+            layers.append(("unclear", None))
+        picked, pick_again = (None, None) if reason or joined or question else deps.pick(message, start.recent, products)
+        if picked:
             decision, reused = Decision(calls=(tools.parse_call("tra_mon", {"ten": picked, "hoi": "gia"}),)), False
         elif pick_again:
             decision, reused = Decision(), False
+        elif question:
+            decision, reused = Decision(), False
+        elif isinstance(joined, Decision):
+            decision, reused = joined, False
         else:
             decision = deps.pending.take(body.pending_id, uid, body.message)
             reused = decision is not None
         bad_call = False
         call1_s = None  # giây của lần gọi 1 (gồm cả lần gọi lại); None = không gọi model
-        health_topic = None  # ly_do khi câu hỏi tiếp sau chuyện sức khỏe bị chặn gợi ý món
         recalled = False  # đã gọi lại model không kèm lịch sử (so_voi_truoc không có trong câu khách, hoặc chép chuyển nhân viên)
+
+        def ask_model(past: list[dict], text: str) -> Decision:
+            try:
+                got = deps.llm.decide(past, text)
+            except Exception as e:
+                raw.append((len(past), text, None, f"BadCall: {e}" if isinstance(e, tools.BadCall) else type(e).__name__))
+                raise
+            raw.append((len(past), text, got, None))
+            return got
+
+        def put(layer: str, new: Decision) -> None:
+            """Nhận quyết định sau một lớp luật; có đổi thì ghi vào nhật ký."""
+            nonlocal decision
+            if new != decision:
+                layers.append((layer, new))
+            decision = new
 
         def note(text: str, status: str, *, result=None, wrote="-", call2_s=None, by_model=False, error=None):
             """Một dòng nhật ký thử nghiệm. Không truyền uid, token, tọa độ, request_id vào đây."""
             if deps.debug_log is not None:
                 deps.debug_log.write(
-                    message=body.message, guard=reason or health_topic, picked=bool(picked or pick_again), recalled=recalled,
+                    customer=hashlib.blake2b(uid.encode(), key=log_key, digest_size=4).hexdigest(), turns_before=len(start.recent),
+                    raw=raw, layers=layers, message=body.message, guard=by_guard, picked=bool(picked or pick_again), recalled=recalled,
                     calls=decision.calls if decision else (), result=result, text=text, by_model=by_model, status=status, second_call=wrote, reused=reused, error=error,
                     call1_s=call1_s, call2_s=call2_s, total_s=time.perf_counter() - started)
 
         if decision is None:
             # kèm lời gọi công cụ + kết quả của lượt cũ (nếu có): chỉ đưa chữ thì model gốc bắt chước câu gợi ý
             # trong lịch sử, tự viết gợi ý giả thay vì gọi goi_y (đo 11/12/2026)
+            past = safety.for_model(start.recent, products) if on("for_model") else start.recent
+            if past != start.recent:
+                layers.append(("for_model", None))
             recent = [{k: t[k] for k in ("user", "assistant", "tools", "tool_result") if k in t}
-                      for t in start.recent]
+                      for t in past if not unclear.only_question(t)]
             called = time.perf_counter()
             try:
-                decision = deps.llm.decide(recent, body.message)
-                if deps.recheck:
-                    decision, recalled = compare.recheck(decision, body.message, lambda m: deps.llm.decide([], m))
-                    decision, echoed = handoff_echo.recheck(decision, body.message, start.recent,
-                                                            lambda m: deps.llm.decide([], m))
+                decision = ask_model(recent, message)
+                if on("compare"):
+                    # Chưa có lịch sử: hỏi lại chỉ nhận đúng câu trả lời cũ, tốn thêm 5–10 giây. Câu nói tiếp ("còn món nào
+                    # khác không"): tách khỏi lịch sử thì mất nghĩa, said.complete lấy điều kiện cũ.
+                    first, again = decision, bool(recent) and not said.continues(message, _asked(start.recent))
+                    new, recalled = compare.recheck(decision, message, lambda m: ask_model([], m) if again else first)
+                    recalled = recalled and again
+                    put("compare", new)
+                if on("handoff_echo"):
+                    new, echoed = handoff_echo.recheck(decision, message, recent, lambda m: ask_model([], m))
                     recalled = recalled or echoed
-                decision = compare.keep_said_price(decision, body.message)
-                decision = ordinals.fix_middle(decision, body.message, start.recent, deps.menu.products())
-                decision = ordinals.fix_nth(decision, body.message, start.recent, deps.menu.products())
+                    put("handoff_echo", new)
+                if on("no_info"):
+                    put("no_info", no_info.hours_if_asked(decision, message, start.recent))
+                if "keep_said_price" not in deps.off:
+                    put("keep_said_price", compare.keep_said_price(decision, message))
+                if "fix_middle" not in deps.off:
+                    put("fix_middle", ordinals.fix_middle(decision, message, start.recent, products))
+                # ordinals.fix_nth đang TẮT (28/12/2026): trên 60 câu với lời gọi thật của v2, nó cứu 1 và làm hỏng 15.
+                if on("said"):
+                    put("said", said.complete(decision, message, _asked(start.recent), products))
                 call1_s = time.perf_counter() - called
             except tools.BadCall as e:
                 call1_s = time.perf_counter() - called
@@ -259,35 +356,80 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             except Exception as e:
                 call1_s = time.perf_counter() - called
                 log.warning("Lần gọi 1 lỗi: %s", type(e).__name__)
-                note(answers.AI_DOWN, "handoff", error=type(e).__name__)
-                return Turn(status="handoff", text=answers.AI_DOWN, created_at=now, id=None)
-        health_topic = None if reason else safety.follow_up(start.recent, decision.calls, datetime.now(timezone.utc))
-        if health_topic:
-            decision = Decision(calls=(tools.parse_call("chuyen_nhan_vien", {"ly_do": health_topic}),))
-        names = ("guard" if reason or health_topic else "pick" if picked or pick_again else
+                if not reason:
+                    note(answers.AI_DOWN, "handoff", error=type(e).__name__)
+                    return Turn(status="handoff", text=answers.AI_DOWN, created_at=now, id=None)
+                decision = Decision()
+        if decision.health and not reason:  # model qua API tự nhận ra, lưới không bắt được → cùng cách trả lời với khi trúng lưới
+            reason = decision.health
+            layers.append(("model_suc_khoe", None))
+        if decision.no_data:  # model qua API báo quán chưa có dữ liệu
+            unknown = list(decision.no_data)
+            decision = decision if decision.calls else no_info.STAFF
+        if reason:
+            if decision.api:  # chỉ tra món đúng tên: không đưa thành phần của món khác cho người đang nói chuyện sức khỏe
+                decision = replace(decision, calls=tuple(c for c in decision.calls if c.name != "tra_mon" or catalog.exact(c.args.ten, products)))
+            put("with_staff", safety.with_staff(decision, reason, products))
+        if unknown and on("no_info") and not joined:  # câu hỏi kèm việc khác: bỏ lời gọi model chọn bừa cho phần chưa có dữ liệu
+            put("no_info", no_info.keep(decision, message, products))
+            bad_call = False
+        # Chưa rõ khách cần gì → hỏi lại một lần; vừa hỏi mà vẫn chưa rõ → thôi hỏi (give_up).
+        if on("unclear") and not (reason or question or pick_again or reused):
+            question = unclear.after(decision, bad_call, message, ordinals.shown_dishes(start.recent), products)
+            if isinstance(question, Decision):
+                put("unclear", question)
+                question = None
+            question = question or unclear.that_one(decision.calls, message, start.recent)
+            if question:
+                layers.append(("unclear", None))
+        same_name = None if question else unclear.which(decision.calls, products)
+        if same_name:
+            layers.append(("trung_ten", None))
+        gave_up = bool(asked) and not (joined or reason or decision is no_info.STAFF) and unclear.still_unclear(asked, decision, question or same_name)
+        if gave_up:
+            put("unclear", unclear.give_up(asked, decision, products))
+            question = same_name = None
+        lost = None  # tên khách gọi mà menu không có, cũng không có món nào tên gần giống → đưa thẻ món
+        if deps.recheck and decision.calls and all(c.name == "tra_mon" and not catalog.match(c.args.ten, products)
+                                                   and not catalog.nearest(c.args.ten, products) for c in decision.calls):
+            lost = decision.calls[0].args.ten
+            put("mon_la", Decision(calls=(tools.parse_call("goi_y", {"loai": lost}),)))
+        names = ("guard" if reason else "ask" if question else "pick" if picked or pick_again else
                  ",".join(c.name for c in decision.calls) or ("bad_call" if bad_call else "reply"))
         wrote = "-"  # lần gọi 2: - (không cần) | ok | rejected (bộ kiểm tra loại) | error | skip
         call2_s = None  # giây của lần gọi 2; None = không gọi
+
+        def run(c) -> tuple[str, str]:
+            if decision.api and c.name == "tra_mon" and not catalog.exact(c.args.ten, products) and len(catalog.match(c.args.ten, products)) == 1:
+                return "reply", answers.missing(c.args.ten, products)  # chỉ gần giống một món → nói quán không có, không lấy giá của món đó
+            return shipping(uid, c.args, message) if c.name == "phi_giao_hang" else tools.run_simple(c, deps.menu)
 
         # 3) chạy công cụ trên dữ liệu thật
         extra: dict = {}
         result = None  # kết quả công cụ (chữ ngắn) lưu vào lịch sử cho lượt sau
         goi_y = next((c for c in decision.calls if c.name == "goi_y"), None)
-        if bad_call:
-            status, text = "clarify", tools.BAD_CALL
+        if question:
+            status, text = "clarify", question.text
         elif pick_again:  # "số 5" mà chỉ có 3 thẻ
             status, text = "clarify", pick_again
         elif goi_y is not None:  # gợi ý: chỉ chạy goi_y (bỏ các lời gọi khác cùng lượt)
             ask = goi_y.args.ask()
+            if deps.recheck:
+                old = _asked(start.recent) or {}
+                skip = (said.seen(message, goi_y.args, old) if "said" not in deps.off else
+                        tuple(old.get("seen") or old.get("shown") or ()) if getattr(goi_y.args, "mon_khac", False) else ())
+                ask = replace(ask, skip=skip)
+                if ask.skip:  # không đổi lời gọi, chỉ bỏ các món đã gợi ý
+                    layers.append(("mon_khac" if "said" in deps.off else "said", None))
             previous = _previous(start.recent)
             constraints, ask_again = recommend.constraints_from(ask, previous)
-            unknown_kind = False
+            unknown_kind = None
             if constraints:  # loại khách nêu không có trong menu → bỏ khỏi điều kiện, dữ kiện và lịch sử
                 constraints, unknown_kind = recommend.drop_unknown_kind(deps.menu.products(), constraints)
             if ask_again:  # giá không đọc được / "rẻ hơn" mà chưa gợi ý gì → hỏi lại, không cần vị trí
                 status, text = "clarify", ask_again
                 result = text
-            elif needs_location(body, ask, constraints, previous):
+            elif not (unknown_kind or gave_up or lost) and needs_location(body, ask, constraints, previous):  # quán không có loại đó → nói luôn
                 pending_id = deps.pending.put(uid, body.message, decision)
                 log.info("chat tools=%s status=ask_location %.0fms", names,
                          (time.perf_counter() - started) * 1000)
@@ -295,9 +437,11 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                 return Turn(status="ask_location", text=ASK_LOCATION, created_at=now, id=None,
                             pending_id=pending_id)
             else:
-                r = suggest(uid, ask, body, previous, recommend.is_personal(ask, constraints, previous))
+                r = suggest(uid, ask, body, previous, recommend.is_personal(ask, constraints, previous),
+                            no_sugar=getattr(goi_y.args, "khong_duong", False))
                 status, text = r.status, r.text
                 result = r.text
+                extra = {"constraints": r.constraints}
                 if r.status == "recommend":
                     extra = {"tabs": {"personal": r.personal, "popular": r.popular},
                              "default_tab": r.default_tab, "based_on": r.based_on, "constraints": r.constraints}
@@ -306,26 +450,48 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                         cond = "món bán chạy" if cond == "món" else f"{cond} bán chạy"
                     facts = writer.recommend_facts(cond, r.personal + r.popular)
                     result = writer.short_result(facts)
-                    if not unknown_kind:  # model viết lại sẽ gọi các món này là "món ngọt" theo câu khách → giữ câu mẫu
-                        text, wrote, call2_s = write(body.message, facts, text)
+                    if gave_up:
+                        text = unclear.GIVE_UP
+                    elif lost:
+                        text = tools.join([f"Dạ, quán không có món \"{lost}\".", text.replace(recommend.NO_SUCH_KIND, "").strip()])
+                    elif not unknown_kind:  # model viết lại sẽ gọi các món này là "món ngọt" theo câu khách → giữ câu mẫu
+                        text, wrote, call2_s = write(message, facts, text)
         elif decision.calls:  # tra_mon / thong_tin_quan / phi_giao_hang / chuyen_nhan_vien → câu mẫu
-            results = [shipping(uid, c.args, body.message) if c.name == "phi_giao_hang" else tools.run_simple(c, deps.menu)
-                       for c in decision.calls]
+            results = [run(c) for c in decision.calls]
+            if reason and len(results) > 1:
+                results[-1] = ("handoff", answers.HEALTH_TOO)
             statuses = {st for st, _ in results}
             status = next((st for st in ("handoff", "clarify") if st in statuses), "reply")
-            text = result = tools.join([t for _, t in results])
-            facts = lookup_facts(decision.calls) if status == "reply" else None
-            if facts is not None:  # D3: không thấy món / nhiều thông tin / nhiều món → model viết
-                text, wrote, call2_s = write(body.message, facts, text)
+            text = result = tools.join(list(dict.fromkeys(t for _, t in results)))
+            if both:
+                status, text = answers.sour_and_stock(both, deps.menu)
+                result = text
+            elif decision is no_info.STAFF:
+                text = result = no_info.text(unknown, deps.menu.shop())
+            facts = lookup_facts(decision.calls) if status == "reply" and not both else None
+            if facts is not None:  # D3: nhiều thông tin → model viết
+                text, wrote, call2_s = write(message, facts, text)
         else:  # model tự trả lời (chào hỏi, hỏi lại)
             status, text = tools.safe_reply(decision.reply)
+
+        # Xin gợi ý kèm việc khác (giá món, phí giao, khiếu nại…) → trả lời cả hai; phần tra cứu đứng trước để câu gợi ý nằm sát thẻ món.
+        # Có lời mời nhân viên thì trạng thái handoff: app hiện cả thẻ món lẫn nút. Chỉ với API: v2 giữ nguyên cách chạy cũ.
+        if goi_y is not None and decision.api and (others := [run(c) for c in decision.calls if c.name != "goi_y"]):
+            looked = tools.join([t for _, t in others])
+            text, result = tools.join([looked, text]), f"{looked} {result}"
+            status = "handoff" if any(st == "handoff" for st, _ in others) else status
+        asked_back = status == "clarify"
+        if unknown and decision is not no_info.STAFF:
+            text = tools.join([no_info.text(unknown, deps.menu.shop()), text])
+            if not deps.menu.shop().get("phone"):  # không có số để gọi → câu trên mời bấm nút, app chỉ hiện nút khi handoff
+                status = "handoff"
 
         # 4) lưu bằng transaction: bỏ nếu lịch sử vừa bị xóa trong lúc chờ model
         turn_id = history.new_turn_id(body.request_id)
         data = {"user": body.message, "assistant": text, "status": status,
                 "request_id": body.request_id, "created_at": now, **extra}
-        if health_topic:  # lượt này không gia hạn 30 phút của chuyện sức khỏe (safety.follow_up)
-            data[safety.FOLLOW_UP_MARK] = True
+        if asked_back and (question or same_name):  # lượt sau ghép câu trả lời với câu hỏi này
+            data["question"] = (question or same_name).data
         if decision.calls and result is not None:
             data.update(tools=[{"name": c.name, "args": c.args.model_dump(exclude_defaults=True)}
                                for c in decision.calls], tool_result=result)
@@ -343,7 +509,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
 
     def write(message: str, facts: dict, fallback: str) -> tuple[str, str, float | None]:
         """Lần gọi 2 → (câu dùng, kết quả, số giây). Lỗi / quá giờ / không qua kiểm tra → câu mẫu `fallback`."""
-        fn = getattr(deps.llm, "write", None)
+        fn = getattr(deps.llm, "write", None) if deps.model_writes else None
         if fn is None:
             return fallback, "skip", None
         called = time.perf_counter()
@@ -356,7 +522,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         return (text.strip(), "ok", seconds) if writer.check(text, facts) else (fallback, "rejected", seconds)
 
     def lookup_facts(calls) -> dict | None:
-        """Dữ kiện cho model viết khi cần (D3): không thấy món hoặc hỏi tat_ca (nhiều thông tin 1 lúc).
+        """Dữ kiện cho model viết khi cần (D3): hỏi tat_ca (nhiều thông tin 1 lúc).
         None = câu mẫu: mỗi món 1 thông tin (kể cả 2 món — model viết hay bỏ mất giá, đo 11/12/2026),
         hoặc tên món mơ hồ phải hỏi lại."""
         if not all(c.name == "tra_mon" for c in calls):
@@ -366,7 +532,9 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             found = catalog.match(c.args.ten, products)
             if len(found) > 1:
                 return None
-            if not found:
+            if not found and deps.recheck:  # answers.missing đã nói rõ và giới thiệu món gần nhất
+                return None
+            if not found:  # bộ sinh dataset v5 / v6 vẫn cần
                 out.append(writer.not_found_facts(c.args.ten, products))
                 need = True
             else:
@@ -405,7 +573,7 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         return (deps.weather is not None and body.location is None and not body.location_skipped
                 and recommend.weather_may_apply(ask, constraints, previous))
 
-    def suggest(uid: str, ask, body: ChatRequest, previous, personal: bool) -> recommend.Result:
+    def suggest(uid: str, ask, body: ChatRequest, previous, personal: bool, no_sugar: bool = False) -> recommend.Result:
         """Thời tiết, đơn của khách, món bán chạy đọc SONG SONG (≈ chậm nhất trong ba, tối đa SOURCE_TIMEOUT).
         Tab "Bán chạy" (personal=False) không dùng thời tiết / đơn của khách → không đọc hai thứ đó,
         trừ câu chung chung đã có vị trí: trời rõ nóng / lạnh thì câu đó ra "Dành cho bạn" (cần cả hai)."""
@@ -423,7 +591,10 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         bought = _result(f_bought, {}, "lịch sử mua", deadline)
         sold = _result(f_popular, {}, "món bán chạy", deadline)
         log.info("gợi ý đọc: %s", ", ".join(f"{n} {s:.2f}s" for n, s in list(times.items())) or "-")
-        return recommend.recommend(deps.menu.products(), ask, weather=weather, purchases=bought, popular=sold,
+        products = deps.menu.products()
+        if no_sugar:
+            products = [p for p in products if not recommend._may_have(p, "duong")]
+        return recommend.recommend(products, ask, weather=weather, purchases=bought, popular=sold,
                                    previous=previous, thresholds=deps.thresholds)
 
     @app.post("/assistant/weather", response_model=WeatherNow)

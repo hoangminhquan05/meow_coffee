@@ -5,7 +5,7 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from app import answers, tools
+from app import answers, tools, unclear
 from app.history import MemoryHistory
 from app.llm import Decision, decision_from
 from app.main import Deps, create_app
@@ -65,7 +65,7 @@ def test_bad_tool_call_asks_again_not_ai_down(make):
     client, _ = make(tools.BadCall("goi_y: budget_op literal_error"))
     with client:
         r = send(client, "món trên 30k")
-        assert r["status"] == "clarify" and r["text"] == tools.BAD_CALL
+        assert r["status"] == "clarify" and r["text"] == unclear.NEED
         assert r["text"] != answers.AI_DOWN and r["id"]  # lưu lịch sử như một lượt hỏi lại
 
 
@@ -121,8 +121,8 @@ def test_model_reply_without_tool(make):
         assert r["status"] == "reply" and r["text"] == "Dạ, chào bạn! Bạn muốn hỏi món nào ạ?"
         hi =client.get("/assistant/history", headers=A).json()["items"][0]
         assert hi["assistant"] == "Dạ, chào bạn! Bạn muốn hỏi món nào ạ?" and hi["status"] == "reply"
-        guess = send(client, "bạc xỉu bao nhiêu")  # model tự nêu giá khi chưa tra → không dùng
-        assert guess["status"] == "clarify" and guess["text"] == answers.CLARIFY
+        guess = send(client, "bạc xỉu bao nhiêu")  # model tự nêu giá khi chưa tra → code tự tra
+        assert guess["status"] == "reply" and "Bạc Xỉu có giá: S 25.000đ" in guess["text"]
 
 
 def test_history_goes_to_model_as_turns(make):
@@ -232,17 +232,24 @@ def test_single_fact_stays_template_no_second_call(make):
         assert r["text"].startswith("Dạ, Cà phê đen có giá") and llm.facts == []
 
 
-def test_not_found_and_all_facts_go_to_writer(make):
-    client, llm = make(call("tra_mon", ten="sinh tố bơ", hoi="gia"),
-                       call("tra_mon", ten="cacao dầm flan", hoi="tat_ca"),
-                       writes=["Dạ, quán chưa có sinh tố bơ ạ, quán có cà phê, trà và trà sữa nhé.",
-                               "Dạ, Cacao dầm flan có giá 99.000đ ạ."])
+def test_not_found_says_so_and_shows_dishes(make):
+    """Không có món khách gọi: có món tên gần giống → nêu tên + giá thật; không có → thẻ món, không hỏi vị trí. Không nhờ model viết."""
+    client, llm = make(call("tra_mon", ten="sinh tố bơ", hoi="gia"), call("tra_mon", ten="trà sữa khoai môn", hoi="gia"),
+                       Decision(calls=(parse_call("tra_mon", {"ten": "matcha dâu"}), parse_call("tra_mon", {"ten": "matcha dâu", "hoi": "gia"}))), writes=[])
     with client:
         r = send(client, "sinh tố bơ bao nhiêu")
-        assert r["text"] == "Dạ, quán chưa có sinh tố bơ ạ, quán có cà phê, trà và trà sữa nhé."
-        assert llm.facts[0]["khong_co_mon"] == "sinh tố bơ"
+        assert r["status"] == "recommend" and r["tabs"] and r["text"].startswith("Dạ, quán không có món \"sinh tố bơ\". Bạn xem thử")
+        r = send(client, "trà sữa khoai môn giá sao")
+        assert r["status"] == "reply" and r["text"].startswith("Dạ, quán không có đúng món \"trà sữa khoai môn\". Gần nhất trong menu có Trà sữa")
+        r = send(client, "có matcha dâu hông, nhiêu tiền")
+        assert r["text"].count("matcha dâu") == 1 and "Matcha Latte" in r["text"] and llm.facts == []
+
+
+def test_all_facts_go_to_writer(make):
+    client, llm = make(call("tra_mon", ten="cacao dầm flan", hoi="tat_ca"), writes=["Dạ, Cacao dầm flan có giá 99.000đ ạ."])
+    with client:
         r = send(client, "cacao dầm flan thế nào")  # model viết sai giá → câu mẫu
-        assert llm.facts[1]["ten"] == "Cacao dầm flan" and r["text"].startswith("Dạ, Cacao dầm flan có giá")
+        assert llm.facts[0]["ten"] == "Cacao dầm flan" and r["text"].startswith("Dạ, Cacao dầm flan có giá")
         assert "99.000" not in r["text"]
 
 
@@ -326,3 +333,11 @@ def test_tool_llm_decide_sends_tools():
         {"function": {"name": "thong_tin_quan", "arguments": {"chu_de": "dia_chi"}}}]}})
     d = llm.decide([], "quán ở đâu")
     assert d.calls[0].name == "thong_tin_quan" and sent[0]["tools"] == tools.TOOLS
+
+
+def test_backend_owns_every_price(make):
+    """model_writes=False (app chạy thật): không gọi model viết câu, giá chỉ nằm trên thẻ món và trong câu mẫu."""
+    client, llm = make(call("goi_y", nong_da="da"), writes=["Dạ, Bạc Xỉu size S có giá ba mươi nghìn đồng ạ."], model_writes=False)
+    with client:
+        r = send(client, "gợi ý món đá", location_skipped=True)
+    assert r["status"] == "recommend" and r["text"] == "Dạ, món đá cho bạn:" and llm.facts == []
