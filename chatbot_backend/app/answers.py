@@ -17,6 +17,30 @@ AI_DOWN = ("Dạ, trợ lý AI đang tạm nghỉ. Bạn bấm \"Chat với nhâ
            "ngay nhé.")
 
 
+def gemini_health_handoff(reason: str, *, check_sugar: bool, taste: str | None, follow_up: bool) -> str:
+    """Chỉ dùng lý do của lưới và các ô đã kiểm tra. Nhân viên xác minh công thức, không tư vấn y tế."""
+    if reason == "di_ung":
+        return ("Dạ, mình chưa thể xác nhận món nào an toàn với tình trạng dị ứng của bạn. "
+                "Bạn nhờ nhân viên kiểm tra nguyên liệu và việc dùng chung dụng cụ pha chế nhé.")
+    if reason == "caffeine":
+        return ("Dạ, mình chưa có số liệu về lượng caffeine trong từng món. "
+                "Bạn có thể nhờ nhân viên kiểm tra món nào dùng trà, cà phê hoặc nguyên liệu khác chứa caffeine nhé.")
+    if check_sugar:
+        if taste:
+            return (f"Dạ, món {taste} vẫn có thể chứa đường từ siro hoặc nguyên liệu pha sẵn. "
+                    "Bạn nhờ nhân viên kiểm tra thành phần và xem món nào có thể pha không thêm đường nhé.")
+        if follow_up:
+            return ("Dạ, ngay cả khi pha không thêm đường, nguyên liệu có thể đã có đường sẵn. "
+                    "Bạn nhờ nhân viên kiểm tra cả phần nguyên liệu pha sẵn nhé.")
+        return ("Dạ, mình hiểu bạn cần kiêng đường. Mình chưa có thông tin về lượng đường trong từng món. "
+                "Bạn nhờ nhân viên kiểm tra xem nguyên liệu nào đã có đường sẵn nhé.")
+    if taste:
+        return (f"Dạ, mình hiểu bạn đang tìm món {taste}. Mình chưa thể xác nhận món nào phù hợp với sức khỏe của bạn. "
+                "Bạn nhờ nhân viên kiểm tra thành phần nhé.")
+    return ("Dạ, mình chưa thể xác nhận món nào phù hợp với sức khỏe của bạn. "
+            "Bạn có thể nhờ nhân viên kiểm tra thành phần và cách pha nhé.")
+
+
 def money(value: int) -> str:
     """45000 → '45.000đ'."""
     return f"{int(value):,}".replace(",", ".") + "đ"

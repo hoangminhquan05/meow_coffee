@@ -21,7 +21,7 @@ def weather_call(**conditions):
 
 def test_weather_schema_only_for_gemini():
     text = json.dumps([api_contract.GEMINI_TOOLS, api_contract.PROMPT], ensure_ascii=False, sort_keys=True)
-    assert hashlib.sha256(text.encode()).hexdigest() == "00dd80813aab5a624d5765ccd07608000f70ac2d8710f17169779ed1e9f22030"
+    assert hashlib.sha256(text.encode()).hexdigest() == "263d3cde39b025f903c6cef393c27ce5d39c3b28bc7568ebfd5d14987d7f4d89"
     assert "theo_thoi_tiet" not in json.dumps(tools.TOOLS)
     with pytest.raises(tools.BadCall):
         api_contract.check("goi_y", {"theo_thoi_tiet": True})

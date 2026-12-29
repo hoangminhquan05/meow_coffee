@@ -106,6 +106,7 @@ class ApiLLM:
 
     def _read(self, answer: dict, stats: dict) -> Decision:
         typed, calls, no_data, skipped, broken, reply, health = [], [], [], [], [], None, None
+        check_sugar, preferred_taste = False, None
         for c in answer.get("tool_calls") or []:
             name = None
             try:
@@ -123,6 +124,9 @@ class ApiLLM:
                     no_data += api_contract.unsure(name, args)
                     if name == "chuyen_nhan_vien" and args["ly_do"] in REASON.values():
                         health = health or args["ly_do"]
+                        if self.gemini and args["ly_do"] == "suc_khoe":
+                            check_sugar |= args.get("kiem_tra_duong", False)
+                            preferred_taste = preferred_taste or args.get("vi_uu_tien")
             except (KeyError, TypeError, ValueError) as e:  # BadCall là một loại ValueError
                 broken.append(str(e) if isinstance(e, tools.BadCall) else "lời gọi công cụ không đọc được")
                 if name == "chuyen_nhan_vien":  # đã muốn mời nhân viên mà lý do hỏng → coi như sức khỏe, an toàn hơn hỏi lại
@@ -140,6 +144,7 @@ class ApiLLM:
         if skipped:
             log.warning("API: chưa làm được %s", ", ".join(skipped))
         return Decision(calls=tuple(calls), reply=None if calls else reply, health=health, no_data=tuple(dict.fromkeys(no_data)),
+                        check_sugar=check_sugar, preferred_taste=preferred_taste,
                         api=stats | {"goi_goc": typed} | ({"bo_qua": skipped} if skipped else {}) | ({"loi_khuon": broken} if broken else {}))
 
     def _send(self, body: dict, deadline: float) -> tuple[int, bytes]:

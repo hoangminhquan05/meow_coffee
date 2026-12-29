@@ -366,7 +366,17 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         if decision.no_data:  # model qua API báo quán chưa có dữ liệu
             unknown = list(decision.no_data)
             decision = decision if decision.calls else no_info.STAFF
+        health_text = None
         if reason:
+            # with_staff dựng lại Decision chỉ chứa các công cụ được phép. Giữ riêng
+            # câu giải thích, không chuyển lời gợi ý món hay văn bản tự do của model.
+            if getattr(deps.llm, "gemini", False):
+                from .api_contract import NO_SUGAR
+                sugar = decision.check_sugar or NO_SUGAR in unknown
+                unknown = [topic for topic in unknown if topic != NO_SUGAR]
+                health_text = answers.gemini_health_handoff(
+                    reason, check_sugar=sugar, taste=decision.preferred_taste,
+                    follow_up=bool(start.recent and safety.handed_off(start.recent[-1])))
             if decision.api:  # chỉ tra món đúng tên: không đưa thành phần của món khác cho người đang nói chuyện sức khỏe
                 decision = replace(decision, calls=tuple(c for c in decision.calls if c.name != "tra_mon" or catalog.exact(c.args.ten, products)))
             put("with_staff", safety.with_staff(decision, reason, products))
@@ -458,7 +468,9 @@ def create_app(deps: Deps | None = None) -> FastAPI:
                         text, wrote, call2_s = write(message, facts, text)
         elif decision.calls:  # tra_mon / thong_tin_quan / phi_giao_hang / chuyen_nhan_vien → câu mẫu
             results = [run(c) for c in decision.calls]
-            if reason and len(results) > 1:
+            if health_text:
+                results[-1] = ("handoff", health_text)
+            elif reason and len(results) > 1:
                 results[-1] = ("handoff", answers.HEALTH_TOO)
             statuses = {st for st, _ in results}
             status = next((st for st in ("handoff", "clarify") if st in statuses), "reply")
@@ -482,7 +494,10 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             status = "handoff" if any(st == "handoff" for st, _ in others) else status
         asked_back = status == "clarify"
         if unknown and decision is not no_info.STAFF:
-            text = tools.join([no_info.text(unknown, deps.menu.shop()), text])
+            missing = no_info.text(unknown, deps.menu.shop())
+            if health_text:
+                missing = missing.removesuffix(answers.HANDOFF).rstrip()
+            text = tools.join([missing, text])
             if not deps.menu.shop().get("phone"):  # không có số để gọi → câu trên mời bấm nút, app chỉ hiện nút khi handoff
                 status = "handoff"
 

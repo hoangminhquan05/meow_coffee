@@ -85,10 +85,12 @@ class Decision:
     """Kết quả lần gọi 1: các lời gọi công cụ (đã kiểm tra), hoặc câu model tự trả lời (chào hỏi, hỏi lại)."""
     calls: tuple = ()
     reply: str | None = None
-    # Ba ô dưới chỉ api_llm.py điền; model chạy Ollama luôn để trống.
+    # Các ô dưới chỉ api_llm.py điền; model chạy Ollama luôn để trống.
     health: str | None = None  # model tự nhận ra chuyện sức khỏe → ly_do, xử lý như khi trúng lưới an toàn
     no_data: tuple = ()  # chủ đề khách hỏi mà quán chưa có dữ liệu
     api: dict | None = field(default=None, compare=False)  # số đo + lời gọi gốc, chỉ để ghi nhật ký
+    check_sugar: bool = False
+    preferred_taste: str | None = None
 
 
 def decision_from(message: dict) -> Decision:

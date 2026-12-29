@@ -3,7 +3,7 @@
 Model qua API điền từng ô có kiểu (loại món, thứ cần tránh, vị, bốn mức giá); `to_call` đổi về lời gọi cũ nên phần tra menu,
 lọc món, tính phí giao không phải sửa. File này KHÔNG đọc câu khách. v2 không dùng gì ở đây: khuôn, lời dặn của v2 nằm ở tools.py.
 
-TOOLS + PROMPT là mốc đã chấm ngày 28/12/2026. GEMINI_TOOLS bổ sung yêu cầu theo thời tiết.
+TOOLS + PROMPT là mốc đã chấm ngày 28/12/2026. GEMINI_TOOLS bổ sung thời tiết và ngữ cảnh chuyển nhân viên.
 Điểm của mốc cũ không áp dụng cho khuôn Gemini mới.
 """
 
@@ -80,12 +80,21 @@ TOOLS = [
 ]
 
 GEMINI_TOOLS = deepcopy(TOOLS)
-_suggest = next(t["function"] for t in GEMINI_TOOLS if t["function"]["name"] == "goi_y")
-_suggest["parameters"]["properties"]["theo_thoi_tiet"] = {
+_GEMINI_PARAMS = {t["function"]["name"]: t["function"]["parameters"] for t in GEMINI_TOOLS}
+_GEMINI_PARAMS["goi_y"]["properties"]["theo_thoi_tiet"] = {
     "type": "boolean",
     "description": "true khi khách muốn gợi ý theo thời tiết hiện tại nơi họ ở. Quán tự hỏi vị trí và xem thời tiết. "
                    "Không tự đoán nóng/đá hay điền ban_chay nếu khách không yêu cầu.",
 }
+_GEMINI_PARAMS["chuyen_nhan_vien"]["properties"].update({
+    "kiem_tra_duong": {
+        "type": "boolean",
+        "description": "Chỉ với ly_do=suc_khoe. Điền true khi khách cần kiêng đường, kiểm soát đường huyết hoặc nói về tiểu đường. "
+                       "Sở thích uống ít ngọt đơn thuần không cần chuyển nhân viên.",
+    },
+    "vi_uu_tien": _s("Khi chuyển vì sức khỏe, ghi vị khách nói rõ là muốn uống ở lượt này. Bỏ trống nếu chỉ nói vị cần tránh.",
+                     enum=TASTES),
+})
 
 PROMPT = """Bạn là trợ lý nhắn tin của quán cà phê Meow Coffee. Việc của bạn là hiểu khách rồi gọi đúng công cụ; quán sẽ tự viết câu trả lời từ dữ liệu thật.
 
@@ -131,7 +140,7 @@ _SAME_SIDE = (("gia_duoi", "gia_toi_da"), ("gia_tren", "gia_toi_thieu"))
 def check(name: str, args, *, gemini: bool = False) -> dict:
     """Tham số đã kiểm tra (bỏ ô null). Công cụ / ô / giá trị lạ, sai kiểu, ô trống, thiếu ô bắt buộc, hai ô nói ngược nhau → BadCall.
     Lỗi chỉ nêu tên ô, không chép giá trị: giá trị có thể là chữ của khách."""
-    spec = _suggest["parameters"] if gemini and name == "goi_y" else _PARAMS.get(name)
+    spec = (_GEMINI_PARAMS if gemini else _PARAMS).get(name)
     if spec is None:
         raise tools.BadCall("công cụ lạ")
     if not isinstance(args, dict):
@@ -254,6 +263,9 @@ def _read_back(out: dict, a: dict, kinds: list[str], needs: list[str], avoid: li
 
 def to_call(name: str, args: dict) -> tools.Call:
     """Lời gọi đã qua `check` → Call backend đang chạy."""
+    if name == "chuyen_nhan_vien" and ("kiem_tra_duong" in args or "vi_uu_tien" in args):
+        # Ngữ cảnh chỉ dùng để diễn đạt ở lượt này, giữ nguyên công cụ và lịch sử của backend.
+        args = {k: v for k, v in args.items() if k not in ("kiem_tra_duong", "vi_uu_tien")}
     if name != "goi_y":
         return tools.parse_call(name, args)
     try:
